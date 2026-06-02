@@ -1,0 +1,10 @@
+{
+  "spec": "A playful community app with a home page, member profile cards, an events calendar view, and a settings screen. Supabase auth.",
+  "expected": {
+    "theme": "playful",
+    "pages": ["home", "profile", "calendar", "settings"],
+    "components": ["Card"],
+    "has_auth": true,
+    "has_supabase": true
+  }
+}

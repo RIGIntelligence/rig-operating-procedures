@@ -1,0 +1,49 @@
+# RunEnvelope — D3-RIG-APP-STUDIO-V1
+# Phase 2 — Runtime tracking for every studio run
+#
+# Schema version: 1.0.0
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+run_envelope:
+  schema_version: "1.0.0"
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+
+  # Identity
+  run_id: null              # UUID — must be generated on run start
+  mission_id: null          # Parent mission ID (if any)
+  workflow_id: null         # Archon workflow ID (if any)
+
+  # Execution context
+  current_gate: null        # Current gate name
+  current_node: null        # Current workflow node (if Archon)
+  agent_owner: null         # Agent performing current step
+  proofpacket_ids: []       # ProofPacket UUIDs emitted this run
+  approval_ids: []          # Approval request IDs pending/completed
+  incident_ids: []          # Incident IDs linked to this run
+
+  # Cost and runtime
+  cost:
+    usd: 0.0                # Accumulated cost in USD
+    tokens_in: 0            # Input tokens
+    tokens_out: 0           # Output tokens
+    model_calls: 0          # Number of model calls
+
+  runtime:
+    started_at: null        # ISO timestamp
+    elapsed_seconds: 0      # Running total
+    max_runtime_minutes: 30 # Gate: abort if exceeded
+
+  # Status
+  status: pending           # pending | running | blocked | approved | complete | failed
+  errors: []                # Error messages encountered
+  blocked_reason: null      # Why status=blocked
+
+  # Artifact tracking
+  artifacts: []             # Artifact paths/names produced this run
+  required_artifacts: []    # From DoneContract
+
+# Gate: Every studio command creates or receives a run_id.
+# Gate: Every ProofPacket references run_id.
+# Gate: Every approval references run_id.

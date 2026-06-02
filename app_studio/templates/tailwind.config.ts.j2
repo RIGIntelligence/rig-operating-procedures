@@ -1,0 +1,52 @@
+import type { Config } from 'tailwindcss'
+
+const config: Config = {
+  content: [
+    './index.html',
+    './src/**/*.{ts,tsx,js,jsx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+{% if theme == 'dark' %}
+        background: '#0f0f0f',
+        surface: '#1a1a1a',
+        border: '#2a2a2a',
+        foreground: '#f5f5f5',
+        muted: '#888888',
+        primary: '#6366f1',
+        'primary-hover': '#4f46e5',
+{% elif theme == 'playful' %}
+        background: '#fefce8',
+        surface: '#ffffff',
+        border: '#fde68a',
+        foreground: '#1c1917',
+        muted: '#78716c',
+        primary: '#f97316',
+        'primary-hover': '#ea580c',
+{% else %}
+        background: '#ffffff',
+        surface: '#f9fafb',
+        border: '#e5e7eb',
+        foreground: '#111827',
+        muted: '#6b7280',
+        primary: '#2563eb',
+        'primary-hover': '#1d4ed8',
+{% endif %}
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
+      borderRadius: {
+        DEFAULT: '0.5rem',
+        lg: '0.75rem',
+        xl: '1rem',
+      },
+    },
+  },
+  darkMode: {% if theme == 'dark' %}'class'{% else %}'media'{% endif %},
+  plugins: [],
+}
+
+export default config

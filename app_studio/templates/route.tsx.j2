@@ -1,0 +1,70 @@
+import React{% if has_form_component %}, { useState }{% endif %} from 'react'
+{% for comp in page_components %}
+import { {{ comp }} } from '../components/{{ comp }}'
+{% endfor %}
+
+export function {{ page_name }}Page() {
+{% if has_form_component %}
+  const [modalOpen, setModalOpen] = useState(false)
+{% endif %}
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Nav */}
+      <nav className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-foreground">{{ app_name }}</span>
+        <span className="text-xs text-muted">{{ page_title }}</span>
+      </nav>
+
+      {/* Main */}
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
+            <p className="mt-1 text-sm text-muted">{{ page_description }}</p>
+          </div>
+{% if has_form_component %}
+          <button
+            onClick={() => setModalOpen(true)}
+            className="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors"
+          >
+            + Add New
+          </button>
+{% endif %}
+        </div>
+
+        {/* Content */}
+        <div className="space-y-4">
+{% for comp in page_components %}
+          <{{ comp }}
+{% if comp.endswith('Table') %}
+            columns={[
+              { key: 'id', header: 'ID', sortable: true },
+              { key: 'title', header: 'Title', sortable: true },
+              { key: 'status', header: 'Status', sortable: true },
+              { key: 'created_at', header: 'Created', sortable: true },
+            ]}
+            data={[]}
+            emptyMessage="No items yet."
+{% elif comp.endswith('Card') %}
+            title="{{ page_title }} Item"
+            description="Placeholder content for this section."
+{% elif comp.endswith('Modal') %}
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            title="Add New Item"
+          >
+            <p className="text-sm text-muted">Form content goes here.</p>
+          </{{ comp }}
+{% endif %}
+          />
+{% endfor %}
+        </div>
+      </main>
+{% if has_form_component %}
+
+      {/* Add Modal (fallback if no dedicated Modal component) */}
+{% endif %}
+    </div>
+  )
+}

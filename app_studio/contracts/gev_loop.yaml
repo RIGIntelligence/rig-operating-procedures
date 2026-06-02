@@ -1,0 +1,98 @@
+# GEV Loop Configuration — D3-RIG-APP-STUDIO-V1
+# Phase 6 — Generator / Evaluator / Verifier / Governor
+#
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+gev_loop:
+  schema_version: "1.0.0"
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+
+  # Roles
+  generator:
+    agent: PyCode
+    model: default
+    max_iterations: 10
+    context_window: large
+
+  evaluator:
+    agent: Claude Code
+    model: sonnet
+    max_iterations: 5
+    context_window: large
+    critique_focus:
+      - spec_alignment
+      - code_quality
+      - security
+      - test_coverage
+
+  verifier:
+    agent: Codex CLI
+    model: default
+    sees_final_artifact_only: true
+    verification_scope:
+      - acceptance_criteria_check
+      - essence_compliance
+      - no_regression
+      - artifact_completeness
+
+  governor:
+    agent: Hermes
+    routing_policy: strict
+    approval_threshold: all_checks_pass
+    escalation_target: mike
+
+  # Loop flow
+  loop_sequence:
+    - step: 1
+      name: generator_proposes_donetracker
+      actor: generator
+      output: done_contract_draft
+      gates: [run_envelope_exists]
+
+    - step: 2
+      name: evaluator_critiques_donetracker
+      actor: evaluator
+      output: critique_and_suggestions
+      gates: [done_contract_valid]
+
+    - step: 3
+      name: generator_builds
+      actor: generator
+      output: artifact_package
+      gates: [done_contract_approved]
+
+    - step: 4
+      name: evaluator_critiques_output
+      actor: evaluator
+      output: output_assessment
+      gates: [all_files_generated]
+
+    - step: 5
+      name: generator_fixes
+      actor: generator
+      output: fixed_artifact_package
+      gates: [critique_addressed]
+
+    - step: 6
+      name: verifier_final_check
+      actor: verifier
+      output: final_verdict
+      gates: [all_fixes_applied]
+      # VERIFIER NEVER SEES GENERATOR/EVALUATOR CHAT HISTORY
+
+    - step: 7
+      name: governor_approval
+      actor: governor
+      output: approval_or_block
+      gates: [verifier_pass]
+      escalation_target: mike
+
+  # Hard rules
+  hard_rules:
+    - "Verifier never sees Generator/Evaluator chat history"
+    - "No build without approved DoneContract"
+    - "No publish without Mike approval"
+    - "Max iterations enforced at all steps"
+    - "ProofPacket required at every gate"

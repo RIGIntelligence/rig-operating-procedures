@@ -1,0 +1,79 @@
+# Cockpit Visibility — D3-RIG-APP-STUDIO-V1
+# Phase 9 — Every studio must show in Cockpit
+#
+# If the operator cannot see it, the operator cannot trust it.
+#
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+cockpit:
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+
+  # What must be visible
+  visibility:
+    active_runs:
+      enabled: true
+      source: run_envelope
+      fields: [run_id, status, started_at, elapsed_seconds]
+
+    current_node:
+      enabled: true
+      source: run_envelope.current_node
+      update_on: workflow_node_enter
+
+    current_gate:
+      enabled: true
+      source: run_envelope.current_gate
+      update_on: gate_change
+
+    current_agent:
+      enabled: true
+      source: run_envelope.agent_owner
+      update_on: agent_change
+
+    proofpackets:
+      enabled: true
+      source: run_envelope.proofpacket_ids
+      fields: [id, run_id, workflow_node, generated_at_iso]
+
+    approvals:
+      enabled: true
+      source: run_envelope.approval_ids
+      fields: [id, status, requested_at, approver]
+
+    blockers:
+      enabled: true
+      source: run_envelope.blocked_reason
+      display: red_alert
+
+    cost:
+      enabled: true
+      source: run_envelope.cost
+      fields: [usd, tokens_in, tokens_out, model_calls]
+      alert_threshold_usd: 4.0
+
+    runtime:
+      enabled: true
+      source: run_envelope.runtime
+      fields: [started_at, elapsed_seconds, max_runtime_minutes]
+      alert_threshold_minutes: 25
+
+    regression_status:
+      enabled: true
+      source: regression/run_all.py
+      last_run: last_execution_timestamp
+      last_passed: last_passed_count
+
+    last_successful_artifact:
+      enabled: true
+      source: .omx/state/rig-sovereign/d3-app-studio-v1-smoke.json
+      fields: [generated_at_iso, elapsed_ms, lane, proof_id]
+
+  # Cockpit integration
+  cockpit_path: services/cockpit/
+  write_state: true
+  state_file: .omx/state/rig-sovereign/app-studio-cockpit.json
+
+  # Update frequency
+  update_interval_seconds: 30

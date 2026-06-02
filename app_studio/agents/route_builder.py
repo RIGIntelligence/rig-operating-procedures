@@ -1,0 +1,241 @@
+"""route_builder.py — generate src/App.tsx + per-route page files from AppSpec.
+
+Renders React Router v6 routes for all pages extracted from the spec.
+Each route gets a real stub page component under src/pages/.
+
+Lane: D3-RIG-APP-STUDIO-V1
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+try:
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+    HAS_JINJA = True
+except ImportError:
+    HAS_JINJA = False
+
+from .spec_parser import AppSpec, PageSpec
+
+_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+
+
+def _get_env() -> "Environment":
+    if not HAS_JINJA:
+        raise ImportError("jinja2 is required for route_builder")
+    return Environment(
+        loader=FileSystemLoader(str(_TEMPLATES_DIR)),
+        autoescape=False,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+
+
+def _write_file(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# App.tsx builder
+# ---------------------------------------------------------------------------
+
+def _build_app_tsx(spec: AppSpec) -> str:
+    env = _get_env()
+    # Build page context list
+    pages_ctx = []
+    for p in spec.pages:
+        pages_ctx.append({
+            "component_name": p.component_name,
+            "route_path": p.route_path,
+        })
+
+    # Default route: dashboard if present, else first page
+    default_route = "/dashboard"
+    routes = [p.route_path for p in spec.pages]
+    if "/dashboard" not in routes:
+        default_route = routes[0] if routes else "/"
+
+    # Remove auth from default
+    if default_route in ("/login", "/signup"):
+        non_auth = [r for r in routes if r not in ("/login", "/signup")]
+        default_route = non_auth[0] if non_auth else routes[0]
+
+    tpl = env.get_template("app.tsx.j2")
+    return tpl.render(
+        pages=pages_ctx,
+        has_auth=spec.has_auth,
+        default_route=default_route,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Per-route page builder
+# ---------------------------------------------------------------------------
+
+def _page_components_for(page: PageSpec, spec: AppSpec) -> list[str]:
+    """Return which components this page uses."""
+    used: list[str] = []
+    name_lower = page.name.lower()
+    comp_names = [c for c in spec.components]
+
+    if "dashboard" in name_lower or "home" in name_lower:
+        # Dashboard uses Card + Table
+        if "Card" in comp_names:
+            used.append("Card")
+        if "Table" in comp_names:
+            used.append("Table")
+    elif "task" in name_lower or "list" in name_lower:
+        if "Table" in comp_names:
+            used.append("Table")
+        if "Modal" in comp_names:
+            used.append("Modal")
+    elif "login" in name_lower or "auth" in name_lower or "sign" in name_lower:
+        if "Form" in comp_names:
+            used.append("Form")
+        elif "Card" in comp_names:
+            used.append("Card")
+    elif "form" in name_lower or "create" in name_lower or "add" in name_lower:
+        if "Form" in comp_names:
+            used.append("Form")
+    else:
+        if "Card" in comp_names:
+            used.append("Card")
+    return used or (["Card"] if "Card" in comp_names else [])
+
+
+def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
+    env = _get_env()
+    page_comps = _page_components_for(page, spec)
+    has_form = "Form" in page_comps or "Modal" in page_comps
+
+    tpl = env.get_template("route.tsx.j2")
+    return tpl.render(
+        page_name=page.component_name,
+        page_title=page.title,
+        page_description=page.description,
+        page_components=page_comps,
+        has_form_component=has_form,
+        app_name=spec.name,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Auth page fallback (rendered inline, not from template)
+# ---------------------------------------------------------------------------
+
+def _auth_page_tsx(spec: AppSpec) -> str:
+    return f"""\
+import React, {{ useState }} from 'react'
+
+export function AuthPage() {{
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {{
+    e.preventDefault()
+    setLoading(true)
+    // TODO: implement auth logic
+    setTimeout(() => setLoading(false), 1000)
+  }}
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold text-foreground">{spec.name}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {{mode === 'login' ? 'Sign in to your account' : 'Create a new account'}}
+          </p>
+        </div>
+        <form onSubmit={{handleSubmit}} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-foreground mb-1">Email</label>
+            <input
+              type="email"
+              value={{email}}
+              onChange={{e => setEmail(e.target.value)}}
+              required
+              className="w-full rounded border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-foreground mb-1">Password</label>
+            <input
+              type="password"
+              value={{password}}
+              onChange={{e => setPassword(e.target.value)}}
+              required
+              className="w-full rounded border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={{loading}}
+            className="w-full rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50 transition-colors"
+          >
+            {{loading ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Sign Up'}}
+          </button>
+        </form>
+        <p className="text-center text-xs text-muted">
+          {{mode === 'login' ? "Don't have an account? " : 'Already have an account? '}}
+          <button
+            onClick={{() => setMode(m => m === 'login' ? 'signup' : 'login')}}
+            className="text-primary hover:underline"
+          >
+            {{mode === 'login' ? 'Sign up' : 'Sign in'}}
+          </button>
+        </p>
+      </div>
+    </div>
+  )
+}}
+"""
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+def build(spec: AppSpec, target_dir: Path) -> list[str]:
+    """
+    Generate src/App.tsx and src/pages/*.tsx for all spec pages.
+
+    Parameters
+    ----------
+    spec       : Parsed AppSpec.
+    target_dir : Root scaffold directory.
+
+    Returns
+    -------
+    List of relative paths written.
+    """
+    target_dir = Path(target_dir)
+    files_written: list[str] = []
+
+    def w(rel: str, content: str) -> None:
+        path = target_dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        files_written.append(rel)
+
+    # App.tsx
+    w("src/App.tsx", _build_app_tsx(spec))
+
+    # Per-page files
+    for page in spec.pages:
+        if page.route_path in ("/login", "/signup") and spec.has_auth:
+            w(f"src/pages/{page.component_name}Page.tsx", _auth_page_tsx(spec))
+        else:
+            w(f"src/pages/{page.component_name}Page.tsx", _build_page_tsx(page, spec))
+
+    # Auth page (if auth integration and not already added via page list)
+    auth_pages = {p.route_path for p in spec.pages}
+    if spec.has_auth and "/login" not in auth_pages and "/signup" not in auth_pages:
+        from .spec_parser import PageSpec as PS
+        auth_page = PS(name="auth", title="Login", component_name="Auth", route_path="/auth")
+        w("src/pages/AuthPage.tsx", _auth_page_tsx(spec))
+
+    return files_written

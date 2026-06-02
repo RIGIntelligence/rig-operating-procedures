@@ -1,0 +1,10 @@
+{
+  "spec": "A minimalist task tracker app with login, dashboard with table of tasks, and a form modal for adding new tasks. Dark theme.",
+  "expected": {
+    "name": "Task",
+    "theme": "dark",
+    "pages": ["login", "dashboard"],
+    "components": ["Table", "Modal", "Form"],
+    "has_auth": true
+  }
+}

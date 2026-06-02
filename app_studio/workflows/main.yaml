@@ -1,0 +1,60 @@
+# Archon Workflow — D3-RIG-APP-STUDIO-V1
+name: app-generation
+description: "Generate React app: spec → scaffold → components → ProofPacket → approval"
+provider: claude
+
+nodes:
+  - id: load_context
+    command: app-load-context
+
+  - id: create_run_envelope
+    script: |
+      import uuid, datetime, timezone
+      print(f"RUN_ID={uuid.uuid4()}")
+      print(f"STARTED_AT={datetime.now(timezone.utc).isoformat()}")
+    runtime: uv
+    depends_on: [load_context]
+
+  - id: create_done_contract
+    prompt: |
+      Generate DoneContract for app spec: $load_context.spec_text
+      Must include: spec_parsed, project_scaffold, react_components, react_pages, routing, deploy_docs, readme_md
+    depends_on: [create_run_envelope]
+
+  - id: execute_generation
+    prompt: |
+      Run AppStudio:
+      python -c "from services.studios.app.studio import AppStudio; \
+        AppStudio().run({'spec_text': '$load_context.spec_text', 'run_npm': False, 'run_vite': False})"
+    depends_on: [create_done_contract]
+
+  - id: evaluate_output
+    prompt: |
+      Verify: file_count >= 12, package.json valid, all acceptance criteria met
+    depends_on: [execute_generation]
+
+  - id: seal_proofpacket
+    script: |
+      import json, uuid
+      from datetime import datetime, timezone
+      pp = {"run_id": "$create_run_envelope.RUN_ID".strip(), "studio": "app", "workflow_node": "seal_proofpacket"}
+      print(f"PROOF_ID={str(uuid.uuid4())}")
+    runtime: uv
+    depends_on: [evaluate_output]
+
+  - id: approval_gate
+    approval:
+      message: "App generation complete. Review before delivery."
+      capture_response: true
+    depends_on: [seal_proofpacket]
+    interactive: true
+
+  - id: memory_update
+    script: print("Memory update: app_studio_runs")
+    runtime: uv
+    depends_on: [approval_gate]
+    when: "$approval_gate.response == 'APPROVED'"
+
+constraints:
+  max_runtime_minutes: 30
+  max_cost_usd: 5.0

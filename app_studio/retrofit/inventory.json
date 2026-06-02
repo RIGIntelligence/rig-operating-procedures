@@ -1,0 +1,56 @@
+{
+  "studio": "app",
+  "lane": "D3-RIG-APP-STUDIO-V1",
+  "workflows": [],
+  "scripts": [
+    "studio.py",
+    "paperclip_route.py",
+    "smoke.py"
+  ],
+  "agents": [
+    "spec_parser.py",
+    "scaffold_generator.py",
+    "component_emitter.py",
+    "route_builder.py",
+    "deploy_advisor.py",
+    "readme_writer.py"
+  ],
+  "tools": [
+    "file.write",
+    "subprocess.run"
+  ],
+  "external_side_effects": [
+    "file_system_write",
+    "optional_http_server"
+  ],
+  "artifacts": [
+    "react_app_scaffold",
+    "components",
+    "pages",
+    "routing",
+    "deploy_md",
+    "readme_md"
+  ],
+  "gates": [
+    "essence_check",
+    "test_suite_check",
+    "paperclip_health"
+  ],
+  "tests": [
+    "smoke.py"
+  ],
+  "approvals": [],
+  "known_failures": [
+    "no_approval_gate_before_review",
+    "no_run_envelope_tracking",
+    "no_per_run_proofpacket",
+    "agents_write_files_without_workflow_gate"
+  ],
+  "retrofit_risk": "medium",
+  "smoke_constraints": [
+    "Generate draft package only",
+    "No production deploy",
+    "Must include ProofPacket",
+    "Approval packet required before publish"
+  ]
+}

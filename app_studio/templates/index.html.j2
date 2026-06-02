@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"{% if theme == 'dark' %} class="dark"{% endif %}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="{{ app_description }}" />
+    <meta name="theme-color" content="{% if theme == 'dark' %}#0f0f0f{% elif theme == 'playful' %}#fefce8{% else %}#ffffff{% endif %}" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="{% if theme == 'dark' %}bg-background text-foreground{% else %}bg-background text-foreground{% endif %}">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

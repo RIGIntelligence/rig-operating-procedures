@@ -1,0 +1,281 @@
+"""AppStudio — RIG App Studio (Lane D3-RIG-APP-STUDIO-V1).
+
+Replit/Bolt-class scaffold runner. Stack: Vite + TypeScript + Tailwind.
+
+Pipeline:
+  1. spec_parser.parse()       → AppSpec
+  2. scaffold_generator.create() → package.json, vite.config.ts, tailwind.config.ts,
+                                   index.html, tsconfig, src/main.tsx, src/index.css
+  3. component_emitter.emit()  → src/components/*.tsx
+  4. route_builder.build()     → src/App.tsx + src/pages/*.tsx
+  5. readme_writer.write()     → README.md (essence-checked)
+  6. deploy_advisor.advise()   → deploy.md
+  7. [optional] npm install --silent
+  8. [optional] npx vite build
+
+All files produced in <10s without npm/vite.
+npm + vite are optional acceleration steps; failures are graceful.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+from .base import Studio, StudioError
+from .agents.spec_parser import parse as spec_parse, AppSpec
+from .agents.scaffold_generator import create as scaffold_create
+from .agents.route_builder import build as route_build
+from .agents.component_emitter import emit as component_emit
+from .agents.readme_writer import write as readme_write
+from .agents.deploy_advisor import advise as deploy_advise
+
+# ---------------------------------------------------------------------------
+# Repo root + default output root
+# ---------------------------------------------------------------------------
+
+def _repo_root() -> Path:
+    candidate = Path(__file__).resolve().parent
+    for _ in range(8):
+        if (candidate / "CLAUDE.md").exists():
+            return candidate
+        parent = candidate.parent
+        if parent == candidate:
+            break
+        candidate = parent
+    return Path(__file__).resolve().parent.parent.parent.parent
+
+
+_REPO_ROOT = _repo_root()
+_DEFAULT_OUTPUT_ROOT = (
+    _REPO_ROOT / ".omx" / "state" / "rig-sovereign" / "studio-app-generated"
+)
+
+
+# ---------------------------------------------------------------------------
+# Optional npm / vite helpers
+# ---------------------------------------------------------------------------
+
+def _has_npm() -> bool:
+    return shutil.which("npm") is not None
+
+
+def _run_npm_install(target_dir: Path, timeout: int = 120) -> tuple[bool, str]:
+    """Run npm install --silent in target_dir. Graceful on failure."""
+    if not _has_npm():
+        return False, "npm not found in PATH"
+    try:
+        result = subprocess.run(
+            ["npm", "install", "--silent", "--prefer-offline"],
+            cwd=str(target_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        if result.returncode == 0:
+            return True, ""
+        return False, result.stderr[:500] or result.stdout[:500]
+    except subprocess.TimeoutExpired:
+        return False, f"npm install timed out after {timeout}s"
+    except Exception as exc:
+        return False, f"npm install error: {exc}"
+
+
+def _run_vite_build(target_dir: Path, timeout: int = 120) -> tuple[bool, str]:
+    """Run npx vite build in target_dir. Graceful on failure."""
+    if not _has_npm():
+        return False, "npm not found"
+    try:
+        result = subprocess.run(
+            ["npx", "vite", "build"],
+            cwd=str(target_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env={**os.environ, "NODE_ENV": "production"},
+        )
+        if result.returncode == 0:
+            return True, ""
+        return False, result.stderr[:500] or result.stdout[:500]
+    except subprocess.TimeoutExpired:
+        return False, f"vite build timed out after {timeout}s"
+    except Exception as exc:
+        return False, f"vite build error: {exc}"
+
+
+# ---------------------------------------------------------------------------
+# AppStudio
+# ---------------------------------------------------------------------------
+
+class AppStudio(Studio):
+    """
+    Replit/Bolt-class scaffold runner.
+
+    Input payload:
+      spec_text    : str  — 1-paragraph natural language spec (required)
+      target_name  : str  — optional override for app name
+      target_dir   : str  — optional output directory path
+
+    Output payload:
+      target_dir           : str
+      files_created        : list[str]
+      file_count           : int
+      spec                 : dict  (AppSpec serialised)
+      npm_ok               : bool
+      npm_error            : str
+      vite_build_ok        : bool
+      vite_build_error     : str
+      screenshot_path      : str  (currently always "")
+      essence_check_passed : bool
+      essence_action       : str
+      elapsed_ms           : float
+      generated_at_iso     : str
+      job_id               : str
+    """
+
+    studio_id = "rig-app-studio"
+
+    def validate_input(self, payload: dict) -> dict:
+        if not isinstance(payload, dict):
+            raise StudioError("payload must be a dict")
+        spec_text = payload.get("spec_text", "")
+        if not isinstance(spec_text, str) or not spec_text.strip():
+            raise StudioError("spec_text is required and must be a non-empty string")
+        return dict(payload)
+
+    def execute(self, input_payload: dict) -> dict:
+        """
+        Full pipeline:
+          1. parse spec
+          2. scaffold files
+          3. emit components
+          4. build routes
+          5. write README (essence-checked)
+          6. write deploy.md
+          7. [optional] npm install
+          8. [optional] vite build
+        """
+        t0 = time.time()
+        spec_text: str = input_payload["spec_text"].strip()
+        target_name: Optional[str] = input_payload.get("target_name") or None
+        job_id = str(uuid.uuid4())[:8]
+        generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        # Resolve target dir
+        if input_payload.get("target_dir"):
+            target_dir = Path(input_payload["target_dir"])
+        else:
+            target_dir = _DEFAULT_OUTPUT_ROOT / job_id
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        # ------------------------------------------------------------------ #
+        # Step 1 — Parse spec
+        # ------------------------------------------------------------------ #
+        try:
+            spec: AppSpec = spec_parse(spec_text, override_name=target_name)
+        except Exception as exc:
+            raise StudioError(f"spec_parser failed: {exc}") from exc
+
+        all_files: list[str] = []
+
+        # ------------------------------------------------------------------ #
+        # Step 2 — Scaffold generator
+        # ------------------------------------------------------------------ #
+        try:
+            scaffold_files = scaffold_create(spec, target_dir)
+            all_files.extend(scaffold_files)
+        except Exception as exc:
+            raise StudioError(f"scaffold_generator failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
+        # Step 3 — Component emitter
+        # ------------------------------------------------------------------ #
+        try:
+            comp_files = component_emit(spec, target_dir)
+            all_files.extend(comp_files)
+        except Exception as exc:
+            raise StudioError(f"component_emitter failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
+        # Step 4 — Route builder
+        # ------------------------------------------------------------------ #
+        try:
+            route_files = route_build(spec, target_dir)
+            all_files.extend(route_files)
+        except Exception as exc:
+            raise StudioError(f"route_builder failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
+        # Step 5 — README writer (essence-checked)
+        # ------------------------------------------------------------------ #
+        essence_passed = True
+        essence_action = "skipped"
+        try:
+            written, readme_path, essence_record = readme_write(spec, target_dir)
+            essence_action = essence_record.get("enforcement_action", "unknown")
+            if written:
+                all_files.append("README.md")
+                essence_passed = True
+            else:
+                # Essence blocked — write a safe fallback README
+                essence_passed = False
+                fallback = f"# {spec.name}\n\nScaffold generated by RIG App Studio.\n"
+                (target_dir / "README.md").write_text(fallback)
+                all_files.append("README.md")
+        except Exception as exc:
+            # Don't fail pipeline for README issues
+            import sys
+            print(f"[AppStudio] WARNING: readme_writer error: {exc}", file=sys.stderr)
+            essence_passed = False
+
+        # ------------------------------------------------------------------ #
+        # Step 6 — Deploy advisor
+        # ------------------------------------------------------------------ #
+        try:
+            deploy_rel = deploy_advise(spec, target_dir)
+            all_files.append(deploy_rel)
+        except Exception as exc:
+            import sys
+            print(f"[AppStudio] WARNING: deploy_advisor error: {exc}", file=sys.stderr)
+
+        # ------------------------------------------------------------------ #
+        # Step 7 — Optional npm install
+        # ------------------------------------------------------------------ #
+        npm_ok, npm_error = False, "skipped"
+        if input_payload.get("run_npm", True):
+            npm_ok, npm_error = _run_npm_install(target_dir)
+
+        # ------------------------------------------------------------------ #
+        # Step 8 — Optional vite build (only if npm succeeded)
+        # ------------------------------------------------------------------ #
+        vite_ok, vite_error = False, "skipped"
+        if npm_ok and input_payload.get("run_vite", False):
+            vite_ok, vite_error = _run_vite_build(target_dir)
+
+        elapsed_ms = round((time.time() - t0) * 1000, 2)
+
+        return {
+            "target_dir": str(target_dir),
+            "files_created": sorted(set(all_files)),
+            "file_count": len(set(all_files)),
+            "spec": spec.to_dict(),
+            "npm_ok": npm_ok,
+            "npm_error": npm_error,
+            "vite_build_ok": vite_ok,
+            "vite_build_error": vite_error,
+            "screenshot_path": "",
+            "essence_check_passed": essence_passed,
+            "essence_action": essence_action,
+            "elapsed_ms": elapsed_ms,
+            "generated_at_iso": generated_at,
+            "job_id": job_id,
+        }
+
+
+__all__ = ["AppStudio"]

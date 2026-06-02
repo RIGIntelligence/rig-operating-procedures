@@ -1,0 +1,99 @@
+# Tool Allowlist — D3-RIG-APP-STUDIO-V1
+# Phase 4 — Every tool must declare its capability
+#
+# Hard rule: If a tool does not declare a capability, the agent cannot assume it.
+#
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+tool_allowlist:
+  schema_version: "1.0.0"
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+
+  # Approved tools
+  tools:
+    # File operations
+    file_write:
+      allowed: true
+      capability: write_content_to_filesystem
+      constraints:
+        - target_dir must be set
+        - no writes outside target_dir
+      approval_required: false
+
+    file_read:
+      allowed: true
+      capability: read_content_from_filesystem
+      approval_required: false
+
+    # Subprocess
+    subprocess_npm_install:
+      allowed: true
+      capability: install_npm_dependencies
+      approval_required: false
+
+    subprocess_npm_run:
+      allowed: true
+      capability: run_npm_scripts
+      constraints:
+        - allowed_scripts: [dev, build, lint, type-check, test]
+      approval_required: false
+
+    subprocess_vite:
+      allowed: true
+      capability: run_vite_build
+      approval_required: false
+
+    subprocess_vite_dev:
+      allowed: true
+      capability: run_vite_dev_server
+      constraints:
+        - must be backgrounded
+      approval_required: false
+
+    # Model calls
+    chat_router:
+      allowed: true
+      capability: llm_model_inference
+      constraints:
+        - model must be in node inventory
+        - no system prompt injection
+      approval_required: false
+
+    # Proof system
+    generate_proof:
+      allowed: true
+      capability: emit_proofpacket
+      approval_required: false
+
+    store_proof:
+      allowed: true
+      capability: persist_proofpacket
+      approval_required: false
+
+  # Forbidden tools
+  forbidden:
+    - tool: raw_http_post
+      reason: No external API calls without explicit approval
+
+    - tool: raw_shell_command
+      reason: Only npm/vite subprocess allowed
+
+    - tool: file_delete
+      reason: No file deletion without explicit approval
+
+    - tool: environment_variable_read
+      reason: No credential reads without Infisical
+
+    - tool: git_operations
+      reason: No git operations without Archon workflow gate
+
+  # External actions requiring approval
+  approval_required_for:
+    - production_deploy
+    - npm_publish
+    - external_api_calls
+    - credential_access
+    - git_push
+    - database_writes (except local SQLite in target_dir)

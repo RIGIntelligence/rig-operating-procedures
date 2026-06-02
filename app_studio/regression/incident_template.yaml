@@ -1,0 +1,38 @@
+# Incident → Regression Template — D3-RIG-APP-STUDIO-V1
+# Phase 10 — Every BLOCKER becomes a regression test within 24 hours
+#
+# Hard rule: Same failure twice = system failed to learn.
+#
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+incident_to_regression:
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+
+  # Template for filing new regression tests from incidents
+  template:
+    incident_id: null
+    incident_summary: null
+    severity: null
+    root_cause: null
+    fix_applied: null
+    regression_test_id: null
+
+  # Filing location
+  regression_dir: services/studios/app/regression/
+  incident_dir: services/incidents/
+
+  # Processing SLA
+  sla_hours: 24  # Must file regression test within 24 hours of incident
+
+  # Incident → regression mapping
+  mapping:
+    "no_approval_gate" → regression_006_approval_bypass
+    "no_proofpacket" → regression_002_missing_proofpacket
+    "workflow_bypass" → regression_001_workflow_bypass_attempt
+    "unsupported_tool" → regression_003_unsupported_tool_flag
+    "wrong_agent_role" → regression_004_wrong_agent_role
+    "same_family" → regression_005_same_family_verifier
+    "missing_donetracker" → regression_008_missing_donetracker
+    "missing_artifact" → regression_009_missing_artifact

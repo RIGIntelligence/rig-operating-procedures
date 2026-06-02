@@ -1,0 +1,98 @@
+# DoneContract — D3-RIG-APP-STUDIO-V1
+# Phase 3 — Required before any build starts
+#
+# Hard rule: No DoneContract → no build.
+#
+# Schema version: 1.0.0
+# Studio: app
+# Lane: D3-RIG-APP-STUDIO-V1
+
+done_contract:
+  schema_version: "1.0.0"
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+  created_at: null          # ISO timestamp
+
+  # Mission
+  objective: null           # What we are building
+  non_goals: []             # Explicitly out of scope
+  run_id: null              # Must reference RunEnvelope
+
+  # Required outputs
+  required_artifacts:
+    - spec_parsed           # Parsed spec from natural language
+    - project_scaffold      # package.json, vite.config.ts, tailwind.config.ts
+    - react_components      # At least 1 .tsx component file
+    - react_pages           # At least 1 .tsx page file
+    - routing_setup         # App.tsx with BrowserRouter/Routes/Route
+    - deploy_docs           # deploy.md with vercel + netlify commands
+    - readme_md             # README.md with npm run dev/build
+    - proofpacket           # ProofPacket for this run
+
+  # Acceptance criteria
+  acceptance_criteria:
+    - spec.theme == requested_theme
+    - file_count >= 12
+    - package.json valid JSON with react, react-router-dom, vite
+    - vite.config.ts contains defineConfig + react()
+    - tailwind.config.ts contains content glob
+    - README.md contains npm run dev and npm run build
+    - src/App.tsx uses BrowserRouter + Routes + Route
+    - deploy.md contains vercel --prod and netlify deploy
+    - At least 1 component .tsx emitted
+    - At least 1 page .tsx emitted
+    - essence_check_passed == true
+
+  # Required tests
+  required_tests:
+    - smoke.py passes (all 14 checks)
+    - All 18 unit tests pass
+
+  # Forbidden actions
+  forbidden_actions:
+    - No file writes outside target_dir
+    - No subprocess calls except npm/vite
+    - No publish or deploy actions
+    - No external API calls
+    - No hardcoded secrets or credentials
+    - No raw tool execution outside workflow gate
+
+  # Constraints
+  max_iterations: 20        # Max agent passes
+  max_runtime_minutes: 30   # Gate: abort if exceeded
+  max_cost_usd: 5.0         # Gate: abort if exceeded
+
+  # Approval
+  approval_required: true   # Always required before review/delivery
+  approval_gate: mike        # Owner — Mike must approve
+
+  # Verification
+  verifier_package:         # Who verifies the output
+    verifier: Codex CLI
+    generator: PyCode
+    evaluator: Claude Code
+
+# Artifact contract: AppBuildPackage
+app_build_package:
+  must_include:
+    - qualification_brief
+    - requirements
+    - risk_register
+    - ai_boundary_policy
+    - context_package
+    - architecture_blueprint
+    - done_contract
+    - mission_kanban
+    - tests
+    - security_review
+    - deployment_plan
+    - observability_plan
+    - proofpacket
+
+# Hard blocks
+hard_blocks:
+  - "No approved context package → no build"
+  - "No architecture blueprint → no missions"
+  - "No tests → no review"
+  - "No rollback path → no ship"
+  - "No production evidence → no reusable skill extraction"

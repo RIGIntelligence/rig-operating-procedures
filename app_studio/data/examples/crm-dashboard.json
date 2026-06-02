@@ -1,0 +1,9 @@
+{
+  "spec": "A CRM dashboard with contacts table, deal pipeline cards, and an analytics page. Minimal theme. Stripe billing integration.",
+  "expected": {
+    "theme": "minimal",
+    "pages": ["dashboard", "analytics"],
+    "components": ["Table", "Card"],
+    "has_stripe": true
+  }
+}
