@@ -8,10 +8,10 @@ Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 
 from .spec_parser import AppSpec
+from ..determinism import canonical_stamp
 
 
 _DEPLOY_MD_TEMPLATE = """\
@@ -159,18 +159,25 @@ docker run -p 8080:80 {app_slug}:latest
 
 ---
 
-## CI/CD via GitHub Actions
+## CI/CD via GitHub Actions — DORMANT (requires Gate-D arming)
+
+> ⚠️ **This workflow ships DORMANT.** It triggers only on manual dispatch
+> (workflow_dispatch) and the deploy job is gated by `if: vars.RIG_ARMED == 'true'`,
+> so it stays inert until you explicitly arm it. It will **not** auto-deploy on push.
+> To arm (RIG Gate D — requires approval): in the GitHub repo, set the Actions
+> **variable** `RIG_ARMED=true`, then trigger the workflow manually from the Actions
+> tab. Until you do, there is no outward path.
 
 ```yaml
-# .github/workflows/deploy.yml
-name: Deploy to Vercel
+# .github/workflows/deploy.yml — DORMANT until armed (manual dispatch only)
+name: Deploy to Vercel (dormant)
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:             # manual only — NO auto-deploy on push (null = no config)
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    if: vars.RIG_ARMED == 'true'   # fail-closed: inert unless explicitly armed (Gate D)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -214,7 +221,7 @@ def advise(spec: AppSpec, target_dir: Path) -> str:
     Relative path of the written file.
     """
     target_dir = Path(target_dir)
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = canonical_stamp(spec.spec_hash)  # deterministic version stamp, not wall-clock
 
     content = _DEPLOY_MD_TEMPLATE.format(
         app_name=spec.name,

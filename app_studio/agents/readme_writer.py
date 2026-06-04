@@ -13,9 +13,9 @@ Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+
+from ..determinism import canonical_stamp
 
 try:
     from jinja2 import Environment, FileSystemLoader
@@ -45,7 +45,7 @@ def _get_env() -> "Environment":
 def _render_readme(spec: AppSpec) -> str:
     env = _get_env()
     tpl = env.get_template("readme.md.j2")
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = canonical_stamp(spec.spec_hash)  # deterministic version stamp, not wall-clock
     return tpl.render(
         app_name=spec.name,
         app_description=spec.description[:120],

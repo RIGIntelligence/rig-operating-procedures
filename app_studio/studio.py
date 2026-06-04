@@ -35,6 +35,7 @@ from .agents.route_builder import build as route_build
 from .agents.component_emitter import emit as component_emit
 from .agents.readme_writer import write as readme_write
 from .agents.deploy_advisor import advise as deploy_advise
+from .determinism import artifact_tree_sha256
 
 # ---------------------------------------------------------------------------
 # Repo root + default output root
@@ -245,10 +246,12 @@ class AppStudio(Studio):
             print(f"[AppStudio] WARNING: deploy_advisor error: {exc}", file=sys.stderr)
 
         # ------------------------------------------------------------------ #
-        # Step 7 — Optional npm install
+        # Step 7 — Optional npm install (OFF by default: generation is offline)
         # ------------------------------------------------------------------ #
-        npm_ok, npm_error = False, "skipped"
-        if input_payload.get("run_npm", True):
+        # C1: the generation path must make zero outward calls. npm install pulls
+        # from the registry (network egress), so it is opt-in only via run_npm=True.
+        npm_ok, npm_error = False, "skipped (offline default; pass run_npm=True to enable)"
+        if input_payload.get("run_npm", False):
             npm_ok, npm_error = _run_npm_install(target_dir)
 
         # ------------------------------------------------------------------ #
@@ -260,8 +263,16 @@ class AppStudio(Studio):
 
         elapsed_ms = round((time.time() - t0) * 1000, 2)
 
+        # C1/C2-Tier-1 determinism proof: path-independent hash of the generated file
+        # tree. Same spec -> same artifact_sha256, regardless of target_dir or wall-clock.
+        # NOTE: this — NOT the StudioOutput.output_hash envelope hash — is the canonical
+        # determinism signal. output_hash also covers run metadata (job_id, timing,
+        # target_dir) and is intentionally NOT reproducible across runs or directories.
+        artifact_sha256 = artifact_tree_sha256(target_dir)
+
         return {
             "target_dir": str(target_dir),
+            "artifact_sha256": artifact_sha256,
             "files_created": sorted(set(all_files)),
             "file_count": len(set(all_files)),
             "spec": spec.to_dict(),

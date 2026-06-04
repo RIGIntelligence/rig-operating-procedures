@@ -57,7 +57,9 @@ When I describe a product in a sentence, I want a working, good-looking, tested 
 - 10x: deterministic scaffold in 10s (today).
 - 1000x: the deterministic floor PLUS an AI tier that infers real IA from nuance ("a Kanban board" → drag-drop columns), emits *designed* components from a design system, generates tests, and gates on a Definition-of-Done so "done" is un-fakeable. The structural multiplier is **floor + ceiling**: you never get a worse-than-today result, and the ceiling is a shippable app.
 
-**Non-goals** — Not a no-code platform. Not a backend generator (frontend + integration wiring only). Not a design tool (consumes a design system; doesn't invent brand).
+**Non-goals** — Not a no-code platform. Not a design tool (consumes a design system; doesn't invent brand).
+
+**Full-stack scope (2026-06-04, Gate-D approved — PLANNED, phased):** backend + API + data-layer + ops/IaC generation is the *target* scope. **Status: NOT YET IMPLEMENTED** — Phase 0 (shipped) delivered only the determinism substrate + deploy-seam disarm; the backend/IaC tiers (ISC C7–C10) are future phases and the studio does not yet emit them. The studio is *becoming* a deterministic full-stack artifact generator: the GENERATE lane stays offline + reproducible; every backend/ops artifact will ship **DORMANT**, armed only by an explicit Gate-D step. Frontend output keeps its byte-identical reproducibility tier; backend output will be lockfile-pinned + version-stamped (never claimed byte-identical).
 
 ## BLOCK 3 — WHAT
 
