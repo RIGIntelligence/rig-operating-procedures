@@ -49,6 +49,17 @@ automation_admin:
   refine_core: "4.54.1"
   refine_simple_rest: "5.0.10"
 
+# --- A2_AI_PRODUCT runtime-AI service pins (the Z3 runtime layer, D4) -------
+# Exact pins (no carets) so the generated A2 AI-service supply chain is byte-stable. These
+# are RUNTIME pins for the SHIPPED product's AI layer (the HTTP transport for the
+# provider-agnostic model call, and the pgvector store for RAG) — NOT compile-time AI. The
+# generator imports NONE of these; they appear only in the emitted product's pyproject/env.
+# The provider is selected at runtime (AI_PROVIDER / AI_PROVIDER_BASE_URL), so no vendor SDK
+# is hardcoded — httpx is the transport seam, fail-closed when absent.
+ai_runtime:
+  httpx: "0.27.2"            # provider-agnostic HTTP transport (lazy-imported; fail-closed)
+  pgvector: "0.3.5"          # RAG vector store over the A1 Postgres (reused, not a new DB)
+
 # --- generator-side pins (the studio's OWN supply chain — Round-1 miss) -----
 generator:
   jinja2: "3.1.4"

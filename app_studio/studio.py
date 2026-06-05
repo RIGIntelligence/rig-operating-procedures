@@ -100,16 +100,35 @@ def _wants_automation(payload: dict, spec: AppSpec) -> bool:
     return False
 
 
+def _wants_ai_product(payload: dict, spec: AppSpec) -> bool:
+    """True iff this build should run the A2_AI_PRODUCT composition.
+
+    A2 mode is OPT-IN, same discipline as backend/SaaS/automation mode: it activates only
+    when the caller explicitly asks for the A2 archetype (payload `archetype:
+    "a2_ai_product"`/"a2"/"ai_product"/"ai") or the parsed spec already carries `archetype ==
+    A2_AI_PRODUCT`. A2 implies the A1 backend (the runtime AI service layers on top of it),
+    so `_wants_backend` returns True whenever `_wants_ai_product` does. Frontend-only,
+    backend-only, A4, and A3 paths never reach A2.
+    """
+    archetype = str(payload.get("archetype", "")).strip().lower()
+    if archetype in ("a2_ai_product", "a2", "ai_product", "ai"):
+        return True
+    if spec.archetype == Archetype.A2_AI_PRODUCT:
+        return True
+    return False
+
+
 def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     """True iff this build should run the A1 backend pipeline.
 
     Backend mode is OPT-IN so frontend-only specs stay byte-identical (test_010).
     It activates only when the caller explicitly asks: payload `backend: true`,
     payload `archetype: "a1_backend"`, the A4_SAAS archetype (which composes ON the
-    A1 backend), or a spec that already carries a backend (spec.has_backend /
-    spec.archetype == A1_BACKEND with a backend attached). A bare default AppSpec
-    (archetype defaults to A1_BACKEND but has_backend=False and backend=None) does
-    NOT trigger it.
+    A1 backend), the A3_AUTOMATION archetype, the A2_AI_PRODUCT archetype (whose
+    runtime AI service layers ON the A1 backend), or a spec that already carries a
+    backend (spec.has_backend / spec.archetype == A1_BACKEND with a backend attached).
+    A bare default AppSpec (archetype defaults to A1_BACKEND but has_backend=False and
+    backend=None) does NOT trigger it.
     """
     if payload.get("backend") is True:
         return True
@@ -119,6 +138,8 @@ def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     if _wants_saas(payload, spec):
         return True
     if _wants_automation(payload, spec):
+        return True
+    if _wants_ai_product(payload, spec):
         return True
     if spec.has_backend or spec.backend is not None:
         return True
@@ -289,6 +310,7 @@ class AppStudio(Studio):
         # once here for the composition + the proof gate context.
         has_saas = _wants_saas(input_payload, spec)
         has_automation = _wants_automation(input_payload, spec)
+        has_ai_product = _wants_ai_product(input_payload, spec)
         has_backend = _wants_backend(input_payload, spec)
         owner = _resolve_owner(input_payload, spec)
         if has_backend:
@@ -415,6 +437,31 @@ class AppStudio(Studio):
                 raise StudioError(f"A3_AUTOMATION composition failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
+        # Step 6e — A2_AI_PRODUCT composition (P4c; ONLY when A2 mode is active)
+        # ------------------------------------------------------------------ #
+        # A2 = the A1 backend (already emitted above into server/) + a RUNTIME AI service
+        # layer (cache-fronted, rate-limited, circuit-broken, FAIL-CLOSED — D4/Z3) + an
+        # eval harness (golden evals + property contracts + a deterministic eval runner) +
+        # a chat/RAG surface consuming the typed seam + the owner flag (owner=client adds
+        # white-label chat theming + tenant scoping; RIG-internal adds nothing). The runtime
+        # AI IS the product; it never enters the generator/control/verification path.
+        #
+        # Offline + deterministic GENERATION: same spec + owner -> byte-identical A2 subtree.
+        # The frontend-only, backend-only, A4, and A3 paths never reach this branch, so their
+        # byte-shape + determinism proofs stay green. The runtime AI client code lives ONLY in
+        # the emitted templates (the product's Z1 output); every ai_product GENERATOR module
+        # is Z0 AI-free (the no-AI lint, regression_011, scans them and stays clean). The
+        # generated AI service is FAIL-CLOSED: with no provider key it boots + serves degraded,
+        # and provider credentials are read BY REFERENCE (no secret value in the artifact).
+        if has_ai_product:
+            try:
+                from .agents.ai_product import compose as ai_product_compose
+                ai_product_files = ai_product_compose(spec, target_dir, owner=owner)
+                all_files.extend(ai_product_files)
+            except Exception as exc:
+                raise StudioError(f"A2_AI_PRODUCT composition failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)
         # ------------------------------------------------------------------ #
         # C1: the generation path must make zero outward calls. npm install pulls
@@ -454,6 +501,8 @@ class AppStudio(Studio):
                     _gate_archetype = "A4_SAAS"
                 elif has_automation:
                     _gate_archetype = "A3_AUTOMATION"
+                elif has_ai_product:
+                    _gate_archetype = "A2_AI_PRODUCT"
                 else:
                     _gate_archetype = str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND"
                 ctx = GateContext(
@@ -467,7 +516,7 @@ class AppStudio(Studio):
                 packet = run_and_emit(
                     ctx,
                     include_boot=bool(input_payload.get("run_boot_gate", False)),
-                    runtime_ai=bool(getattr(spec, "runtime_ai", None)),
+                    runtime_ai=bool(has_ai_product or getattr(spec, "runtime_ai", None)),
                 )
                 from .proof import PROOFPACKET_REL_PATH
                 proofpacket_path = str(target_dir / PROOFPACKET_REL_PATH)

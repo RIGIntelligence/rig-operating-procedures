@@ -76,6 +76,16 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/automation/connector_emitter.py",
     "agents/automation/control_ui_emitter.py",
     "agents/automation/owner_overlay.py",
+    # A2_AI_PRODUCT composition (P4c) — Z0 control + Z1 template emitters. The runtime
+    # AI-client code lives ONLY in the emitted templates/ai_product/* (Z1 OUTPUT); every
+    # GENERATOR module below is Z0 and MUST be AI-free (B1/B15 / D4). The most dangerous
+    # surface in the studio — the AI-product generator — is held clean by this lint.
+    "agents/ai_product/__init__.py",
+    "agents/ai_product/_render.py",
+    "agents/ai_product/ai_service_emitter.py",
+    "agents/ai_product/eval_harness_emitter.py",
+    "agents/ai_product/ai_surface_emitter.py",
+    "agents/ai_product/owner_overlay.py",
     # verification / determinism / control contracts
     "determinism.py",
     "smoke.py",
