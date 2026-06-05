@@ -23,10 +23,13 @@
 - `shell/`: `npm run build` green (dist 170KB) + **37/37 vitest**.
 - Every gate adversarially verified (planted-failure non-vacuity); generation offline + byte-deterministic; no-AI lint clean over ~54 Z0 modules; arm has no bypass (zero outbound proven by socket trap).
 
+## Governance-gap closure (2026-06-05) — the 3 deferred gaps are now CLOSED
+- **4 governance regression tests are now REAL, non-vacuous assertions** (stub=False): regression_001 (workflow/DoD gating — `proof.compute_dod` cannot return done past a RED blocking gate), 002 (proofpacket-runtime — a build emits `.rig/proofpacket.json`; `load_proof` RAISES on absence), 004 (sole-pass-grantor MF-6 — `compute_dod` has no soft-verdict param + gev_loop roles are distinct/downgrade-only), 006 (Gate-D — `operate.arm` refuses without the exact typed `APPROVE <run_id>`, no bypass). Each flips red under a planted violation. Deferred-stub count: **4 → 0** (all 30 tests real). `MIN_REAL_TESTS` raised 25 → 30.
+- **Automation router operationIds are now IN the static openapi.json**: `openapi_emitter.inject_automation_control_ops` re-dumps `server/openapi.json` AFTER the A3 automation router wires in (called from `agents/automation/compose`), so `list_jobs/list_connectors/list_schedules/list_runs` appear in the static seam. Deterministic (byte-identical on replay); A1/A2/A4 seams unaffected. Asserted in regression_022 (i.b).
+- **Console entrypoint wired**: `pyproject.toml` `[project.scripts] app_studio = "app_studio.cli:main"` — `app_studio build` / `app_studio arm` resolve to the same `main` as `python -m app_studio` (verified via editable install in a venv).
+
 ## Known limitations / honestly deferred (NOT done)
-- **4 governance regression tests are deferred stubs** (return SKIP): runtime workflow-gate, proofpacket-runtime, role-separation, approval-gate — need runtime infra.
 - **Base-image digests are placeholder `@sha256:000…`** (P5) — pinned-not-floating, but a real deploy needs real digests resolved.
-- **Automation router operationIds aren't in the static openapi.json** (seam emitted before the router wires in) — reachable at runtime; re-dump pass is a TODO.
 - **k6 load gate + gates G08–G19** are later-phase per spec §15; not yet built.
 - **IQRSQPI cadence was compressed**: under Mike's "build it all, don't stop", the ≥3× prototype loops were collapsed and the 5 one-way-door decisions (D1–D7) were made autonomously (biased reversible). Loop-2 mock iteration on the shell never ran.
 - **Shell is V1 spectator** (no free-form steering — Phase-2, gated). Tauri desktop packaging scaffolded, not compiled (needs Rust).

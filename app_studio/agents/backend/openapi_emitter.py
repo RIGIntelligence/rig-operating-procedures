@@ -191,11 +191,63 @@ def emit(spec: "AppSpec", backend: "BackendSpec", target_dir: Path) -> list[str]
     """Write ``server/openapi.json`` deterministically. Returns the rel path."""
     target_dir = Path(target_dir)
     doc = build_openapi(spec, backend)
-    # Canonical byte form (05 §9): sorted keys, stable separators, trailing newline.
+    return _write_seam(doc, target_dir)
+
+
+# ── A3 automation control ops (re-dump pass) ────────────────────────────────────
+# The A3 automation router (server/app/automation.py) is wired into main.py AFTER the
+# A1 backend already emitted server/openapi.json — so its read-only control endpoints
+# (list_jobs / list_connectors / list_schedules / list_runs) are reachable at runtime
+# but absent from the STATIC seam. This is the deterministic re-dump pass: the
+# automation compose calls it AFTER emitting the router so the control-API ops appear
+# in the static seam every consumer (the control UI, an offline reader) keys off.
+#
+# These ops mirror jobs/automation_router.py.j2 EXACTLY (path, operation_id, GET-only,
+# READ status surfaces with no body, no secret). Content-derived + sorted → byte-stable.
+_AUTOMATION_CONTROL_OPS: tuple[tuple[str, str, str], ...] = (
+    ("/automation/connectors", "list_connectors", "The registered connector names."),
+    ("/automation/jobs", "list_jobs", "The registered task/job names the worker dispatches."),
+    ("/automation/runs", "list_runs", "Recent job runs for the dashboard."),
+    ("/automation/schedules", "list_schedules", "The enabled schedules."),
+)
+
+
+def inject_automation_control_ops(target_dir: Path) -> list[str]:
+    """Re-dump ``server/openapi.json`` with the A3 automation control endpoints added.
+
+    Reads the already-emitted seam, MERGES the four read-only ``/automation/*`` control
+    operations (idempotent — a re-run adds nothing new), and re-writes the seam in the
+    SAME canonical byte form. Deterministic: same seam in → byte-identical seam out, so
+    the determinism gate (G05) still byte-matches on replay. Returns the rel path written.
+
+    Precondition: the A1 backend emitted ``server/openapi.json`` first (studio.py runs the
+    backend pipeline before the A3 composition that calls this).
+    """
+    target_dir = Path(target_dir)
+    seam_path = target_dir / _SERVER / "openapi.json"
+    doc = json.loads(seam_path.read_text(encoding="utf-8"))
+    paths = doc.setdefault("paths", {})
+    for path, op_id, summary in _AUTOMATION_CONTROL_OPS:
+        entry = paths.setdefault(path, {})
+        # idempotent: only add the GET op if this exact operation_id is not already present.
+        if any(op.get("operationId") == op_id for op in entry.values()):
+            continue
+        entry["get"] = {
+            "operationId": op_id,
+            "summary": summary,
+            "tags": ["automation"],
+            "responses": {"200": {"description": "Successful Response"}},
+        }
+    return _write_seam(doc, target_dir)
+
+
+def _write_seam(doc: dict, target_dir: Path) -> list[str]:
+    """Write the seam dict in the canonical byte form (05 §9): sorted keys, stable
+    separators, trailing newline. Same dict → byte-identical file."""
     content = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
     rel = f"{_SERVER}/openapi.json"
-    write_file(target_dir / rel, content)
+    write_file(Path(target_dir) / rel, content)
     return [rel]
 
 
-__all__ = ["build_openapi", "emit"]
+__all__ = ["build_openapi", "emit", "inject_automation_control_ops"]

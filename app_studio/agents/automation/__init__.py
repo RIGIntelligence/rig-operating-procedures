@@ -49,8 +49,15 @@ def compose(spec, target_dir: Path, owner: str = "RIG-internal") -> list[str]:
 
     files: list[str] = []
 
-    # 1) The job/worker/scheduler runtime + the typed automation control API.
+    # 1) The job/worker/scheduler runtime + the typed automation control API (wired into main.py).
     files.extend(worker_emitter.emit(backend, target_dir))
+    # 1b) Re-dump the STATIC OpenAPI seam to include the now-wired automation control ops
+    #     (list_jobs / list_connectors / list_schedules / list_runs). The A1 backend emitted
+    #     server/openapi.json BEFORE the automation router existed; this deterministic re-dump
+    #     pass adds the control-API ops to the static seam so they appear in the seam every
+    #     consumer keys off — and the control UI below reads the UPDATED seam.
+    from ..backend.openapi_emitter import inject_automation_control_ops
+    files.extend(inject_automation_control_ops(target_dir))
     # 2) The connector framework: one fail-closed, ref-secret adapter per integration.
     files.extend(connector_emitter.emit(spec, target_dir))
     # 3) The config-driven control UI listing connectors/jobs/runs/schedules (seam consumer).

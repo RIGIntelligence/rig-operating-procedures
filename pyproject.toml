@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rig-app-studio"
+version = "1.0.0"
+description = "RIG App Studio — deterministic, offline spec→app generator (lane D3-RIG-APP-STUDIO-V1)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "RIG" }]
+dependencies = [
+    "pydantic>=2.5",
+    "jinja2>=3.1",
+    "jsonschema>=4.20",
+]
+
+[project.scripts]
+# Console entrypoint — `app_studio build ...` / `app_studio arm ...` resolve to the
+# SAME callable as `python -m app_studio` (app_studio/__main__.py also calls cli:main).
+app_studio = "app_studio.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["app_studio", "app_studio.*"]
+
+[tool.setuptools.package-data]
+# Ship the non-Python build inputs (Jinja templates + frozen contracts/config data) so an
+# installed wheel generates byte-identically to a source checkout.
+"app_studio" = [
+    "*.yaml",
+    "*.json",
+    "templates/**/*",
+    "contracts/**/*",
+    "data/**/*",
+]

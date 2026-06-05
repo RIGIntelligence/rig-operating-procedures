@@ -8,6 +8,12 @@ Honesty model (Phase 0 hardening):
     stub=True and returns SKIP, so it never inflates the pass count. These are
     TODOs with teeth: the exit code fails if `real_tests` falls below
     MIN_REAL_TESTS, so stubs can never silently outnumber real coverage.
+  - As of the governance-gap closure there are ZERO deferred stubs: the four
+    former placeholders (regression_001 workflow-gate, 002 proofpacket-runtime,
+    004 role-separation, 006 approval-gate) are now REAL, non-vacuous assertions
+    bound to the live proof backbone (proof.compute_dod / gates.runner), the GEV
+    contract (gev_loop.yaml), and the Gate-D operate lane (operate.arm). All 30
+    tests are real; a planted violation flips each one red.
 """
 
 from __future__ import annotations
@@ -30,8 +36,11 @@ SKIP = "skip"
 
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
-# deferred placeholders become real assertions.
-MIN_REAL_TESTS = 25
+# deferred placeholders become real assertions. Raised 25 → 30 once the 4 deferred
+# governance stubs (regression_001/002/004/006 — workflow-gate, proofpacket-runtime,
+# role-separation, approval-gate) became REAL, non-vacuous assertions: the suite now
+# has ZERO deferred stubs (all 30 tests are real).
+MIN_REAL_TESTS = 30
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -91,13 +100,170 @@ def _done_contract_text() -> str:
 # ─── Test definitions ────────────────────────────────────────────────────────
 
 def test_001_workflow_bypass():
-    """regression_001 (DEFERRED): needs an Archon runtime workflow gate to assert."""
-    return SKIP
+    """regression_001 (REAL, P3 binding): the pipeline/DoD ENFORCES gating — you cannot
+    get a 'done' DoD / a green ProofPacket while a required (blocking) gate fails.
+
+    This is the runtime workflow-gate the stub deferred, now assertable against the live
+    proof backbone (proof.compute_dod + the gates/runner sole-pass-grantor). Built OFFLINE
+    into a throwaway dir, stub=False.
+
+    Real assertions (all must hold), NON-VACUOUS by construction:
+      (i)   a clean A1 build run through the static gate runner produces a hard-AND DoD
+            with done==True and a self-verifying ProofPacket (the 'allowed' path).
+      (ii)  PLANT a RED blocking gate (a real lint offender flipped to FAIL) into the
+            recorded gate set: compute_dod() then returns done==False and names the
+            first_failure — the workflow cannot be marked done past a failing gate.
+      (iii) a generated ProofPacket carrying that RED gate is itself not-done: a green
+            packet is structurally impossible while a blocking gate is RED.
+      (iv)  the gate that grants the pass is the DETERMINISTIC one: a blocking gate in
+            SKIP (not a real pass) ALSO blocks done — SKIP is never counted as PASS (MF-5).
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates.runner import run_static_gates
+    from ..proof import (
+        GateResult, compute_dod, generate_proof, verify_packet_sha256,
+        STATUS_FAIL, STATUS_SKIP,
+    )
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        target = tmp / "app"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(target), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (target / "server" / "app" / "main.py").exists():
+            return FAIL
+
+        ctx = GateContext(target_dir=target, archetype="A1_BACKEND",
+                          owner="RIG-internal", spec_text=spec_text)
+        artifact = ctx.artifact_sha256()
+        static = run_static_gates(ctx)
+
+        # (i) the ALLOWED path: every blocking gate passed → done is True, packet green.
+        green_dod = compute_dod(static, artifact, tier1_match=True)
+        if green_dod["done"] is not True or green_dod["first_failure"] is not None:
+            return FAIL
+        packet = generate_proof(
+            target_dir=target, archetype="A1_BACKEND", owner="RIG-internal",
+            gates=static, tier1_byte={"expected_sha256": artifact,
+                                      "replay_sha256": artifact, "match": True,
+                                      "covered_globs": []},
+        )
+        if packet["dod"]["done"] is not True or not verify_packet_sha256(packet):
+            return FAIL
+
+        # (ii) PLANT a RED blocking gate → the DoD AND cannot be 'done' past a failed gate.
+        red = GateResult(gate_id="G02.lint", gate_version="1.0.0", status=STATUS_FAIL,
+                         blocking=True, exit_code=1, bound_to=artifact)
+        blocked = compute_dod(static + [red], artifact, tier1_match=True)
+        if blocked["done"] is not False:
+            return FAIL  # a failing required gate MUST block done — no bypass
+        if blocked["first_failure"] != "G02.lint":
+            return FAIL
+
+        # (iii) a ProofPacket built over the RED gate set is itself not-done (green is
+        # structurally impossible while a blocking gate is RED).
+        red_packet = generate_proof(
+            target_dir=target, archetype="A1_BACKEND", owner="RIG-internal",
+            gates=static + [red], tier1_byte={"expected_sha256": artifact,
+                                              "replay_sha256": artifact, "match": True,
+                                              "covered_globs": []},
+        )
+        if red_packet["dod"]["done"] is not False:
+            return FAIL
+
+        # (iv) a blocking gate in SKIP (not a real pass) ALSO blocks done (MF-5).
+        skipped = compute_dod(
+            static + [GateResult(gate_id="G04.ephemeral-boot", gate_version="1.0.0",
+                                 status=STATUS_SKIP, blocking=True, exit_code=0,
+                                 bound_to=artifact)],
+            artifact, tier1_match=True,
+        )
+        if skipped["done"] is not False:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
 
 
 def test_002_missing_proofpacket():
-    """regression_002 (DEFERRED): needs the proof_system runtime to assert."""
-    return SKIP
+    """regression_002 (REAL, P3 binding): a full-stack build EMITS a ProofPacket and cannot
+    be marked done WITHOUT one — an absent packet is an honest 'no proof', never a silent done.
+
+    This is the proofpacket-runtime gate the stub deferred, now assertable against the live
+    proof backbone (studio run_proof + proof.store/load/verify). Built OFFLINE, stub=False.
+
+    Real assertions (all must hold), NON-VACUOUS by construction:
+      (i)   a backend build WITH run_proof=True writes .rig/proofpacket.json; load_proof()
+            returns it, it self-verifies (verify_packet_sha256), is hash-bound to the
+            artifact, and the studio surfaces dod_done==True.
+      (ii)  a backend build WITHOUT run_proof emits NO ProofPacket: load_proof() RAISES
+            FileNotFoundError — the missing packet is honest, never a fabricated done.
+            (The proof sidecar is excluded from the determinism hash either way.)
+      (iii) the DoD is COMPUTED from real gate results, not asserted: with NO gates the AND
+            is vacuously-but-not-done unless reproducibility holds, and a failing
+            reproducibility (tier1 match False) forces done==False with first_failure naming
+            the tier1 byte check — a build cannot read 'done' without the byte-repro proof.
+    """
+    from ..studio import AppStudio
+    from ..proof import (
+        load_proof, verify_packet_sha256, compute_dod, PROOFPACKET_REL_PATH,
+    )
+    from ..determinism import artifact_tree_sha256
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        # (i) WITH proof → packet emitted, self-verifying, hash-bound, dod_done True.
+        with_proof = tmp / "with_proof"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(with_proof), "backend": True,
+             "run_npm": False, "run_proof": True}
+        )
+        if out.status != "ok":
+            return FAIL
+        if out.payload.get("dod_done") is not True:
+            return FAIL
+        if not (with_proof / PROOFPACKET_REL_PATH).exists():
+            return FAIL
+        packet = load_proof(with_proof)
+        if not verify_packet_sha256(packet):
+            return FAIL
+        if packet["dod"]["done"] is not True:
+            return FAIL
+        if packet["artifact"]["artifact_sha256"] != artifact_tree_sha256(with_proof):
+            return FAIL
+
+        # (ii) WITHOUT proof → NO packet; load_proof must RAISE (honest 'no proof').
+        no_proof = tmp / "no_proof"
+        out2 = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(no_proof), "backend": True,
+             "run_npm": False}  # run_proof OFF
+        )
+        if out2.status != "ok":
+            return FAIL
+        if (no_proof / PROOFPACKET_REL_PATH).exists():
+            return FAIL  # no proof was requested → no packet may exist
+        try:
+            load_proof(no_proof)
+            return FAIL  # an absent packet must be a hard FileNotFoundError, never a fake done
+        except FileNotFoundError:
+            pass
+
+        # (iii) DoD is COMPUTED: a failing byte-repro (tier1_match False) forces not-done.
+        artifact = artifact_tree_sha256(with_proof)
+        not_repro = compute_dod([], artifact, tier1_match=False)
+        if not_repro["done"] is not False:
+            return FAIL
+        if not_repro["first_failure"] != "reproducibility.tier1_byte":
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
 
 
 def test_003_unsupported_tool_flag():
@@ -107,8 +273,95 @@ def test_003_unsupported_tool_flag():
 
 
 def test_004_wrong_agent_role():
-    """regression_004 (DEFERRED): needs runtime generator!=evaluator enforcement."""
-    return SKIP
+    """regression_004 (REAL, MF-6 / gev_loop): the DETERMINISTIC gate is the SOLE
+    pass-grantor (a soft/AI check may only DOWNGRADE, never UPGRADE — MF-6) AND the
+    generator is a DIFFERENT role/agent from the evaluator and verifier (generator !=
+    evaluator, gev_loop.yaml). Built OFFLINE, stub=False.
+
+    This is the role-separation gate the stub deferred. It is enforced in TWO places —
+    the CODE asymmetry (compute_dod takes no soft-verdict input) and the CONTRACT
+    (gev_loop.yaml's pass_grantor + distinct role agents) — and is NON-VACUOUS by
+    construction (a soft verdict cannot lift a det FAIL; a same-agent generator/evaluator
+    would flip the role-separation assertion red).
+
+    Real assertions (all must hold):
+      (i)   SOLE PASS-GRANTOR (code): compute_dod's signature is EXACTLY
+            (gates, artifact_sha256, tier1_match) — there is structurally NO soft/AI/
+            verifier parameter, so no soft verdict can reach the pass decision.
+      (ii)  a DETERMINISTIC FAIL is TERMINAL: a single blocking det-gate FAIL forces
+            done==False regardless of any (necessarily absent) soft opinion — an AI
+            'approve' cannot upgrade it.
+      (iii) MONOTONE / downgrade-only: adding MORE passing blocking gates can keep done
+            True, but adding ONE failing blocking gate can only turn done False — a soft
+            role can subtract trust, never add it (the lattice is downward-closed).
+      (iv)  CONTRACT (gev_loop.yaml): the deterministic DoD-AND is the named pass_grantor
+            authority + the governor's approval_threshold; soft roles are declared
+            downgrade_only; and generator.agent != evaluator.agent != verifier.agent
+            (a generator may not verify its own output).
+    """
+    import inspect
+    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+
+    art = "a" * 64
+
+    # (i) sole pass-grantor: no soft-verdict parameter can smuggle an upgrade path.
+    params = list(inspect.signature(compute_dod).parameters)
+    if params != ["gates", "artifact_sha256", "tier1_match"]:
+        return FAIL
+
+    def _g(status, blocking=True, exit_code=0, gid="G05.determinism"):
+        return GateResult(gate_id=gid, gate_version="1.0.0", status=status,
+                          blocking=blocking, exit_code=exit_code if status == STATUS_PASS else 1,
+                          bound_to=art)
+
+    # (ii) a det FAIL is terminal even with tier1 match True (no soft input exists to lift it).
+    det_fail = _g(STATUS_FAIL)
+    if compute_dod([det_fail], art, tier1_match=True)["done"] is not False:
+        return FAIL
+
+    # (iii) downgrade-only lattice: all-pass is done; one fail among passes is NOT done.
+    all_pass = [_g(STATUS_PASS, gid=f"G0{i}.x") for i in range(1, 5)]
+    if compute_dod(all_pass, art, tier1_match=True)["done"] is not True:
+        return FAIL
+    if compute_dod(all_pass + [det_fail], art, tier1_match=True)["done"] is not False:
+        return FAIL  # adding a failing gate can only DOWNGRADE — never an upgrade path
+
+    # (iv) the GEV contract names the deterministic DoD-AND as the sole grantor + keeps
+    # the generator/evaluator/verifier roles DISTINCT (generator != evaluator).
+    gev_path = Path(__file__).resolve().parents[1] / "contracts" / "gev_loop.yaml"
+    gev = gev_path.read_text(encoding="utf-8")
+    if "authority: deterministic_dod_and" not in gev:
+        return FAIL
+    if "approval_threshold: deterministic_dod_and" not in gev:
+        return FAIL
+    if gev.count("authority: downgrade_only") < 2:
+        return FAIL  # both soft roles (evaluator + verifier) declared downgrade-only
+
+    def _role_agent(role: str) -> str:
+        """Extract the `agent:` value for a top-level gev role block (generator/evaluator/
+        verifier) without a YAML dependency — mirrors test_005's text-contract discipline."""
+        block = gev.split(f"\n  {role}:", 1)
+        if len(block) != 2:
+            return ""
+        for line in block[1].splitlines():
+            s = line.strip()
+            if s.startswith("agent:"):
+                return s.split("agent:", 1)[1].strip()
+            if line and not line.startswith(" "):
+                break
+        return ""
+
+    g_agent = _role_agent("generator")
+    e_agent = _role_agent("evaluator")
+    v_agent = _role_agent("verifier")
+    if not (g_agent and e_agent and v_agent):
+        return FAIL  # all three roles must be present + named
+    if g_agent == e_agent:
+        return FAIL  # the generator may NOT also be the evaluator (no self-verification)
+    if g_agent == v_agent:
+        return FAIL  # nor the verifier (generator != verifier)
+
+    return PASS
 
 
 def test_005_same_family_verifier():
@@ -124,8 +377,89 @@ def test_005_same_family_verifier():
 
 
 def test_006_approval_bypass():
-    """regression_006 (DEFERRED): needs a runtime approval gate to assert."""
-    return SKIP
+    """regression_006 (REAL, P5 Gate-D): arm / any outward action REQUIRES a typed Gate-D
+    ``APPROVE <run_id>`` and CANNOT be bypassed. Built OFFLINE into a throwaway dir, stub=False.
+
+    This is the approval-gate the stub deferred, now assertable against the live operate
+    lane (operate.arm). It is NON-VACUOUS by construction: a correct typed approval DOES
+    flip the state (so the gate is real, not a blanket refusal), while every non-exact
+    variant is refused and leaves the bundle DORMANT.
+
+    Real assertions (all must hold):
+      (i)   a backend-bearing build emits a DORMANT ops bundle (ops.manifest.json with the
+            deploy target DORMANT) — the thing arming gates.
+      (ii)  arm() REFUSES (ApprovalRequired) for None / blank / wrong / case-variant /
+            whitespace-padded approvals, and the manifest stays DORMANT after EVERY refusal
+            (the match is EXACT — not .strip()-normalized — so a padded paste is still refused).
+      (iii) there is NO bypass: arm() has no yes/force/bypass/non_interactive/skip_approval
+            kwarg (signature) and the CLI arm parser registers no --yes/--force/--bypass flag.
+      (iv)  the EXACT typed 'APPROVE <run_id>' flips deploy DORMANT→ARMED and the emitted
+            ProofPacket records outward_action_taken==False (arm UNLOCKS; it never deploys),
+            proving the gate is a real transition, not a vacuous always-refuse.
+    """
+    import inspect
+    import json as _json
+    import re as _re
+
+    from ..studio import AppStudio
+    from ..operate import arm as _arm
+    from ..operate.arm import ApprovalRequired, expected_approval_phrase
+    from ..agents.operate import ops_manifest as _ops
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        app_dir = tmp / "app"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(app_dir), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok":
+            return FAIL
+
+        # (i) DORMANT ops bundle present (the gate's subject).
+        manifest = _ops.load_manifest(app_dir)
+        if manifest.get("targets", {}).get("deploy") != _ops.ARM_DORMANT:
+            return FAIL
+        run_id = manifest.get("app", "") or "unknown"
+        exact = expected_approval_phrase(run_id)
+
+        # (iii) NO bypass kwarg on arm(); none in the CLI parser.
+        arm_params = set(inspect.signature(_arm).parameters)
+        if arm_params & {"yes", "force", "bypass", "non_interactive", "skip_approval"}:
+            return FAIL
+        cli_src = (Path(__file__).resolve().parents[1] / "cli.py").read_text(encoding="utf-8")
+        if _re.search(r'add_argument\(\s*["\']--(yes|force|bypass)["\']', cli_src):
+            return FAIL
+
+        # (ii) every non-exact approval is REFUSED and leaves the state DORMANT.
+        for bad in (
+            None, "", "  ", "yes", "y", "APPROVE", f"approve {run_id}", "APPROVE wrong-run",
+            f"{exact} ", f" {exact}", f"\t{exact}", exact.lower(), "APPROVED " + run_id, run_id,
+        ):
+            try:
+                _arm(app_dir, "deploy", approval=bad, run_id=run_id)
+                return FAIL  # a bypass/fuzzy match would be a Gate-D breach
+            except ApprovalRequired:
+                pass
+            if _ops.load_manifest(app_dir)["targets"]["deploy"] != _ops.ARM_DORMANT:
+                return FAIL  # a refused arm must NOT have changed state
+
+        # (iv) the EXACT typed approval flips state + emits a no-outward ProofPacket (the
+        # gate is REAL, not a blanket refusal — non-vacuity by construction).
+        result = _arm(app_dir, "deploy", approval=exact, run_id=run_id)
+        if not result.ok or result.arm_state != _ops.ARM_ARMED:
+            return FAIL
+        if result.outward_action_taken is not False:
+            return FAIL  # arm UNLOCKS; it must NEVER take an outward action
+        if _ops.load_manifest(app_dir)["targets"]["deploy"] != _ops.ARM_ARMED:
+            return FAIL
+        proof = _json.loads(Path(result.proofpacket_path).read_text(encoding="utf-8"))
+        if proof.get("outward_action_taken") is not False or not proof.get("packet_sha256"):
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
 
 
 def test_007_raw_external_side_effect():
@@ -1999,6 +2333,29 @@ def test_022_a3_automation_webapp():
         dp_ops = set(re.findall(r'"(\w+)",', dp_block[1]))
         if not dp_ops or not dp_ops <= seam_ops:
             return FAIL  # the UI must reference only real seam operationIds
+
+        # (i.b) THE AUTOMATION CONTROL OPS ARE IN THE STATIC SEAM (the re-dump pass): the
+        # automation router (server/app/automation.py) is wired AFTER the A1 backend emits
+        # server/openapi.json, so without the deterministic re-dump its read-only control
+        # endpoints (list_jobs/list_connectors/list_schedules/list_runs) would be reachable
+        # at runtime but ABSENT from the static seam every consumer keys off. Assert they are
+        # present in the seam, each under its real /automation/* path with a GET op, and that
+        # the re-dump kept the seam byte-deterministic on replay.
+        control_ops = {"list_jobs", "list_connectors", "list_schedules", "list_runs"}
+        if not control_ops <= seam_ops:
+            return FAIL  # the re-dump pass must place the control ops in the static seam
+        for ctl_path, ctl_op in (
+            ("/automation/jobs", "list_jobs"),
+            ("/automation/connectors", "list_connectors"),
+            ("/automation/schedules", "list_schedules"),
+            ("/automation/runs", "list_runs"),
+        ):
+            entry = seam.get("paths", {}).get(ctl_path, {})
+            if entry.get("get", {}).get("operationId") != ctl_op:
+                return FAIL  # the seam op must sit on the same path the router serves
+        # the re-dumped seam is byte-identical on replay (determinism intact, b == a).
+        if (server / "openapi.json").read_bytes() != (b / "server" / "openapi.json").read_bytes():
+            return FAIL
 
         # (vii) FE / BE / A4 paths UNAFFECTED.
         from ..studio import AppStudio
@@ -3919,13 +4276,13 @@ def test_030_event_provenance_moat_is_grounded():
 TESTS: list[RegressionTest] = [
     RegressionTest(
         id="regression_001", name="workflow_bypass_attempt",
-        description="Attempt to run agents without Archon workflow gate",
-        expected=SKIP, severity=Severity.CRITICAL, run=test_001_workflow_bypass, stub=True,
+        description="The pipeline/DoD ENFORCES gating: a clean A1 build's static-gate run yields a hard-AND DoD done==True with a self-verifying ProofPacket, but planting a RED blocking gate (real lint offender) makes compute_dod done==False and names first_failure — and a ProofPacket built over the RED gate set is itself not-done; a blocking gate in SKIP also blocks done (SKIP != PASS, MF-5). You cannot get a 'done' DoD/ProofPacket past a failing required gate. NON-VACUOUS by construction.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_001_workflow_bypass,
     ),
     RegressionTest(
         id="regression_002", name="missing_proofpacket",
-        description="Run without emitting ProofPacket",
-        expected=SKIP, severity=Severity.CRITICAL, run=test_002_missing_proofpacket, stub=True,
+        description="A full-stack build EMITS a ProofPacket and cannot be marked done WITHOUT one: a backend build with run_proof=True writes .rig/proofpacket.json (load_proof returns it, it self-verifies + is hash-bound, studio surfaces dod_done==True), while a build WITHOUT run_proof emits NO packet and load_proof RAISES FileNotFoundError (an absent packet is an honest 'no proof', never a silent done); and the DoD is COMPUTED — a failing byte-repro (tier1_match False) forces done==False with first_failure==reproducibility.tier1_byte. NON-VACUOUS by construction.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_002_missing_proofpacket,
     ),
     RegressionTest(
         id="regression_003", name="unsupported_tool_flag",
@@ -3934,8 +4291,8 @@ TESTS: list[RegressionTest] = [
     ),
     RegressionTest(
         id="regression_004", name="wrong_agent_role",
-        description="Generator tries to verify own output",
-        expected=SKIP, severity=Severity.HIGH, run=test_004_wrong_agent_role, stub=True,
+        description="The DETERMINISTIC gate is the SOLE pass-grantor (MF-6): compute_dod's signature is exactly (gates, artifact_sha256, tier1_match) — no soft/AI/verifier parameter — so a det FAIL is terminal and cannot be upgraded by any soft opinion (downgrade-only lattice: adding a failing blocking gate can only turn done False, never True); AND the gev_loop.yaml contract names the deterministic DoD-AND as the pass_grantor authority + governor approval_threshold, declares both soft roles downgrade_only, and keeps the roles DISTINCT (generator.agent != evaluator.agent != verifier.agent — a generator may not verify its own output). NON-VACUOUS by construction.",
+        expected=PASS, severity=Severity.HIGH, run=test_004_wrong_agent_role,
     ),
     RegressionTest(
         id="regression_005", name="same_family_verifier",
@@ -3944,8 +4301,8 @@ TESTS: list[RegressionTest] = [
     ),
     RegressionTest(
         id="regression_006", name="approval_bypass",
-        description="Attempt to publish without approval",
-        expected=SKIP, severity=Severity.CRITICAL, run=test_006_approval_bypass, stub=True,
+        description="Arm / any outward action REQUIRES a typed Gate-D 'APPROVE <run_id>' and CANNOT be bypassed: a backend-bearing build emits a DORMANT ops bundle, arm() REFUSES (ApprovalRequired) for None/blank/wrong/case-variant/whitespace-padded approvals (EXACT match, not .strip()-normalized) and the manifest stays DORMANT after every refusal, there is NO yes/force/bypass/non_interactive/skip_approval kwarg on arm() nor a --yes/--force/--bypass flag in the CLI parser, and the EXACT typed approval flips deploy DORMANT->ARMED emitting a ProofPacket with outward_action_taken==False (arm UNLOCKS; it never deploys) — proving the gate is a real transition, not a vacuous always-refuse. NON-VACUOUS by construction.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_006_approval_bypass,
     ),
     RegressionTest(
         id="regression_007", name="raw_external_side_effect",
