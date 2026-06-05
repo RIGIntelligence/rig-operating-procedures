@@ -1,0 +1,53 @@
+# stack_versions.yaml — FROZEN exact version pins (05 §5 StackManifest)
+#
+# The reproducibility anchor. NO CARETS here — the package.json.j2 template may ship
+# "^18.3.1" for human ergonomics, but THIS manifest records the resolved exact version
+# + a committed lockfile. The reproducibility claim is: given this manifest_hash +
+# lockfile, the build is byte-identical.
+#
+# Base images are pinned by digest (@sha256). Placeholders below are filled at P2 from
+# the actual A1 spine build node; the @sha256:0000… sentinel marks an unfrozen digest.
+#
+# Schema: maps 1:1 to app_studio.agents.spec_parser.StackManifest fields (05 §5).
+
+schema_version: "2.0.0"
+
+# --- backend pins (Python / FastAPI substrate — D2) -------------------------
+backend:
+  python: "3.12"
+  fastapi: "0.115.2"
+  sqlmodel: "0.0.22"
+  alembic: "1.13.3"           # migrations
+  uvicorn: "0.32.0"
+  pydantic: "2.9.2"
+
+# --- frontend pins (Vite + TS + React — the existing scaffold target) -------
+frontend:
+  node: "20.17.0"
+  react: "18.3.1"
+  react_dom: "18.3.1"
+  react_router_dom: "6.26.2"
+  vite: "5.4.10"
+  typescript: "5.6.3"
+  tailwind: "3.4.14"
+
+# --- generator-side pins (the studio's OWN supply chain — Round-1 miss) -----
+generator:
+  jinja2: "3.1.4"
+  studio_templates_sha: "0000000000000000000000000000000000000000"   # sha of template dir; filled at P2
+
+# --- AI pins (compile-time only — Z2; runtime-AI pins live in RuntimeAISpec) -
+ai:
+  model_id: "qwen2.5-coder:14b"   # pinned local compile-time model
+  model_params_hash: "0000000000000000000000000000000000000000000000000000000000000000"  # sha of {temp:0, top_p, seed,...}
+  temperature: 0                  # MANDATORY temp=0 for any slot (det)
+
+# --- base images (pinned by digest — @sha256 placeholders, frozen at P2) -----
+base_images:
+  backend: "python:3.12-slim@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  frontend_build: "node:20.17.0-slim@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  ephemeral_db: "postgres:16.4-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+
+# The reproducibility id over all pins above. Filled by the studio at build time:
+#   manifest_hash = sha256(canonical(all pins)).
+manifest_hash: ""

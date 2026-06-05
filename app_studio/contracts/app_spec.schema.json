@@ -1,0 +1,405 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://rig.studio/schemas/app_spec.schema.json",
+  "title": "AppSpec",
+  "description": "FROZEN, versioned JSON-schema boundary for AppSpec (05-contracts-schema.md §2/§9). schema_version 2.0.0. Frontend-only specs serialize to the legacy 11-key shape; backend/owner/archetype/stack/runtime_ai/ai_slots/meta keys appear ONLY when non-default (D3 byte-shape preservation).",
+  "schema_version": "2.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "name_slug",
+    "description",
+    "pages",
+    "components",
+    "integrations",
+    "theme",
+    "has_auth",
+    "has_stripe",
+    "has_supabase",
+    "spec_hash"
+  ],
+  "properties": {
+    "name": { "type": "string" },
+    "name_slug": { "type": "string" },
+    "description": { "type": "string" },
+    "pages": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/PageSpec" }
+    },
+    "components": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "integrations": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "theme": { "type": "string" },
+    "has_auth": { "type": "boolean" },
+    "has_stripe": { "type": "boolean" },
+    "has_supabase": { "type": "boolean" },
+    "spec_hash": { "type": "string" },
+    "archetype": {
+      "type": "string",
+      "enum": ["a1_backend", "a2_ai_product", "a3_automation", "a4_saas"]
+    },
+    "owner": {
+      "type": "string",
+      "enum": ["rig_internal", "client"]
+    },
+    "stack": { "$ref": "#/definitions/StackManifest" },
+    "has_backend": { "type": "boolean" },
+    "backend": { "$ref": "#/definitions/BackendSpec" },
+    "runtime_ai": { "$ref": "#/definitions/RuntimeAISpec" },
+    "ai_slots": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AISlotSpec" }
+    },
+    "meta": { "$ref": "#/definitions/SpecMeta" },
+    "schema_version": { "type": "string" }
+  },
+  "definitions": {
+    "PageSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "title", "component_name", "route_path", "description"],
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "component_name": { "type": "string" },
+        "route_path": { "type": "string" },
+        "description": { "type": "string" },
+        "backing_model": { "type": ["string", "null"] },
+        "page_kind": {
+          "type": "string",
+          "enum": ["static", "list", "detail", "form", "dashboard"]
+        }
+      }
+    },
+    "BackendSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["models", "schemas", "endpoints", "auth", "database", "orm", "api_style"],
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ModelSpec" }
+        },
+        "schemas": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/SchemaSpec" }
+        },
+        "endpoints": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/EndpointSpec" }
+        },
+        "auth": {
+          "oneOf": [
+            { "$ref": "#/definitions/AuthSpec" },
+            { "type": "null" }
+          ]
+        },
+        "database": { "type": "string", "enum": ["postgres", "sqlite"] },
+        "orm": { "type": "string" },
+        "api_style": { "type": "string", "enum": ["rest", "graphql"] }
+      }
+    },
+    "ModelSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "table_name",
+        "fields",
+        "description",
+        "is_tenant_scoped",
+        "soft_delete",
+        "timestamps"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "table_name": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldSpec" }
+        },
+        "description": { "type": "string" },
+        "is_tenant_scoped": { "type": "boolean" },
+        "soft_delete": { "type": "boolean" },
+        "timestamps": { "type": "boolean" }
+      }
+    },
+    "SchemaSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "fields", "based_on", "description"],
+      "properties": {
+        "name": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/FieldSpec" }
+        },
+        "based_on": { "type": ["string", "null"] },
+        "description": { "type": "string" }
+      }
+    },
+    "FieldSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "nullable",
+        "unique",
+        "primary_key",
+        "default",
+        "foreign_key",
+        "max_length",
+        "index",
+        "description"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "text",
+            "integer",
+            "bigint",
+            "float",
+            "decimal",
+            "boolean",
+            "datetime",
+            "date",
+            "uuid",
+            "json",
+            "enum",
+            "email"
+          ]
+        },
+        "nullable": { "type": "boolean" },
+        "unique": { "type": "boolean" },
+        "primary_key": { "type": "boolean" },
+        "default": { "type": ["string", "null"] },
+        "foreign_key": { "type": ["string", "null"] },
+        "max_length": { "type": ["integer", "null"] },
+        "index": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    },
+    "EndpointSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "path",
+        "operation_id",
+        "model",
+        "kind",
+        "request_model",
+        "response_model",
+        "auth_required",
+        "ai_slot",
+        "description"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        },
+        "path": { "type": "string" },
+        "operation_id": { "type": "string" },
+        "model": { "type": ["string", "null"] },
+        "kind": {
+          "type": "string",
+          "enum": ["list", "read", "create", "update", "delete", "custom"]
+        },
+        "request_model": { "type": ["string", "null"] },
+        "response_model": { "type": ["string", "null"] },
+        "auth_required": { "type": "boolean" },
+        "ai_slot": { "type": ["string", "null"] },
+        "description": { "type": "string" }
+      }
+    },
+    "AuthSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "user_model", "roles", "multi_tenant", "password_field"],
+      "properties": {
+        "strategy": { "type": "string", "enum": ["jwt", "session"] },
+        "user_model": { "type": "string" },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "multi_tenant": { "type": "boolean" },
+        "password_field": { "type": "string" }
+      }
+    },
+    "IntegrationSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "config", "secret_refs"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["auth", "stripe", "postgres", "supabase", "openai", "email", "sms"]
+        },
+        "config": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "secret_refs": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RuntimeAISpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature",
+        "fail_closed_fallback",
+        "cache_policy",
+        "rate_limit",
+        "slo",
+        "provider_secret_ref",
+        "sandbox",
+        "model_id"
+      ],
+      "properties": {
+        "feature": { "type": "string" },
+        "fail_closed_fallback": { "type": "string", "minLength": 1 },
+        "cache_policy": { "type": "string" },
+        "rate_limit": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "slo": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "provider_secret_ref": { "type": "string" },
+        "sandbox": { "type": "string" },
+        "model_id": { "type": "string" }
+      }
+    },
+    "SlotContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signature",
+        "input_types",
+        "output_type",
+        "invariants",
+        "fixtures",
+        "forbidden_imports"
+      ],
+      "properties": {
+        "signature": { "type": "string" },
+        "input_types": { "type": "array", "items": { "type": "string" } },
+        "output_type": { "type": "string" },
+        "invariants": { "type": "array", "items": { "type": "string" } },
+        "fixtures": { "type": "array", "items": { "type": "string" } },
+        "forbidden_imports": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "AISlotSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "target", "contract", "max_lines", "cache_key"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string" },
+        "target": { "type": "string" },
+        "contract": { "$ref": "#/definitions/SlotContract" },
+        "max_lines": { "type": "integer" },
+        "cache_key": { "type": "string" }
+      }
+    },
+    "StackManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "archetype",
+        "owner",
+        "python",
+        "fastapi",
+        "sqlmodel",
+        "alembic",
+        "node",
+        "react",
+        "vite",
+        "typescript",
+        "tailwind",
+        "jinja2",
+        "studio_templates_sha",
+        "model_id",
+        "model_params_hash",
+        "lockfile_sha",
+        "manifest_hash"
+      ],
+      "properties": {
+        "archetype": {
+          "type": "string",
+          "enum": ["a1_backend", "a2_ai_product", "a3_automation", "a4_saas"]
+        },
+        "owner": {
+          "type": "string",
+          "enum": ["rig_internal", "client"]
+        },
+        "python": { "type": "string" },
+        "fastapi": { "type": "string" },
+        "sqlmodel": { "type": "string" },
+        "alembic": { "type": "string" },
+        "node": { "type": "string" },
+        "react": { "type": "string" },
+        "vite": { "type": "string" },
+        "typescript": { "type": "string" },
+        "tailwind": { "type": "string" },
+        "jinja2": { "type": "string" },
+        "studio_templates_sha": { "type": "string" },
+        "model_id": { "type": "string" },
+        "model_params_hash": { "type": "string" },
+        "lockfile_sha": { "type": "string" },
+        "manifest_hash": { "type": "string" }
+      }
+    },
+    "SpecMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spec_hash",
+        "canonical_stamp",
+        "source_text_sha",
+        "schema_version",
+        "generated_by"
+      ],
+      "properties": {
+        "spec_hash": { "type": "string" },
+        "canonical_stamp": { "type": "string" },
+        "source_text_sha": { "type": "string" },
+        "schema_version": { "type": "string" },
+        "generated_by": { "type": "string" }
+      }
+    }
+  }
+}

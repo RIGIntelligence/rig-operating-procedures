@@ -11,39 +11,199 @@ import re
 import hashlib
 import json
 from dataclasses import dataclass, field, asdict
+from enum import Enum
 from typing import Optional
+
+# Backend data model (05 §3) — RIG-owned frozen dataclasses, isolated in their own
+# module to keep this file under the 800-line cap. Re-exported below for back-compat
+# (callers import FieldSpec/ModelSpec/EndpointSpec/BackendSpec/FieldType/EndpointKind
+# from spec_parser per 05 §11).
+from .backend_spec import (
+    FieldType,
+    EndpointKind,
+    FieldSpec,
+    ModelSpec,
+    SchemaSpec,
+    EndpointSpec,
+    AuthSpec,
+    BackendSpec,
+    backend_to_dict as _backend_to_dict,
+)
+from .integration_spec import (
+    IntegrationKind,
+    IntegrationSpec,
+    integration_to_dict as _integration_to_dict,
+    integration_from_legacy_name,
+)
+from .runtime_ai_spec import (
+    RuntimeAISpec,
+    runtime_ai_to_dict as _runtime_ai_to_dict,
+)
+from .ai_slot import (
+    SlotContract,
+    AISlotSpec,
+    ai_slot_to_dict as _ai_slot_to_dict,
+)
+from .stack_manifest import (
+    StackManifest,
+    SpecMeta,
+    stack_manifest_to_dict as _stack_manifest_to_dict,
+    spec_meta_to_dict as _spec_meta_to_dict,
+)
+
+
+# ---------------------------------------------------------------------------
+# D7 — Archetype × Owner (05 §2). str-Enums so they serialize as their value.
+# ---------------------------------------------------------------------------
+
+class Archetype(str, Enum):
+    """D7 CANONICAL app-type archetypes. str-Enum ⇒ serializes as its value."""
+    A1_BACKEND    = "a1_backend"      # API / service backend — the FastAPI spine. BUILD FIRST.
+    A2_AI_PRODUCT = "a2_ai_product"   # AI-native product (chat / RAG / agent). Owns a Z3 runtime-AI layer.
+    A3_AUTOMATION = "a3_automation"   # Automation webapp — workflow / integration / scheduler / dashboard.
+    A4_SAAS       = "a4_saas"         # Full-stack web app / SaaS — auth + DB + billing + portal CRUD.
+
+
+class Owner(str, Enum):
+    """D7 ORTHOGONAL FLAG — NOT a separate archetype."""
+    RIG_INTERNAL = "rig_internal"     # RIG builds the product for itself.
+    CLIENT       = "client"           # RIG builds it for a company: white-label + multi-tenant.
 
 
 # ---------------------------------------------------------------------------
 # AppSpec dataclass
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(frozen=True)
 class PageSpec:
     name: str                      # raw extracted name
     title: str                     # human-readable title
     component_name: str            # PascalCase for React component
     route_path: str                # /path
     description: str = ""
+    # NEW (05 §2) — links a page to the data it renders (A3/A4 list/detail/CRUD):
+    backing_model: Optional[str] = None    # ModelSpec.name this page is a view of
+    page_kind: str = "static"              # static | list | detail | form | dashboard
 
 
-@dataclass
+# Default values for the NEW PageSpec fields. Used by to_dict() to decide whether a
+# page is "frontend-only shape" (omit the new keys) or "extended" (emit them) — the
+# Phase-0 byte-shape floor: a default page serializes to exactly the legacy 5 keys.
+_PAGE_DEFAULTS = {"backing_model": None, "page_kind": "static"}
+
+
+def _page_to_dict(p: "PageSpec") -> dict:
+    """Canonical page dict (05 §9). Legacy 5-key shape when at defaults; new keys
+    (backing_model, page_kind) emitted ONLY when non-default so frontend-only pages
+    stay byte-identical to the pre-P1 output (test_010 floor)."""
+    d = {
+        "name": p.name,
+        "title": p.title,
+        "component_name": p.component_name,
+        "route_path": p.route_path,
+        "description": p.description,
+    }
+    if p.backing_model != _PAGE_DEFAULTS["backing_model"]:
+        d["backing_model"] = p.backing_model
+    if p.page_kind != _PAGE_DEFAULTS["page_kind"]:
+        d["page_kind"] = p.page_kind
+    return d
+
+
+@dataclass(frozen=True)
 class AppSpec:
+    # --- existing fields (unchanged ordering for back-compat) ----------------
     name: str                      # app name
     name_slug: str                 # kebab-case slug
     description: str               # cleaned spec text
     pages: list[PageSpec] = field(default_factory=list)
     components: list[str] = field(default_factory=list)   # PascalCase component names
-    integrations: list[str] = field(default_factory=list) # e.g. ["auth", "stripe"]
+    integrations: tuple[IntegrationSpec, ...] = ()        # UPGRADED from list[str] (05 §4)
     theme: str = "minimal"         # dark | minimal | playful
     has_auth: bool = False
     has_stripe: bool = False
     has_supabase: bool = False
     spec_hash: str = ""
+    # --- NEW fields (all default-valued ⇒ additive; serialize ONLY when set) --
+    archetype: Archetype = Archetype.A1_BACKEND   # D7: default to the build-first substrate
+    owner: Owner = Owner.RIG_INTERNAL             # D7: orthogonal owner flag
+    stack: Optional[StackManifest] = None         # 05 §5 — pinned version anchor
+    has_backend: bool = False                     # derived: True iff backend is present
+    backend: Optional[BackendSpec] = None         # None only for a pure static frontend
+    runtime_ai: Optional[RuntimeAISpec] = None    # D4/Z3 — the product for A2; opt-in for A1/A3/A4
+    ai_slots: tuple[AISlotSpec, ...] = ()         # Z2 compile-time holes (05 §5)
+    meta: Optional[SpecMeta] = None               # 05 §5 — spec_hash / canonical_stamp / source
+    schema_version: str = "2.0.0"                 # bumped from implicit 1.x
+
+    def __post_init__(self):
+        """Validate the D7/D4 structural invariants at construction (05 §2, §4a).
+
+        Frozen dataclass: validation only (no mutation). A2_AI_PRODUCT MUST carry a
+        runtime_ai layer; a non-None runtime_ai MUST be fail-closed. These are hard
+        rejects — an "AI product" with no runtime-AI layer is a contradiction, and
+        there is no fail-open path.
+        """
+        if self.archetype == Archetype.A2_AI_PRODUCT and self.runtime_ai is None:
+            raise ValueError(
+                "A2_AI_PRODUCT requires a runtime_ai layer (05 §4a): an AI product "
+                "with no runtime-AI feature is a contradiction."
+            )
+        if self.runtime_ai is not None and not self.runtime_ai.fail_closed_fallback:
+            raise ValueError(
+                "RuntimeAISpec.fail_closed_fallback must be non-empty (05 §4a): "
+                "there is no fail-open path."
+            )
+
+    @property
+    def legacy_integration_names(self) -> list[str]:
+        """The old ["auth","stripe",...] list (05 §11.6) so package.json.j2 and the
+        existing checks render byte-identically before/after the typed upgrade."""
+        return [i.kind.value for i in self.integrations]
 
     def to_dict(self) -> dict:
-        d = asdict(self)
-        d["pages"] = [asdict(p) for p in self.pages]
+        """Canonical serialization (05 §9).
+
+        CRITICAL (Phase-0 determinism floor): a frontend-only AppSpec — defaults
+        for archetype/owner/backend/stack/runtime_ai/ai_slots/meta — serializes to
+        the EXACT legacy 11-key shape so test_010's byte-identical replay proof keeps
+        passing. New fields are emitted ONLY when present/non-default
+        (missing-when-default, not null-when-default), so byte-shape is preserved for
+        the frontend lane. `integrations` always serializes as the legacy STRING list
+        (05 §11.6) so the wire shape and the JSON schema are unchanged.
+        """
+        # Legacy frontend-only shape — byte-identical to the pre-P1 output.
+        d = {
+            "name": self.name,
+            "name_slug": self.name_slug,
+            "description": self.description,
+            "pages": [_page_to_dict(p) for p in self.pages],
+            "components": list(self.components),
+            "integrations": self.legacy_integration_names,   # legacy string list (05 §11.6)
+            "theme": self.theme,
+            "has_auth": self.has_auth,
+            "has_stripe": self.has_stripe,
+            "has_supabase": self.has_supabase,
+            "spec_hash": self.spec_hash,
+        }
+        # NEW fields: present only when non-default, so frontend-only stays byte-stable.
+        if self.archetype != Archetype.A1_BACKEND:
+            d["archetype"] = self.archetype.value
+        if self.owner != Owner.RIG_INTERNAL:
+            d["owner"] = self.owner.value
+        if self.stack is not None:
+            d["stack"] = _stack_manifest_to_dict(self.stack)
+        if self.has_backend:
+            d["has_backend"] = self.has_backend
+        if self.backend is not None:
+            d["backend"] = _backend_to_dict(self.backend)
+        if self.runtime_ai is not None:
+            d["runtime_ai"] = _runtime_ai_to_dict(self.runtime_ai)
+        if self.ai_slots:
+            d["ai_slots"] = [_ai_slot_to_dict(s) for s in self.ai_slots]
+        if self.meta is not None:
+            d["meta"] = _spec_meta_to_dict(self.meta)
+        if self.schema_version != "2.0.0":
+            d["schema_version"] = self.schema_version
         return d
 
 
@@ -308,9 +468,14 @@ def parse(spec_text: str, override_name: Optional[str] = None) -> AppSpec:
     slug = _slugify(name)
     pages = _extract_pages(text)
     components = _extract_components(text)
-    integrations = _extract_integrations(text)
+    integration_names = _extract_integrations(text)   # legacy bare-string detection
     theme = _extract_theme(text)
     spec_hash = hashlib.sha256(text.encode()).hexdigest()[:12]
+
+    # 05 §4 / §11.6 — upgrade detected names to typed IntegrationSpec at the boundary.
+    integrations = tuple(
+        integration_from_legacy_name(n) for n in integration_names
+    )
 
     return AppSpec(
         name=name,
@@ -320,8 +485,90 @@ def parse(spec_text: str, override_name: Optional[str] = None) -> AppSpec:
         components=components,
         integrations=integrations,
         theme=theme,
-        has_auth="auth" in integrations,
-        has_stripe="stripe" in integrations,
-        has_supabase="supabase" in integrations,
+        has_auth="auth" in integration_names,
+        has_stripe="stripe" in integration_names,
+        has_supabase="supabase" in integration_names,
         spec_hash=spec_hash,
     )
+
+
+# ---------------------------------------------------------------------------
+# v1 → v2 adapter (05 §11.3) — load any persisted v1 spec JSON.
+# Missing fields → defaults; absent archetype → A1_BACKEND, absent owner → RIG_INTERNAL.
+# The v1 wire shape (integrations as a string list) round-trips: strings → typed.
+# ---------------------------------------------------------------------------
+
+def from_v1_dict(data: dict) -> "AppSpec":
+    """Load a persisted v1 (or v2) AppSpec dict, filling new fields with defaults.
+
+    v1 stored `integrations` as a bare string list; this adapter re-types them.
+    Absent archetype/owner default to the D7 build-first substrate / RIG-internal.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("from_v1_dict requires a dict")
+
+    pages = tuple(
+        PageSpec(
+            name=p["name"],
+            title=p["title"],
+            component_name=p["component_name"],
+            route_path=p["route_path"],
+            description=p.get("description", ""),
+            backing_model=p.get("backing_model"),
+            page_kind=p.get("page_kind", "static"),
+        )
+        for p in data.get("pages", [])
+    )
+    integrations = tuple(
+        integration_from_legacy_name(n) for n in data.get("integrations", [])
+    )
+    archetype = Archetype(data["archetype"]) if data.get("archetype") else Archetype.A1_BACKEND
+    owner = Owner(data["owner"]) if data.get("owner") else Owner.RIG_INTERNAL
+
+    return AppSpec(
+        name=data["name"],
+        name_slug=data["name_slug"],
+        description=data["description"],
+        pages=list(pages),
+        components=list(data.get("components", [])),
+        integrations=integrations,
+        theme=data.get("theme", "minimal"),
+        has_auth=data.get("has_auth", False),
+        has_stripe=data.get("has_stripe", False),
+        has_supabase=data.get("has_supabase", False),
+        spec_hash=data.get("spec_hash", ""),
+        archetype=archetype,
+        owner=owner,
+    )
+
+
+__all__ = [
+    # public API
+    "parse",
+    "from_v1_dict",
+    # root + page
+    "AppSpec",
+    "PageSpec",
+    # D7 enums
+    "Archetype",
+    "Owner",
+    # backend data model (re-exported from backend_spec)
+    "FieldType",
+    "EndpointKind",
+    "FieldSpec",
+    "ModelSpec",
+    "SchemaSpec",
+    "EndpointSpec",
+    "AuthSpec",
+    "BackendSpec",
+    # integrations
+    "IntegrationKind",
+    "IntegrationSpec",
+    # runtime-AI (Z3) + compile-time AI (Z2)
+    "RuntimeAISpec",
+    "SlotContract",
+    "AISlotSpec",
+    # determinism anchors
+    "StackManifest",
+    "SpecMeta",
+]

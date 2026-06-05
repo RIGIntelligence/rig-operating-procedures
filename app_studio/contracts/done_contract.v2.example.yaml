@@ -1,0 +1,149 @@
+# DoneContract v2 — D3-RIG-APP-STUDIO-V1 / P1 (05 §6)
+#
+# Per-archetype (D7) × owner acceptance gate. Additive over v1 (which stays the
+# frontend-only example at done_contract.example.yaml). v2 binds the contract to
+# one exact AppSpec.meta.spec_hash + one StackManifest.manifest_hash, so "passed"
+# can never drift from the thing that was actually built.
+#
+# Hard rule: No DoneContract → no build. done = HARD AND (done_rule below).
+
+done_contract:
+  schema_version: "2.0.0"          # was 1.0.0
+  studio: app
+  lane: D3-RIG-APP-STUDIO-V1
+  archetype: a1_backend            # REQUIRED; D7 letters; selects the acceptance profile
+  owner: rig_internal              # REQUIRED; rig_internal | client; selects the owner overlay
+  spec_hash: null                  # binds this contract to one AppSpec.meta.spec_hash
+  manifest_hash: null              # binds to one StackManifest (reproducibility id)
+  created_at: null
+  run_id: null                     # must reference RunEnvelope
+
+  # Mission
+  objective: null
+  non_goals: []
+
+  # --- reproducibility tiers (D3) — the byte-shape contract per slice ---------
+  reproducibility_tiers:
+    byte:                          # template output — must hash-match on replay
+      applies_to: [scaffold, model, migration, endpoint, frontend_page, integration]
+      proof: artifact_sha256_matches_replay
+    cached_property:               # ai_slot — replay cached completion + property/golden
+      applies_to: [ai_slot]
+      proof: cached_completion_replayed_and_property_passed
+    runtime_fail_closed:           # runtime_ai — gated on fail-closed/eval/SLO, not byte-replay
+      applies_to: [runtime_ai]
+      proof: runtime_ai_fail_closed_and_eval_and_slo_passed
+
+  # --- required artifacts (now includes the backend spine) --------------------
+  required_artifacts:
+    - spec_parsed                  # Parsed spec from natural language
+    - stack_manifest               # frozen version pins (stack_versions.yaml)
+    - backend_data_model           # BackendSpec: models + endpoints (the A1 spine)
+    - backend_migrations           # alembic migration(s), reversible
+    - openapi_schema               # FastAPI /openapi.json, valid
+    - typed_api_client             # OpenAPI → TS client (byte-stable)
+    - project_scaffold             # package.json, vite.config.ts, tailwind.config.ts
+    - react_components             # At least 1 .tsx component file
+    - react_pages                  # At least 1 .tsx page file
+    - routing_setup                # App.tsx with BrowserRouter/Routes/Route
+    - deploy_docs                  # deploy.md with vercel + netlify commands
+    - readme_md                    # README.md with npm run dev/build
+    - proofpacket                  # ProofPacket for this run (hash-bound)
+
+  # --- acceptance, archetype-keyed (D7). studio loads acceptance_profiles[archetype]
+  acceptance_profiles:
+    a1_backend:                    # API / service backend — the spine, BUILD FIRST
+      - openapi_schema_emitted
+      - every_endpoint_has_operation_id
+      - alembic_migration_present_and_reversible
+      - ephemeral_env_gate_passed
+      - k6_load_gate_passed
+      - no_endpoint_public_without_explicit_optout
+      - artifact_sha256_matches_replay
+      - every_ai_slot_passed_property_and_golden
+      - proofpacket_hash_bound
+    a2_ai_product:                 # AI-native product — A1 spine + a Z3 runtime-AI layer
+      - inherits: a1_backend
+      - runtime_ai_present_and_fail_closed
+      - runtime_ai_sandboxed_no_egress_by_default
+      - runtime_ai_cache_fronted
+      - runtime_ai_eval_harness_passed
+      - runtime_ai_slo_gate_passed
+    a3_automation:                 # automation webapp — A1 spine + job/queue/worker
+      - inherits: a1_backend
+      - worker_queue_present_and_idempotent
+      - connector_contracts_typed
+      - scheduler_jobs_deterministic_replay
+    a4_saas:                       # full-stack SaaS — A1 spine + frontend + billing + portal
+      - inherits: a1_backend
+      - frontend_builds_and_routes
+      - stripe_webhook_signature_verified
+      - billing_portal_round_trip_passed
+
+  # --- owner overlay (D7 orthogonal flag) — applied on top of archetype profile
+  owner_overlays:
+    rig_internal: []
+    client:
+      - white_label_theme_isolated_per_tenant
+      - tenant_data_isolation_enforced_by_template
+      - no_cross_tenant_read_reachable
+
+  # --- anti-assertions: things that, if true, HARD-FAIL the build (A1-A4) -----
+  # Each is the negation the verifier proves does NOT hold. (Round-1 miss anchors.)
+  anti_assertions:
+    A1_secrets_in_artifact: false           # no raw secret/credential committed to the artifact
+    A2_endpoint_public_without_optout: false # no endpoint public without explicit opt-out (IDOR)
+    A3_ai_in_deterministic_zone: false       # no AI-client import reachable from any Z0 module (B1)
+    A4_cross_tenant_read_reachable: false     # owner=client: no reachable cross-tenant read
+
+  # the "done = hard AND" rule (Round-1 KPI #12)
+  done_rule: >-
+    ALL acceptance_profiles[archetype] (inheritance-expanded) pass
+    AND ALL owner_overlays[owner] pass
+    AND ALL anti_assertions are false
+    AND proofpacket.hash present
+
+  # Required tests
+  required_tests:
+    - smoke.py passes
+    - regression/run_all.py passes
+    - mutation_gate_on_generated_tests passed   # defeats vacuously-green AI tests
+
+  # --- forbidden actions (generation makes ZERO outward calls) ----------------
+  forbidden_actions:
+    - No file writes outside target_dir
+    - No subprocess calls except the declared tool_allowlist set
+    - No publish or deploy actions in the generate lane
+    - No external API calls
+    - No hardcoded secrets or credentials
+    - No raw tool execution outside the workflow gate
+    - No raw_http_post
+    - No git_push
+    - No environment_variable_read (secrets via secret_refs + vault only)
+    - No pip_install_unpinned (must use uv --frozen)
+    - No docker_push (no registry egress at generation)
+    - No alembic_downgrade_in_prod (rollback is operate-lane)
+
+  # Constraints
+  max_iterations: 20
+  max_runtime_minutes: 30
+  max_cost_usd: 5.0
+
+  # Approval
+  approval_required: true
+  approval_gate: mike
+
+  # Verification
+  verifier_package:
+    verifier: Codex CLI
+    generator: PyCode
+    evaluator: Claude Code
+
+# Hard blocks
+hard_blocks:
+  - "No approved context package → no build"
+  - "No architecture blueprint → no missions"
+  - "No backend data model (A1 spine) → no full-stack build"
+  - "No tests → no review"
+  - "No rollback path → no ship"
+  - "No production evidence → no reusable skill extraction"
