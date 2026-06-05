@@ -1,0 +1,42 @@
+/* mission.css — MISSION-CONTROL lens skin (dark instrument panel, 2×2 grid).
+   Tokens lifted from prototypes/loop1/variant-mission-control.html :root. */
+
+[data-lens="mission"] {
+  --bg-0: #07090d;
+  --bg-1: #0b0e14;
+  --bg-2: #10141d;
+  --bg-3: #161b26;
+  --bg-4: #1d2430;
+  --line: #1f2733;
+  --line-2: #2a3340;
+
+  --ink-0: #e8edf4;
+  --ink-1: #9aa7b8;
+  --ink-2: #5f6c7e;
+  --ink-3: #3c4655;
+
+  --green: #43d1a0;
+  --green-d: #0f2a23;
+  --amber: #f0b24a;
+  --amber-d: #2c2310;
+  --red: #f0584e;
+  --red-d: #2c1414;
+  --cyan: #4fd6e8;
+  --violet: #9d7bf0;
+  --blue: #5b9bf0;
+
+  --det: var(--cyan);
+  --ai: var(--violet);
+  --oss: var(--blue);
+
+  --pane-bg: var(--bg-1);
+  --pane-hd: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  --card-bg: var(--bg-2);
+  --frame-bg: var(--bg-0);
+
+  background:
+    radial-gradient(1200px 600px at 75% -10%, #0d1320 0%, transparent 60%),
+    radial-gradient(900px 500px at 0% 110%, #0a1016 0%, transparent 55%),
+    var(--bg-0);
+  color: var(--ink-0);
+}

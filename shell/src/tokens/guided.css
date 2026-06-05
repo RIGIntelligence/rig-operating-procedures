@@ -1,0 +1,59 @@
+/* guided.css — GUIDED-TRUST lens skin (warm paper + deep ink, editorial).
+   Tokens lifted from prototypes/loop1/variant-guided-trust.html :root.
+   The shareable trust view — calm, decision-level, non-developer-readable. */
+
+[data-lens="guided"] {
+  --paper-0: #fbfaf7;
+  --paper-1: #f4f2ec;
+  --paper-2: #ebe8df;
+  --paper-edge: #ddd9cd;
+  --surface-0: #ffffff;
+  --surface-sunk: #f7f5ef;
+
+  --text-strong: #1d2128;
+  --text: #3c4250;
+  --text-soft: #6b7180;
+  --text-faint: #969ba8;
+
+  --accent: #4a6b8a;
+  --accent-deep: #335073;
+  --accent-wash: #e8eef3;
+  --jade: #4f7a5e;
+  --jade-wash: #e7f0e9;
+  --amber: #b5872f;
+  --amber-wash: #f6eed9;
+  --plum: #7a5a86;
+  --plum-wash: #efe9f2;
+  --rose: #a8523f;
+  --rose-wash: #f6e6e0;
+
+  --det: var(--jade);
+  --ai: var(--amber);
+  --oss: var(--plum);
+
+  --diff-add-bg: #e9f2ec;
+  --diff-add-edge: #b7d6c2;
+  --diff-del-bg: #f7e7e2;
+  --diff-del-edge: #e3bdb1;
+
+  /* re-map the structural vars to the editorial palette */
+  --ink-0: var(--text-strong);
+  --ink-1: var(--text);
+  --ink-2: var(--text-soft);
+  --ink-3: var(--text-faint);
+  --green: var(--jade);
+  --red: var(--rose);
+  --line: var(--paper-edge);
+  --line-2: var(--paper-2);
+  --bg-1: var(--paper-1);
+  --bg-2: var(--surface-0);
+  --bg-3: var(--paper-1);
+  --pane-bg: var(--paper-0);
+  --pane-hd: var(--paper-1);
+  --card-bg: var(--surface-0);
+  --frame-bg: var(--paper-1);
+
+  background: var(--paper-1);
+  color: var(--text);
+  font-family: var(--sans);
+}

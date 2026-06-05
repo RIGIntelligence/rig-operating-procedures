@@ -1,0 +1,26 @@
+[package]
+name = "rig-app-studio-shell"
+version = "1.0.0"
+description = "RIG App Studio — Visual Shell (Tauri desktop wrapper)"
+authors = ["RIG"]
+edition = "2021"
+rust-version = "1.77.2"
+
+# The web app builds standalone with Vite; this crate is OPTIONAL packaging only.
+# `npm run build` does NOT invoke cargo, so verifying the shell never requires
+# the Rust toolchain.
+
+[lib]
+name = "rig_app_studio_shell_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

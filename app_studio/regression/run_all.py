@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 24
+MIN_REAL_TESTS = 25
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -3538,6 +3538,382 @@ def test_028_cloud_target_adapter_system():
     return PASS
 
 
+def test_029_typed_event_stream():
+    """regression_029 (P7 / EVENT-SCHEMA.md): the typed event stream is real,
+    schema-valid, content-deterministic, and hash-safe.
+
+    Part A of the visual shell: the engine emits ONE append-only typed JSONL event log
+    per run (target_dir/.rig/events.jsonl), the single stream the 3-lens shell folds.
+    This test proves the producer side end-to-end, built OFFLINE into throwaway dirs:
+
+      (i)   EMITTED: an emit_events=True backend build writes .rig/events.jsonl with a
+            non-trivial event count spanning all FIVE families (run.* / node.* /
+            node.code.* / decision.* / proof.*).
+      (ii)  SCHEMA-VALID: every line decodes via the canonical decoder (closed
+            vocabulary, required payload keys per kind, payload_hash hash-bound,
+            zone+source on every EMITTING event — the MOAT, anchor on node.code.anchor,
+            seq gap-free & monotonic). The decoder is NON-VACUOUS: an unknown `kind` and
+            a tampered payload_hash both raise (a green decode is meaningful).
+      (iii) CONTENT-DETERMINISTIC: two builds of the SAME spec emit a BYTE-IDENTICAL
+            events.jsonl AND an identical §7 replay-identity hash (which excludes
+            ts_mono). Same spec -> same event content.
+      (iv)  HASH-SAFE: emitting the event log did NOT change artifact_sha256 (.rig is
+            excluded from the determinism hash) — the build's determinism is intact, AND
+            the artifact hash equals the hash of the SAME build WITHOUT emit_events.
+      (v)   THE MOAT IS REAL: decision.emit events carry a named provenance source
+            (a real vetted template path / OSS pin), every node.code.anchor.sha256 equals
+            the on-disk file hash (displayed-code==disk, §4 anchor law), and proof.*
+            check_results carry real GateResult fields (status + exit_code + bound_to).
+      (vi)  the shipped shell sample (shell/public/sample-run.jsonl) decodes clean and
+            spans all five families (the recorded run the shell scrubs).
+      (vii) NO SECRETS leak into the event log.
+    """
+    import hashlib as _hl
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+    from ..runtime.events import (
+        decode_event, replay_identity_hash, replay_identity_hash_from_file,
+        EventKind, Source, EVENTS_REL_PATH,
+    )
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        # ---- build twice WITH events, once WITHOUT (for the hash-safety comparison). --
+        a = tmp / "a"
+        b = tmp / "b"
+        no_ev = tmp / "noev"
+        out_a = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(a), "backend": True,
+             "run_npm": False, "emit_events": True}
+        )
+        out_b = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(b), "backend": True,
+             "run_npm": False, "emit_events": True}
+        )
+        out_n = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(no_ev), "backend": True,
+             "run_npm": False}  # emit_events OFF
+        )
+        if out_a.status != "ok" or out_b.status != "ok" or out_n.status != "ok":
+            return FAIL
+
+        ev_a = a / EVENTS_REL_PATH
+        ev_b = b / EVENTS_REL_PATH
+
+        # ---- (i) emitted, non-trivial, all five families present. ----
+        if not ev_a.exists() or not ev_b.exists():
+            return FAIL
+        lines_a = [ln for ln in ev_a.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if len(lines_a) < 20:
+            return FAIL
+        events_a = [decode_event(ln) for ln in lines_a]  # (ii) every line decodes
+        families = {ev.kind.value.split(".")[0] for ev in events_a}
+        # run / node / decision / proof — and node.code.* (the code family).
+        if not {"run", "node", "decision", "proof"} <= families:
+            return FAIL
+        if not any(ev.kind == EventKind.NODE_CODE_ANCHOR for ev in events_a):
+            return FAIL
+
+        # ---- (ii) seq is gap-free & monotonic. ----
+        seqs = [ev.seq for ev in events_a]
+        if seqs != list(range(len(events_a))):
+            return FAIL
+
+        # ---- (ii) the decoder is NON-VACUOUS: unknown kind + tampered hash both raise. --
+        try:
+            decode_event(json.dumps({
+                "v": 1, "seq": 0, "run_id": "x", "ts_mono": 0,
+                "kind": "node.bogus", "payload": {},
+            }))
+            return FAIL  # unknown kind must be a hard error
+        except ValueError:
+            pass
+        # tamper a real line's payload_hash -> decode must reject (hash-bound display).
+        import copy as _copy
+        good = json.loads(lines_a[0])
+        bad = _copy.deepcopy(good)
+        bad["payload_hash"] = "sha256:" + ("0" * 64)
+        try:
+            decode_event(json.dumps(bad))
+            return FAIL  # a payload_hash that doesn't bind to payload must reject
+        except ValueError:
+            pass
+
+        # ---- (iii) content-deterministic: byte-identical log + identical replay hash. --
+        if ev_a.read_bytes() != ev_b.read_bytes():
+            return FAIL
+        h_a = replay_identity_hash(events_a)
+        h_b = replay_identity_hash_from_file(ev_b)
+        if h_a != h_b:
+            return FAIL
+        # the replay hash excludes ts_mono: a clone with a bumped ts_mono is invariant.
+        bumped = [ev.model_copy(update={"ts_mono": ev.ts_mono + 99999}) for ev in events_a]
+        if replay_identity_hash(bumped) != h_a:
+            return FAIL
+
+        # ---- (iv) hash-safe: events did NOT change artifact_sha256, and it equals the
+        #          no-events build's artifact hash (.rig excluded). ----
+        hash_a = artifact_tree_sha256(a)
+        if out_a.payload["artifact_sha256"] != hash_a:
+            return FAIL  # the .rig/events.jsonl must be excluded from the hash
+        if hash_a != artifact_tree_sha256(no_ev):
+            return FAIL  # emitting events must not perturb the deterministic artifact
+        if hash_a in ("", _EMPTY_TREE_SHA256):
+            return FAIL
+
+        # ---- (v) the MOAT is real: named provenance + disk anchors + real gate fields. --
+        decisions = [ev for ev in events_a if ev.kind == EventKind.DECISION_EMIT]
+        if not decisions:
+            return FAIL
+        for d in decisions:
+            # envelope source must be a NAMED provenance source, never 'engine'.
+            if d.source == Source.ENGINE:
+                return FAIL
+            named = d.payload.get("source", "")
+            if not isinstance(named, str) or not named.strip():
+                return FAIL
+        # at least one decision cites a real on-disk vetted template path.
+        if not any(
+            ".j2" in d.payload.get("source", "") or "agents/backend/" in d.payload.get("source", "")
+            for d in decisions
+        ):
+            return FAIL
+        # The anchor law (§4) proven the way the SHELL proves it: reconstruct the
+        # displayed file from the non-`del` node.code.delta hunks (join by "\n"), hash it
+        # the way the shell's verifyAnchors() does (sha256 over the UTF-8 buffer), and
+        # assert it equals node.code.anchor.sha256. This proves displayed-code == anchor
+        # across the producer/consumer boundary (the shell badge reads "verified", not a
+        # red mismatch). AND the reconstructed buffer must equal the real file content
+        # (capped) — so the anchor binds to the actual bytes the engine wrote.
+        anchors = [ev for ev in events_a if ev.kind == EventKind.NODE_CODE_ANCHOR]
+        if not anchors:
+            return FAIL
+        deltas_by_path: dict[str, list[str]] = {}
+        for ev in events_a:
+            if ev.kind == EventKind.NODE_CODE_DELTA and ev.payload.get("op") != "del":
+                deltas_by_path.setdefault(ev.payload["path"], []).append(ev.payload["hunk"])
+        for an in anchors:
+            rel = an.payload["path"]
+            disk = a / rel
+            if not disk.exists():
+                return FAIL
+            buffer = "\n".join(deltas_by_path.get(rel, []))
+            renderer_hash = "sha256:" + _hl.sha256(buffer.encode("utf-8")).hexdigest()
+            if an.payload["sha256"] != renderer_hash or an.anchor != renderer_hash:
+                return FAIL  # the shell would render a red mismatch — the anchor is a lie
+            # the reconstructed buffer must equal the real file content (capped at 400).
+            disk_lines = disk.read_text(encoding="utf-8").splitlines()[:400]
+            if buffer != "\n".join(disk_lines):
+                return FAIL  # the streamed code is not the file the engine wrote
+        # proof.check_result carries real GateResult fields, each bound + with an exit code.
+        results = [ev for ev in events_a if ev.kind == EventKind.PROOF_CHECK_RESULT]
+        if not results:
+            return FAIL
+        for r in results:
+            p = r.payload
+            if p.get("status") not in ("pass", "fail", "skip", "error", "docker_unavailable"):
+                return FAIL
+            if "exit_code" not in p or "bound_to" not in p or "gate_id" not in p:
+                return FAIL
+            if not r.proof_ref:
+                return FAIL
+
+        # ---- (vi) the shipped shell sample decodes clean + spans all five families. ----
+        sample = Path(__file__).resolve().parents[2] / "shell" / "public" / "sample-run.jsonl"
+        if not sample.exists():
+            return FAIL
+        sample_lines = [ln for ln in sample.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if len(sample_lines) < 20:
+            return FAIL
+        sample_events = [decode_event(ln) for ln in sample_lines]  # all decode (valid)
+        sfam = {ev.kind.value.split(".")[0] for ev in sample_events}
+        if not {"run", "node", "decision", "proof"} <= sfam:
+            return FAIL
+        if not any(ev.kind == EventKind.NODE_CODE_ANCHOR for ev in sample_events):
+            return FAIL
+
+        # ---- (vii) no secrets leak into the event log. ----
+        blob = ev_a.read_text(encoding="utf-8").lower()
+        for token in ("sk-", "password=", "secret=", "api_key=", "bearer ", "aws_secret"):
+            if token in blob:
+                return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_030_event_provenance_moat_is_grounded():
+    """regression_030 (P7 / EVENT-SCHEMA.md §3.D, §4, §4.5 — the MOAT is grounded,
+    not narrated): the decision-provenance + proof binding + anchor law are bound to
+    REAL on-disk truth, and each binding is NON-VACUOUS (a planted lie is rejected).
+
+    test_029 proves the stream is emitted, schema-valid, content-deterministic, and
+    hash-safe — but it checks the moat fields only by SHAPE (a `source` string that
+    merely *contains* '.j2'; loose key presence on proof results; an anchor that matches
+    its own reconstruction). A renamed/typo'd template path, a det decision mislabeled
+    as oss, a proof payload that is not actually a GateResult, or a silently-accepted
+    tampered anchor would all slip past it. The moat's whole claim is "no lens can show a
+    truer thing than the log, and nothing in the log is invented." This test makes that
+    claim falsifiable and then fails to falsify it, built OFFLINE into a throwaway dir:
+
+      (i)   GROUNDED SOURCE: every `decision.emit` whose cited `payload.source` names a
+            repo file (a '.j2' template or an 'agents/...' module) points at a file that
+            ACTUALLY EXISTS on disk in the app_studio package. A cited source that is not
+            a real vetted artifact is narration; here every one is real.
+      (ii)  BADGE COHERENCE: the envelope `source` badge and the `payload.kind`
+            discriminator AGREE for every decision (deterministic_template↔det,
+            vetted_oss↔oss, ai_authored↔ai). The badge a lens renders reflects the actual
+            origin — a det template can never wear an 'oss' or 'ai' badge, and vice versa.
+            AND the badge set is exactly the real origins of an A1 build
+            (deterministic_template + vetted_oss, no spurious ai_authored).
+      (iii) PROOF CARRIES A REAL GATERESULT (§4.5 `test_proof_result_carries_gateresult`):
+            every `proof.check_result.payload` reconstructs as a real `04` GateResult whose
+            `.passed` property is coherent (pass iff status==pass AND exit_code==0), is
+            hash-bound (`bound_to` == the run's artifact hash), and whose seal honors the
+            hard-AND (run.sealed.packet_sha256 is non-empty iff every blocking gate passed).
+      (iv)  ANCHOR NON-VACUITY (§4 — the one thing the product exists to never do): a
+            tampered code buffer must NOT verify. For a real `node.code.anchor`, the true
+            reconstructed buffer hashes to the anchor (the shell renders 'disk-verified'),
+            but a buffer with ONE mutated line hashes to something ELSE (the shell renders a
+            red integrity alarm, not the code). A green anchor is therefore meaningful.
+    """
+    import hashlib as _hl
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+    from ..runtime.events import decode_event, EventKind, Source
+    from ..proof import GateResult, STATUS_PASS
+
+    pkg_root = Path(__file__).resolve().parents[1]  # app_studio/
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "a"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(a), "backend": True,
+             "run_npm": False, "emit_events": True}
+        )
+        if out.status != "ok":
+            return FAIL
+        ev_path = a / ".rig" / "events.jsonl"
+        if not ev_path.exists():
+            return FAIL
+        events = [
+            decode_event(ln)
+            for ln in ev_path.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        decisions = [e for e in events if e.kind == EventKind.DECISION_EMIT]
+        if not decisions:
+            return FAIL
+
+        # ---- (i) GROUNDED SOURCE: every repo-file citation exists on disk. ----
+        cited_a_repo_file = False
+        for d in decisions:
+            src = str(d.payload.get("source", ""))
+            # the citation may be 'path · qualifier'; take the path token.
+            path_token = src.split("·")[0].strip()
+            if path_token.endswith(".j2") or path_token.startswith("agents/"):
+                cited_a_repo_file = True
+                if not (pkg_root / path_token).is_file():
+                    return FAIL  # a cited vetted artifact that does NOT exist = narration
+        if not cited_a_repo_file:
+            return FAIL  # the moat must cite at least one real on-disk vetted artifact
+
+        # ---- (ii) BADGE COHERENCE: envelope source badge ↔ payload kind discriminator. ----
+        _badge_to_kind = {
+            Source.DETERMINISTIC_TEMPLATE: "det",
+            Source.VETTED_OSS: "oss",
+            Source.AI_AUTHORED: "ai",
+        }
+        for d in decisions:
+            if d.source == Source.ENGINE:
+                return FAIL  # a decision must carry a NAMED provenance badge (the moat)
+            expected_kind = _badge_to_kind.get(d.source)
+            if expected_kind is not None and d.payload.get("kind") != expected_kind:
+                return FAIL  # badge and discriminator disagree — a mislabeled origin
+        badges = {d.source for d in decisions}
+        # an A1 backend build's real origins are deterministic templates + a vetted-OSS
+        # lineage; no AI authored the deterministic spine, so no 'ai_authored' badge.
+        if Source.DETERMINISTIC_TEMPLATE not in badges or Source.VETTED_OSS not in badges:
+            return FAIL
+        if Source.AI_AUTHORED in badges:
+            return FAIL  # the deterministic A1 spine must not claim AI authorship
+
+        # ---- (iii) PROOF CARRIES A REAL GATERESULT, hash-bound, hard-AND seal. ----
+        artifact = artifact_tree_sha256(a)
+        results = [e for e in events if e.kind == EventKind.PROOF_CHECK_RESULT]
+        if not results:
+            return FAIL
+        all_blocking_pass = True
+        for r in results:
+            p = r.payload
+            gr = GateResult(
+                gate_id=p["gate_id"],
+                gate_version=str(p.get("gate_version", "0")),
+                status=p["status"],
+                blocking=bool(p.get("blocking", True)),
+                exit_code=int(p["exit_code"]),
+                bound_to=p["bound_to"],
+                tool_name=p["tool"].get("name", ""),
+                tool_version=p["tool"].get("version", ""),
+                evidence_sha256=p.get("evidence_sha256", ""),
+            )
+            # the .passed property is coherent: pass IFF status==pass AND exit_code==0.
+            if gr.passed != (gr.status == STATUS_PASS and gr.exit_code == 0):
+                return FAIL
+            # hash-bound: the gate ran against THIS run's artifact (§4.5 / 04 §3 law 2).
+            if gr.bound_to != artifact:
+                return FAIL
+            if gr.blocking and not gr.passed:
+                all_blocking_pass = False
+        # the seal honors the hard-AND: packet_sha256 non-empty IFF every blocking gate passed.
+        sealed = [e for e in events if e.kind == EventKind.RUN_SEALED]
+        if sealed:
+            seal_val = str(sealed[-1].payload.get("packet_sha256", ""))
+            if all_blocking_pass and not seal_val:
+                return FAIL  # all green but no seal — the seal failed to honor the AND
+            if not all_blocking_pass and seal_val:
+                return FAIL  # a RED gate but a seal anyway — the AND was bypassed
+
+        # ---- (iv) ANCHOR NON-VACUITY: a tampered buffer must NOT verify. ----
+        deltas_by_path: dict[str, list[str]] = {}
+        for ev in events:
+            if ev.kind == EventKind.NODE_CODE_DELTA and ev.payload.get("op") != "del":
+                deltas_by_path.setdefault(ev.payload["path"], []).append(ev.payload["hunk"])
+        anchors = [e for e in events if e.kind == EventKind.NODE_CODE_ANCHOR]
+        if not anchors:
+            return FAIL
+        proved_non_vacuous = False
+        for an in anchors:
+            rel = an.payload["path"]
+            buf_lines = deltas_by_path.get(rel, [])
+            true_buf = "\n".join(buf_lines)
+            true_hash = "sha256:" + _hl.sha256(true_buf.encode("utf-8")).hexdigest()
+            # the honest path verifies (the shell would render 'disk-verified').
+            if an.payload["sha256"] != true_hash or an.anchor != true_hash:
+                return FAIL
+            # the tampered path must NOT verify (the shell would render a red alarm).
+            if buf_lines:
+                tampered = list(buf_lines)
+                tampered[0] = tampered[0] + " // TAMPERED"
+                tampered_hash = "sha256:" + _hl.sha256(
+                    "\n".join(tampered).encode("utf-8")
+                ).hexdigest()
+                if tampered_hash == an.payload["sha256"]:
+                    return FAIL  # a mutated buffer must not collide with the anchor
+                proved_non_vacuous = True
+        if not proved_non_vacuous:
+            return FAIL  # we must have exercised the tamper path at least once
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -3680,6 +4056,44 @@ TESTS: list[RegressionTest] = [
         id="regression_028", name="cloud_target_adapter_system",
         description="P6 — the cloud target adapter system (the cloud fork): a PROVIDER-AGNOSTIC floor is ALWAYS emitted (infra/floor/{container.yaml,PLAN.md,ARM.md,iac/{main.tf,plan.sh,apply.sh}}) and grepping every floor file for fly|railway|aws|gcloud|gcp|azure yields ZERO hits (portability guard); the registry asserts EXACTLY ONE golden-path adapter (resolve(None)==fly, a planted 2nd golden path trips the load-time invariant) and an unknown target is fail-closed; the golden-path Fly DELTA (infra/targets/fly/{fly.toml,fly.deploy.md,secrets.note}) is declarative + plan/apply SEPARATED (a read-only PLAN section before an APPLY section gated behind `app_studio arm` + RIG_ARMED) with a [[mounts]] volume for the stateful backend; the escape hatch is REAL — AWS satisfies the SAME TargetAdapter Protocol with is_golden_path=False and a per-card aws build emits infra/targets/aws/* and NO fly delta (PER-CARD selection, cloud_target from the payload not a global); DETERMINISM (same spec+target -> byte-identical infra/ subtree, non-empty) + SECRET-FREE (env NAMES only, no value under infra/); the no-AI lint stays clean WITH the targets modules in the Z0 set (the floor/adapters RENDER config, never call a cloud or a model); and frontend-only builds emit NO infra/ tree.",
         expected=PASS, severity=Severity.CRITICAL, run=test_028_cloud_target_adapter_system,
+    ),
+    RegressionTest(
+        id="regression_029", name="typed_event_stream",
+        description="P7 — the typed event stream (EVENT-SCHEMA.md, the visual shell's Part A): "
+        "an emit_events=True backend build writes ONE append-only typed JSONL log at "
+        ".rig/events.jsonl spanning all FIVE families (run.* / node.* / node.code.* / "
+        "decision.* / proof.*). Every line decodes via the canonical decoder (closed "
+        "vocabulary, required payload keys per kind, payload_hash hash-bound to the "
+        "payload, zone+source on every EMITTING event = the MOAT, anchor on node.code.anchor, "
+        "seq gap-free & monotonic); the decoder is NON-VACUOUS (an unknown kind AND a tampered "
+        "payload_hash both raise). CONTENT-DETERMINISTIC: two builds of the same spec emit a "
+        "BYTE-IDENTICAL events.jsonl + identical §7 replay-identity hash (which excludes "
+        "ts_mono — a ts_mono bump is invariant). HASH-SAFE: emitting events did NOT change "
+        "artifact_sha256 (.rig excluded) and the hash equals the no-events build's hash. THE "
+        "MOAT IS REAL: decision.emit cites a named on-disk vetted template, every "
+        "node.code.anchor.sha256 equals the disk file hash (displayed-code==disk, §4 anchor "
+        "law), and proof.check_result carries real GateResult fields (status+exit_code+bound_to). "
+        "The shipped shell sample (shell/public/sample-run.jsonl) decodes clean + spans all five "
+        "families. No secrets leak into the log.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_029_typed_event_stream,
+    ),
+    RegressionTest(
+        id="regression_030", name="event_provenance_moat_is_grounded",
+        description="P7 — the decision-provenance MOAT + proof binding + anchor law are "
+        "GROUNDED in real on-disk truth and NON-VACUOUS (EVENT-SCHEMA §3.D/§4/§4.5): every "
+        "decision.emit that cites a repo file (a '.j2' template / 'agents/...' module) points "
+        "at a file that ACTUALLY EXISTS in the app_studio package (a cited source that does not "
+        "exist would be narration); the envelope source badge and the payload kind discriminator "
+        "AGREE for every decision (deterministic_template↔det, vetted_oss↔oss, ai_authored↔ai) and "
+        "an A1 spine carries exactly its real origins (deterministic_template + vetted_oss, never a "
+        "spurious ai_authored badge on the deterministic spine); every proof.check_result payload "
+        "reconstructs as a real 04 GateResult whose .passed is coherent (pass iff status==pass AND "
+        "exit_code==0) and is hash-bound (bound_to == the run's artifact hash), and run.sealed honors "
+        "the hard-AND (a seal exists iff every blocking gate passed); and the anchor law is NON-VACUOUS "
+        "— the true reconstructed buffer hashes to node.code.anchor.sha256 (the shell renders "
+        "'disk-verified') while a one-line-mutated buffer hashes to something ELSE (the shell renders a "
+        "red integrity alarm, not the code), so a green anchor is meaningful.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_030_event_provenance_moat_is_grounded,
     ),
 ]
 

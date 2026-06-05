@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+
+# Tauri build output (the Rust toolchain is NOT required to verify the web app)
+src-tauri/target

@@ -553,6 +553,7 @@ class AppStudio(Studio):
         # The boot gate is never on the offline path: it only runs when explicitly asked.
         proofpacket_path = ""
         dod_done = None
+        proof_packet_sha256 = ""
         if has_backend and input_payload.get("run_proof", False):
             try:
                 from .gates._context import GateContext
@@ -582,6 +583,7 @@ class AppStudio(Studio):
                 from .proof import PROOFPACKET_REL_PATH
                 proofpacket_path = str(target_dir / PROOFPACKET_REL_PATH)
                 dod_done = bool(packet["dod"]["done"])
+                proof_packet_sha256 = str(packet.get("packet_sha256", ""))
                 # The packet writes a .rig/proofpacket.json file; record it.
                 all_files.append(PROOFPACKET_REL_PATH)
             except Exception as exc:
@@ -600,9 +602,84 @@ class AppStudio(Studio):
         # hash, so including it would be self-referential and break replay stability).
         artifact_sha256 = artifact_tree_sha256(target_dir)
 
+        # ------------------------------------------------------------------ #
+        # Step 10 — P7 typed event stream (OPT-IN; emit_events=True)
+        # ------------------------------------------------------------------ #
+        # Serialize the engine's state transitions into the canonical typed event log
+        # (EVENT-SCHEMA.md) at target_dir/.rig/events.jsonl — the single stream the
+        # 3-lens visual shell folds. The event CONTENT is a pure function of the spec +
+        # the bytes already on disk (node/card_id derive content-addressably; decisions
+        # name the REAL vetted template; code anchors hash the on-disk file), so two
+        # builds of the same spec emit a byte-identical log (sink deterministic mode).
+        #
+        # `.rig/` is EXCLUDED from artifact_tree_sha256, so emitting the log does NOT
+        # change `artifact_sha256` — determinism stays intact. Opt-in so existing
+        # byte-shape proofs are untouched; the sample-run generator + the P7 regression
+        # test pass emit_events=True.
+        events_path = ""
+        if input_payload.get("emit_events", False):
+            try:
+                from .runtime.event_sink import EventSink
+                from .runtime.emit_pipeline import emit_run
+
+                if has_saas:
+                    _emit_archetype = "A4_SAAS"
+                elif has_automation:
+                    _emit_archetype = "A3_AUTOMATION"
+                elif has_ai_product:
+                    _emit_archetype = "A2_AI_PRODUCT"
+                elif has_backend:
+                    _emit_archetype = "A1_BACKEND"
+                else:
+                    _emit_archetype = "frontend"
+
+                # Real gate verdicts for the proof.* family (offline static gates only —
+                # deterministic, no Docker). Bound to the final artifact hash.
+                gate_results: list = []
+                emit_packet_sha = proof_packet_sha256
+                if has_backend:
+                    from .gates._context import GateContext as _GC
+                    from .gates.runner import run_static_gates as _rsg
+                    _ctx = _GC(
+                        target_dir=target_dir, archetype=_emit_archetype, owner=owner,
+                        spec_text=spec_text, spec_hash=spec.spec_hash or "", run_id=job_id,
+                    )
+                    gate_results = _rsg(_ctx)
+                    if not emit_packet_sha:
+                        # A content-bound seal id derived from the artifact hash (the
+                        # ProofPacket sealer's identity, EVENT-SCHEMA §7) when the full
+                        # proof packet was not separately emitted this run.
+                        import hashlib as _hl
+                        emit_packet_sha = "sha256:" + _hl.sha256(
+                            (artifact_sha256 + ":seal").encode("utf-8")
+                        ).hexdigest()
+
+                # Deterministic run_id: content-bound (spec_hash) so the log — including
+                # run_id — is byte-stable across runs of the same spec.
+                _det_run_id = f"{_emit_archetype.lower()}-{spec.spec_hash or 'nospec'}"
+                sink = EventSink(target_dir, _det_run_id)
+                emit_run(
+                    sink,
+                    spec=spec,
+                    target_dir=target_dir,
+                    archetype=_emit_archetype,
+                    owner=owner,
+                    has_backend=has_backend,
+                    gate_results=gate_results,
+                    packet_sha256=emit_packet_sha,
+                )
+                sink.close()
+                events_path = str(sink.path)
+                from .runtime.events import EVENTS_REL_PATH as _EVP
+                all_files.append(_EVP)
+            except Exception as exc:
+                import sys
+                print(f"[AppStudio] WARNING: event stream emission error: {exc}", file=sys.stderr)
+
         return {
             "target_dir": str(target_dir),
             "artifact_sha256": artifact_sha256,
+            "events_path": events_path,
             "files_created": sorted(set(all_files)),
             "file_count": len(set(all_files)),
             "spec": spec.to_dict(),

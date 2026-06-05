@@ -1,0 +1,47 @@
+/* ide.css — IDE-DENSE lens skin (cool near-black, editor-centric).
+   Tokens lifted from prototypes/loop1/variant-ide-dense.html :root. */
+
+[data-lens="ide"] {
+  --bg-0: #0b0d11;
+  --bg-1: #0f1218;
+  --bg-2: #12161e;
+  --bg-3: #161b25;
+  --bg-4: #1d2430;
+  --bg-editor: #0d1016;
+  --line: #1f2733;
+  --line-2: #2b3543;
+
+  --ink-0: #e6edf6;
+  --ink-1: #aab6c6;
+  --ink-2: #6f7d90;
+  --ink-3: #4b5566;
+
+  --acc: #4d8dff;
+  --green: #46c98b;
+  --amber: #e7b450;
+  --violet: #b18cff;
+  --red: #ff6a78;
+  --teal: #3fd0d6;
+  --cyan: #3fd0d6;
+  --blue: #4d8dff;
+
+  --det: var(--green);
+  --ai: var(--amber);
+  --oss: var(--violet);
+
+  --syn-kw: #ff8fb3;
+  --syn-fn: #6cb6ff;
+  --syn-cls: #f0c674;
+  --syn-str: #9fe0a0;
+  --syn-num: #d8a0ff;
+  --syn-com: #5a6675;
+  --syn-dec: #c8a4ff;
+
+  --pane-bg: var(--bg-2);
+  --pane-hd: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  --card-bg: var(--bg-3);
+  --frame-bg: var(--bg-0);
+
+  background: var(--bg-0);
+  color: var(--ink-0);
+}
