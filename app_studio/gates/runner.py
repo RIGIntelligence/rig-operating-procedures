@@ -36,6 +36,12 @@ from . import (
     g08_migration_shape,
 )
 from . import g04_ephemeral_boot
+# Deferred-gap closure gates. All content-bound + exit-code-bound; SKIP is a DISTINCT
+# status, never a PASS (MF-5). g_authz/g_backup run fully offline (static, AST/text); g_load
+# honest-skips K6_UNAVAILABLE when k6 is absent (boots + runs k6 when present); g_mutation
+# runs the in-process mutation engine and honest-skips MUTMUT_UNAVAILABLE when an artifact
+# ships no AI-authored test slots.
+from . import g_authz, g_backup, g_load, g_mutation
 
 # Fixed gate order in the ProofPacket (04 §5 "in fixed order"). G08.migration-shape
 # sits with the structure/reproducibility checks: it proves the expand-only
@@ -49,6 +55,20 @@ _STATIC_GATES = [
     g06_exact_pins,
     g07_schema_valid,
     g08_migration_shape,
+]
+
+# Deferred-gap closure gates, in fixed packet order AFTER the structure/reproducibility
+# gates: structure → authz → durability → load → mutation. These are kept on a SEPARATE
+# "extended" path (run_extended_gates / run_full_gates) rather than spliced into the
+# baseline _STATIC_GATES, so the pre-existing DoD contract is byte-for-byte unchanged for
+# every caller that runs the baseline set. They still flow through the SAME compute_dod
+# AND with the SAME honesty law: a blocking gate that honest-skips (K6_UNAVAILABLE) makes
+# the EXTENDED DoD not-done — exactly the asymmetry the doctrine requires.
+_EXTENDED_GATES = [
+    g_authz,       # G14 — OWASP authz/IDOR (static, blocking)
+    g_backup,      # G13 — DB backup/RPO-RTO presence (static, blocking)
+    g_load,        # G06 — executed k6 load (honest K6_UNAVAILABLE skip when absent, blocking)
+    g_mutation,    # G17 — mutation testing on generated tests (non-blocking)
 ]
 
 
@@ -78,6 +98,27 @@ def run_all_gates(ctx: GateContext, include_boot: bool = True) -> list[GateResul
     return results
 
 
+def run_extended_gates(ctx: GateContext) -> list[GateResult]:
+    """Run ONLY the deferred-gap closure gates (G14 authz, G13 backup, G06 load, G17
+    mutation), in fixed order. Content-bound; SKIP is a DISTINCT status, never a PASS.
+
+    Offline by construction except G06.load (which boots + runs k6 only when k6 is
+    present; otherwise it honest-skips K6_UNAVAILABLE). G17.mutation runs the in-process
+    mutation engine and honest-skips MUTMUT_UNAVAILABLE when the artifact ships no
+    AI-authored test slots. Neither honest skip is ever counted as a pass.
+    """
+    return [mod.run(ctx) for mod in _EXTENDED_GATES]
+
+
+def run_full_gates(ctx: GateContext, include_boot: bool = False) -> list[GateResult]:
+    """The complete gate set: the baseline static gates + (optionally) the ephemeral-boot
+    gate + the deferred-gap closure gates, in fixed packet order. This is the full DoD
+    surface; ``compute_dod`` over it honors SKIP != PASS for every blocking gate."""
+    base = run_all_gates(ctx, include_boot=include_boot) if include_boot \
+        else run_static_gates(ctx)
+    return base + run_extended_gates(ctx)
+
+
 def _tier1_block(ctx: GateContext, gates: list[GateResult]) -> dict:
     """Build the reproducibility.tier1_byte block from the determinism gate result.
 
@@ -100,9 +141,19 @@ def run_and_emit(
     ctx: GateContext,
     include_boot: bool = True,
     runtime_ai: bool = False,
+    extended: bool = False,
 ) -> dict:
-    """Run gates, compute the DoD, write the ProofPacket; return the packet dict."""
+    """Run gates, compute the DoD, write the ProofPacket; return the packet dict.
+
+    ``extended=False`` (default) runs the BASELINE static (+boot) gate set — the
+    pre-existing DoD contract, unchanged for every current caller. ``extended=True`` also
+    appends the deferred-gap closure gates (G14 authz, G13 backup, G06 load, G17 mutation)
+    so the FULL DoD surface flows into the emitted ProofPacket; the SAME compute_dod AND
+    applies, with the SAME honesty law (a blocking honest-skip ⇒ not-done).
+    """
     gates = run_all_gates(ctx, include_boot=include_boot)
+    if extended:
+        gates = gates + run_extended_gates(ctx)
     tier1 = _tier1_block(ctx, gates)
     packet = generate_proof(
         target_dir=ctx.target_dir,
@@ -127,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--spec-hash", default="")
     p.add_argument("--run-id", default="")
     p.add_argument("--no-boot", action="store_true", help="skip the Docker ephemeral-boot gate")
+    p.add_argument("--extended", action="store_true",
+                   help="also run the deferred-gap gates (G14 authz, G13 backup, G06 load, G17 mutation)")
     a = p.parse_args(argv)
 
     ctx = GateContext(
@@ -137,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         spec_hash=a.spec_hash,
         run_id=a.run_id,
     )
-    packet = run_and_emit(ctx, include_boot=not a.no_boot)
+    packet = run_and_emit(ctx, include_boot=not a.no_boot, extended=a.extended)
     import json
     print(json.dumps(packet, indent=2, sort_keys=True))
     # exit 0 iff dod.done == true (the hard AND, as an exit code, 04 §14).

@@ -5,8 +5,9 @@
 # + a committed lockfile. The reproducibility claim is: given this manifest_hash +
 # lockfile, the build is byte-identical.
 #
-# Base images are pinned by digest (@sha256). Placeholders below are filled at P2 from
-# the actual A1 spine build node; the @sha256:0000… sentinel marks an unfrozen digest.
+# Base images are pinned by REAL multi-arch @sha256 index digests (resolved 2026-06-05 via
+# `docker buildx imagetools inspect`), so a generated Dockerfile FROM is BUILDABLE. The old
+# @sha256:0000… sentinel is retired. Re-resolve only when intentionally bumping a base tag.
 #
 # Schema: maps 1:1 to app_studio.agents.spec_parser.StackManifest fields (05 §5).
 
@@ -71,11 +72,17 @@ ai:
   model_params_hash: "0000000000000000000000000000000000000000000000000000000000000000"  # sha of {temp:0, top_p, seed,...}
   temperature: 0                  # MANDATORY temp=0 for any slot (det)
 
-# --- base images (pinned by digest — @sha256 placeholders, frozen at P2) -----
+# --- base images (pinned by digest — REAL multi-arch OCI index @sha256) -------
+# Resolved 2026-06-05 via `docker buildx imagetools inspect <img>` (the manifest-LIST /
+# OCI image-index digest, so the pin stays multi-arch portable across arm64+amd64 — a
+# generated Dockerfile `FROM …@sha256:<index>` resolves the right per-arch manifest).
+# These are now BUILDABLE pins (not the all-zeros sentinel). Generation stays offline:
+# the loader (agents/operate/_pins.py + agents/backend/_pins.py) reads these committed
+# strings — it never hits a registry. Re-resolve only when intentionally bumping a tag.
 base_images:
-  backend: "python:3.12-slim@sha256:0000000000000000000000000000000000000000000000000000000000000000"
-  frontend_build: "node:20.17.0-slim@sha256:0000000000000000000000000000000000000000000000000000000000000000"
-  ephemeral_db: "postgres:16.4-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  backend: "python:3.12-slim@sha256:090ba77e2958f6af52a5341f788b50b032dd4ca28377d2893dcf1ecbdfdfe203"
+  frontend_build: "node:20.17.0-slim@sha256:2394e403d45a644e41ac2a15b6f843a7d4a99ad24be48c27982c5fdc61a1ef17"
+  ephemeral_db: "postgres:16.4-alpine@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c"
 
 # The reproducibility id over all pins above. Filled by the studio at build time:
 #   manifest_hash = sha256(canonical(all pins)).

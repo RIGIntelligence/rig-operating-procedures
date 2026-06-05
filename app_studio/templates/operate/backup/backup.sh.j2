@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# backup.sh — {{ app_name }} Postgres logical backup (RIG App Studio OPERATE lane, generated)
+#
+# DORMANT ops artifact. Taking a backup is an OFFLINE, inward operation; it deploys
+# nothing and arms nothing. It is part of the RPO/RTO mechanism (see BACKUP_RPO_RTO.md).
+#
+# SECRET-FREE: this script reads ALL connection info from the environment (12-factor) —
+# no credential value is ever baked into the bytes. Provide DATABASE_URL (preferred) or
+# the discrete PG* vars, plus PGPASSWORD, at run time via your secret manager.
+#
+#   DATABASE_URL=postgres://USER@HOST:PORT/DB  PGPASSWORD=…  ./backup.sh
+#
+# Output: a timestamped, compressed custom-format dump under ${BACKUP_DIR:-./backups},
+# the format pg_restore needs for a fast, parallel, byte-faithful restore.
+set -euo pipefail
+
+BACKUP_DIR="${BACKUP_DIR:-./backups}"
+DB_URL="${DATABASE_URL:-}"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="${BACKUP_DIR}/{{ app_slug }}-${STAMP}.dump"
+
+mkdir -p "${BACKUP_DIR}"
+
+if [[ -n "${DB_URL}" ]]; then
+  # Custom format (-Fc): compressed, restorable with pg_restore (selective + parallel).
+  pg_dump --format=custom --no-owner --no-privileges --dbname="${DB_URL}" --file="${OUT}"
+else
+  : "${PGHOST:?set PGHOST or DATABASE_URL}"
+  : "${PGDATABASE:?set PGDATABASE or DATABASE_URL}"
+  : "${PGUSER:?set PGUSER or DATABASE_URL}"
+  pg_dump --format=custom --no-owner --no-privileges \
+    --host="${PGHOST}" --port="${PGPORT:-5432}" \
+    --username="${PGUSER}" --dbname="${PGDATABASE}" --file="${OUT}"
+fi
+
+# Integrity manifest: a checksum the restore path verifies before trusting the dump.
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "${OUT}" > "${OUT}.sha256"
+else
+  shasum -a 256 "${OUT}" > "${OUT}.sha256"
+fi
+
+echo "backup ok: ${OUT}"
+echo "checksum : ${OUT}.sha256"

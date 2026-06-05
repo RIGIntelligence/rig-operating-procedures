@@ -21,6 +21,12 @@ from ...determinism import canonical_stamp
 _PORT_BASE = 8000
 _PORT_SPAN = 64
 
+# DRAFT RPO/RTO defaults for the backup runbook (04 §9). Constants → byte-stable runbook;
+# DECLARED objectives, not a fabricated SLA. Tighten per-archetype from a real baseline.
+BACKUP_RPO_MINUTES = 15
+BACKUP_RTO_MINUTES = 30
+BACKUP_RETENTION_COUNT = 7
+
 
 def _app_port(spec_hash: str) -> int:
     h = spec_hash or "0" * 12
@@ -81,6 +87,15 @@ class OperateCtx:
 
     def monitoring_ctx(self) -> dict:
         return {"app_name": self.app_name, "app_slug": self.app_slug}
+
+    def backup_ctx(self) -> dict:
+        return {
+            "app_name": self.app_name,
+            "app_slug": self.app_slug,
+            "rpo_minutes": BACKUP_RPO_MINUTES,
+            "rto_minutes": BACKUP_RTO_MINUTES,
+            "retention_count": BACKUP_RETENTION_COUNT,
+        }
 
     def readme_ctx(self) -> dict:
         return {"app_name": self.app_name, "generated_at": self.generated_at}

@@ -99,6 +99,7 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/operate/iac_emitter.py",
     "agents/operate/ci_emitter.py",
     "agents/operate/monitoring_emitter.py",
+    "agents/operate/backup_emitter.py",
     "agents/operate/ops_manifest.py",
     "operate/__init__.py",
     "operate/arm.py",

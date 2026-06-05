@@ -50,6 +50,8 @@ _KIND_TO_TARGET: dict[str, str] = {
     "ci": None,            # test/build CI is inward-only — not an armable target
     "monitoring": None,
     "readme": None,
+    "backup": None,        # backup/restore scripts are inward (offline data durability)
+    "backup_doc": None,    # the RPO/RTO runbook is informational
 }
 
 

@@ -35,10 +35,19 @@ STATUS_FAIL = "fail"
 STATUS_SKIP = "skip"
 STATUS_ERROR = "error"
 STATUS_DOCKER_UNAVAILABLE = "docker_unavailable"
+# Tool-absent honest skips for the executed gates (G06 k6, G17 mutmut). Each is a
+# DISTINCT non-pass status so a CI log can tell "tool not installed → couldn't run"
+# apart from "ran and failed" — neither ever greens a blocking AND (the doctrine: an
+# honest skip is NEVER a fake pass).
+STATUS_K6_UNAVAILABLE = "k6_unavailable"
+STATUS_MUTMUT_UNAVAILABLE = "mutmut_unavailable"
 
 # The non-pass statuses, for clarity at the call sites. A blocking gate in any of
 # these states makes the DoD AND false.
-NON_PASS = (STATUS_FAIL, STATUS_SKIP, STATUS_ERROR, STATUS_DOCKER_UNAVAILABLE)
+NON_PASS = (
+    STATUS_FAIL, STATUS_SKIP, STATUS_ERROR, STATUS_DOCKER_UNAVAILABLE,
+    STATUS_K6_UNAVAILABLE, STATUS_MUTMUT_UNAVAILABLE,
+)
 
 PROOFPACKET_SCHEMA_VERSION = "2.0.0"
 DOD_VERSION = "2.0.0"
@@ -289,6 +298,8 @@ __all__ = [
     "STATUS_SKIP",
     "STATUS_ERROR",
     "STATUS_DOCKER_UNAVAILABLE",
+    "STATUS_K6_UNAVAILABLE",
+    "STATUS_MUTMUT_UNAVAILABLE",
     "NON_PASS",
     "PROOFPACKET_REL_PATH",
     "PROOFPACKET_SCHEMA_VERSION",

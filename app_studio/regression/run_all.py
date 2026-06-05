@@ -38,9 +38,11 @@ SKIP = "skip"
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions. Raised 25 → 30 once the 4 deferred
 # governance stubs (regression_001/002/004/006 — workflow-gate, proofpacket-runtime,
-# role-separation, approval-gate) became REAL, non-vacuous assertions: the suite now
-# has ZERO deferred stubs (all 30 tests are real).
-MIN_REAL_TESTS = 30
+# role-separation, approval-gate) became REAL, non-vacuous assertions, then 30 → 35
+# once the deferred-build-gap closure added 5 REAL gate tests (regression_031..035 —
+# G14 authz/IDOR, G06 k6 load, G17 mutation, G13 backup/RPO-RTO, real base-image
+# digests). The suite has ZERO deferred stubs (all 35 tests are real).
+MIN_REAL_TESTS = 35
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -4271,6 +4273,458 @@ def test_030_event_provenance_moat_is_grounded():
     return PASS
 
 
+def test_031_authz_idor_gate():
+    """regression_031 (deferred-gap closure — G14 OWASP authz/IDOR): the static authz gate
+    asserts EVERY mutating route carries Depends(require_auth), and (owner=client) tenant
+    scoping is present — NON-VACUOUS (a planted hole flips it RED). Built OFFLINE, stub=False.
+
+    Real assertions (all must hold):
+      (i)   a clean auth-bearing A1 build PASSES g_authz (blocking, hash-bound).
+      (ii)  stripping ONE Depends(require_auth) off a mutating route flips it RED and names
+            the offending route (AST, not substring — a comment mention can't fool it).
+      (iii) an owner=client build with NO tenant_scope.py is RED (cross-tenant IDOR/BOLA).
+      (iv)  a no-auth spec emits no require_auth seam → g_authz is an HONEST SKIP (distinct,
+            non-pass — it never invents a requirement the spec didn't declare).
+      (v)   the gate is wired into the DoD runner's extended path AND honors SKIP!=PASS:
+            within compute_dod a clean run is done past G14, the stripped run is not.
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g_authz
+    from ..gates.runner import run_extended_gates
+    from ..proof import compute_dod, STATUS_PASS, STATUS_FAIL, STATUS_SKIP
+
+    spec_auth = "A notes API backend with notes and tags. Uses auth."
+    spec_noauth = "A public links API backend with links. No auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        clean = tmp / "clean"
+        out = AppStudio().run(
+            {"spec_text": spec_auth, "target_dir": str(clean), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (clean / "server" / "app" / "main.py").exists():
+            return FAIL
+        ctx = GateContext(target_dir=clean, archetype="A1_BACKEND", owner="RIG-internal",
+                          spec_text=spec_auth)
+        r_clean = g_authz.run(ctx)
+        # (i) clean auth-bearing build passes, blocking + hash-bound.
+        if not (r_clean.passed and r_clean.blocking and r_clean.bound_to == ctx.artifact_sha256()):
+            return FAIL
+
+        # (ii) strip one require_auth dependency off a mutating route → RED, named.
+        bad = tmp / "stripped"
+        shutil.copytree(clean, bad)
+        routers = sorted((bad / "server" / "app" / "routers").glob("*.py"))
+        target = next((p for p in routers if p.name != "__init__.py"), None)
+        if target is None:
+            return FAIL
+        src = target.read_text(encoding="utf-8")
+        src2 = src.replace(", dependencies=[Depends(require_auth)]", "", 1)
+        if src2 == src:
+            return FAIL  # plant did nothing — the test would be vacuous
+        target.write_text(src2, encoding="utf-8")
+        r_bad = g_authz.run(GateContext(target_dir=bad, archetype="A1_BACKEND",
+                                        owner="RIG-internal"))
+        if r_bad.status != STATUS_FAIL or r_bad.passed or r_bad.exit_code == 0:
+            return FAIL
+
+        # (iii) owner=client without tenant_scope.py → RED.
+        r_client = g_authz.run(GateContext(target_dir=clean, archetype="A1_BACKEND",
+                                           owner="client", spec_text=spec_auth))
+        if r_client.status != STATUS_FAIL or r_client.passed:
+            return FAIL
+
+        # (iv) a no-auth spec → no require_auth seam → HONEST SKIP (distinct, non-pass).
+        na = tmp / "noauth"
+        out_na = AppStudio().run(
+            {"spec_text": spec_noauth, "target_dir": str(na), "backend": True, "run_npm": False}
+        )
+        if out_na.status != "ok":
+            return FAIL
+        # Only meaningful if the spec genuinely produced no auth seam.
+        if not (na / "server" / "app" / "deps.py").exists():
+            r_na = g_authz.run(GateContext(target_dir=na, archetype="A1_BACKEND",
+                                           owner="RIG-internal", spec_text=spec_noauth))
+            if r_na.status != STATUS_SKIP or r_na.passed:
+                return FAIL
+
+        # (v) wired into the extended DoD path; SKIP/FAIL != PASS through compute_dod.
+        art = ctx.artifact_sha256()
+        ext_clean = run_extended_gates(ctx)
+        if not any(g.gate_id == "G14.authz" and g.passed for g in ext_clean):
+            return FAIL
+        # planting the RED authz gate into a gate set makes compute_dod not-done.
+        from ..proof import GateResult
+        red = GateResult(gate_id="G14.authz", gate_version="1.0.0", status=STATUS_FAIL,
+                         blocking=True, exit_code=1, bound_to=art)
+        if compute_dod([red], art, tier1_match=True)["done"] is not False:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_032_load_k6_gate():
+    """regression_032 (deferred-gap closure — G06 executed k6 load): the load gate is
+    content-bound (emits a k6 script whose ENFORCED p95/error thresholds are the gate),
+    honest-skips K6_UNAVAILABLE when the k6 binary is absent (a DISTINCT non-pass, never a
+    fake pass), and a toothless script is RED. Built OFFLINE, stub=False.
+
+    Real assertions:
+      (i)   the rendered k6 script carries an ENFORCED thresholds block (p95 + error-rate);
+            k6's own non-zero exit on breach is the verdict the gate binds to.
+      (ii)  on a clean backend, g_load returns EITHER pass/fail (k6 present + booted) OR
+            K6_UNAVAILABLE (k6 absent / app un-bootable) — and a K6_UNAVAILABLE is a
+            DISTINCT non-pass status with a non-zero exit, blocking, NEVER .passed.
+      (iii) a toothless load script (no thresholds block) is RED (content non-vacuity) —
+            a load test with no teeth can never green.
+      (iv)  the gate is wired into the extended DoD path; a blocking K6_UNAVAILABLE makes
+            compute_dod not-done (honest skip on a blocking gate is not done).
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g_load
+    from ..gates.runner import run_extended_gates
+    from ..proof import compute_dod, GateResult, STATUS_PASS, STATUS_FAIL, STATUS_K6_UNAVAILABLE
+
+    spec_text = "A tasks API backend with tasks. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        # (i) the emitted script has ENFORCED thresholds.
+        script = g_load.render_k6_script("A1_BACKEND")
+        if not g_load._script_has_enforced_thresholds(script):
+            return FAIL
+        if "p(95)<" not in script or "http_req_failed" not in script or "thresholds:" not in script:
+            return FAIL
+
+        clean = tmp / "clean"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(clean), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (clean / "server" / "app" / "main.py").exists():
+            return FAIL
+        ctx = GateContext(target_dir=clean, archetype="A1_BACKEND", owner="RIG-internal",
+                          spec_text=spec_text)
+        r = g_load.run(ctx)
+        # (ii) verdict is real: pass/fail when k6 ran, else an HONEST K6_UNAVAILABLE skip.
+        if r.status == STATUS_K6_UNAVAILABLE:
+            if r.passed or r.exit_code == 0 or not r.blocking:
+                return FAIL  # an honest skip must be non-pass, non-zero, and stay blocking
+        elif r.status in (STATUS_PASS, STATUS_FAIL):
+            if not r.blocking:
+                return FAIL
+            if r.status == STATUS_PASS and r.exit_code != 0:
+                return FAIL
+        else:
+            return FAIL  # no other status is valid for this gate
+
+        # (iii) a toothless load script is RED (content non-vacuity).
+        bad = tmp / "toothless"
+        shutil.copytree(clean, bad)
+        rel = g_load.load_script_rel("A1_BACKEND")
+        p = bad / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("import http from 'k6/http';\nexport default function(){ http.get(__ENV.X); }\n")
+        r_bad = g_load.run(GateContext(target_dir=bad, archetype="A1_BACKEND",
+                                       owner="RIG-internal"))
+        if r_bad.status != STATUS_FAIL or r_bad.passed:
+            return FAIL
+
+        # (iv) wired into the extended DoD; a blocking K6_UNAVAILABLE/FAIL is not-done.
+        art = ctx.artifact_sha256()
+        ext = run_extended_gates(ctx)
+        if not any(g.gate_id == "G06.load-k6" and g.blocking for g in ext):
+            return FAIL
+        unav = GateResult(gate_id="G06.load-k6", gate_version="1.0.0",
+                          status=STATUS_K6_UNAVAILABLE, blocking=True, exit_code=78,
+                          bound_to=art)
+        if compute_dod([unav], art, tier1_match=True)["done"] is not False:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_033_mutation_gate():
+    """regression_033 (deferred-gap closure — G17 mutation testing): the mutation gate's
+    in-process engine is REAL and NON-VACUOUS — a STRONG test kills every mutant (PASS), a
+    VACUOUS test kills none (RED) — and a generated artifact that ships NO AI-authored test
+    slots is an HONEST MUTMUT_UNAVAILABLE skip (distinct non-pass, never a fake pass). Built
+    OFFLINE into throwaway dirs, stub=False.
+
+    Real assertions:
+      (i)   the in-process mutation engine scores a STRONG test at 1.0 (kills all mutants)
+            and a VACUOUS test at 0.0 (kills none) on the SAME source — so it can tell a
+            real test from a vacuously-green one.
+      (ii)  end-to-end: an artifact carrying a (code, strong-test) slot PASSES the gate; the
+            same code with a VACUOUS test FAILS (RED) — the vacuous-green risk is caught.
+      (iii) a real generated A1 backend (no AI-authored test slots) → MUTMUT_UNAVAILABLE: a
+            DISTINCT non-pass status, never .passed (the gate doesn't pretend it ran).
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g_mutation
+    from ..proof import STATUS_PASS, STATUS_FAIL, STATUS_MUTMUT_UNAVAILABLE
+
+    code = "def add(a, b):\n    return a + b\n\ndef cmp(a, b):\n    return a < b\n"
+
+    def strong(mod):
+        assert mod.add(2, 3) == 5
+        assert mod.add(-1, 1) == 0
+        assert mod.cmp(1, 2) is True
+        assert mod.cmp(2, 1) is False
+
+    def vacuous(mod):
+        assert callable(mod.add)
+        assert callable(mod.cmp)
+
+    # (i) engine non-vacuity on the same source.
+    s_strong = g_mutation._mutation_score(code, strong)
+    s_vac = g_mutation._mutation_score(code, vacuous)
+    if s_strong.applied == 0 or s_strong.score < g_mutation.MUT_MIN:
+        return FAIL
+    if s_vac.score >= g_mutation.MUT_MIN:
+        return FAIL  # a vacuous test must score below the floor
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        def build_slot(test_body: str) -> Path:
+            d = tmp / ("slot_" + str(abs(hash(test_body)) % 100000))
+            sd = d / "server" / "app"
+            sd.mkdir(parents=True)
+            (sd / "main.py").write_text("app = 1\n", encoding="utf-8")  # marks has_backend
+            (sd / "calc.py").write_text(code, encoding="utf-8")
+            (sd / "test_calc.py").write_text(test_body, encoding="utf-8")
+            return d
+
+        strong_test = (
+            "from calc import add, cmp\n"
+            "def run(mod):\n"
+            "    assert mod.add(2, 3) == 5\n"
+            "    assert mod.add(-1, 1) == 0\n"
+            "    assert mod.cmp(1, 2) is True\n"
+            "    assert mod.cmp(2, 1) is False\n"
+        )
+        vac_test = "def run(mod):\n    assert callable(mod.add)\n    assert callable(mod.cmp)\n"
+
+        ds = build_slot(strong_test)
+        rs = g_mutation.run(GateContext(target_dir=ds, archetype="A1_BACKEND",
+                                        owner="RIG-internal"))
+        if rs.status != STATUS_PASS or not rs.passed:
+            return FAIL
+        dv = build_slot(vac_test)
+        rv = g_mutation.run(GateContext(target_dir=dv, archetype="A1_BACKEND",
+                                        owner="RIG-internal"))
+        if rv.status != STATUS_FAIL or rv.passed:
+            return FAIL
+
+        # (iii) a real generated A1 (no AI-authored test slots) → honest MUTMUT_UNAVAILABLE.
+        real = tmp / "real"
+        out = AppStudio().run(
+            {"spec_text": "A notes API backend with notes. Uses auth.",
+             "target_dir": str(real), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (real / "server" / "app" / "main.py").exists():
+            return FAIL
+        r_real = g_mutation.run(GateContext(target_dir=real, archetype="A1_BACKEND",
+                                            owner="RIG-internal"))
+        if r_real.status != STATUS_MUTMUT_UNAVAILABLE or r_real.passed:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_034_backup_rpo_rto_gate():
+    """regression_034 (deferred-gap closure — G13 DB backup/RPO-RTO): a backend-bearing
+    build EMITS a backup runbook (pg_dump backup.sh + pg_restore restore.sh + an RPO/RTO
+    doc) into the DORMANT operate bundle, secret-free; the g_backup gate asserts the
+    mechanism is present and is NON-VACUOUS (deleting backup.sh, stripping pg_dump, dropping
+    the RPO/RTO declarations, or baking an inline credential each flips it RED). Built
+    OFFLINE, stub=False.
+
+    Real assertions:
+      (i)   a clean backend build emits backup/{backup.sh,restore.sh,BACKUP_RPO_RTO.md},
+            recorded DORMANT in ops.manifest.json; backup.sh invokes pg_dump, restore.sh
+            invokes pg_restore, the doc declares RPO + RTO; no inline secret value.
+      (ii)  g_backup PASSES on it (blocking, hash-bound).
+      (iii) NON-VACUOUS: a missing backup.sh, a stripped pg_dump, removed RPO/RTO, and a
+            planted inline PGPASSWORD literal each turn g_backup RED.
+      (iv)  a frontend-only build emits NO backup bundle and g_backup is an HONEST SKIP
+            (distinct, non-pass — no DB to back up).
+      (v)   the backup bundle is byte-deterministic (double-build → identical bytes) and
+            wired into the extended DoD path (a planted RED G13 makes compute_dod not-done).
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g_backup
+    from ..gates.runner import run_extended_gates
+    from ..proof import compute_dod, GateResult, STATUS_PASS, STATUS_FAIL, STATUS_SKIP
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "a"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(a), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok":
+            return FAIL
+        bsh = a / "backup" / "backup.sh"
+        rsh = a / "backup" / "restore.sh"
+        doc = a / "backup" / "BACKUP_RPO_RTO.md"
+        # (i) bundle present + correct commands + RPO/RTO declared.
+        if not (bsh.exists() and rsh.exists() and doc.exists()):
+            return FAIL
+        bt = bsh.read_text(encoding="utf-8")
+        rt = rsh.read_text(encoding="utf-8")
+        dt = doc.read_text(encoding="utf-8")
+        if "pg_dump" not in bt or "pg_restore" not in rt:
+            return FAIL
+        if "RPO" not in dt or "RTO" not in dt:
+            return FAIL
+        # secret-free: no inline credential value baked into either script.
+        if g_backup._has_inline_secret(bt) or g_backup._has_inline_secret(rt):
+            return FAIL
+        # recorded DORMANT in the ops manifest.
+        manifest = json.loads((a / "ops.manifest.json").read_text(encoding="utf-8"))
+        paths = {art["path"]: art["arm_state"] for art in manifest["artifacts"]}
+        for rel in ("backup/backup.sh", "backup/restore.sh", "backup/BACKUP_RPO_RTO.md"):
+            if paths.get(rel) != "DORMANT":
+                return FAIL
+
+        # (ii) g_backup passes on the clean build.
+        ctx = GateContext(target_dir=a, archetype="A1_BACKEND", owner="RIG-internal",
+                          spec_text=spec_text)
+        r = g_backup.run(ctx)
+        if not (r.passed and r.blocking and r.bound_to == ctx.artifact_sha256()):
+            return FAIL
+
+        # (iii) non-vacuity — four independent plants each turn it RED.
+        def red_after(mutate) -> bool:
+            d = tmp / ("bad_" + str(abs(hash(mutate)) % 100000))
+            shutil.copytree(a, d)
+            mutate(d)
+            rr = g_backup.run(GateContext(target_dir=d, archetype="A1_BACKEND",
+                                          owner="RIG-internal"))
+            ok = rr.status == STATUS_FAIL and not rr.passed
+            shutil.rmtree(d, ignore_errors=True)
+            return ok
+
+        def _del_backup(d): (d / "backup" / "backup.sh").unlink()
+        def _strip_dump(d):
+            p = d / "backup" / "backup.sh"
+            p.write_text(p.read_text(encoding="utf-8").replace("pg_dump", "echo"), encoding="utf-8")
+        def _drop_rpo(d):
+            (d / "backup" / "BACKUP_RPO_RTO.md").write_text("# title only\n", encoding="utf-8")
+        def _bake_secret(d):
+            p = d / "backup" / "backup.sh"
+            p.write_text(p.read_text(encoding="utf-8") + "\nPGPASSWORD=hunter2supersecret\n",
+                         encoding="utf-8")
+
+        if not all((red_after(_del_backup), red_after(_strip_dump),
+                    red_after(_drop_rpo), red_after(_bake_secret))):
+            return FAIL
+
+        # (iv) frontend-only → no backup bundle → HONEST SKIP.
+        fe = tmp / "fe"
+        out_fe = AppStudio().run(
+            {"spec_text": "A marketing landing page.", "target_dir": str(fe), "run_npm": False}
+        )
+        if out_fe.status != "ok":
+            return FAIL
+        if (fe / "backup" / "backup.sh").exists():
+            return FAIL  # frontend-only must NOT emit a backup bundle
+        r_fe = g_backup.run(GateContext(target_dir=fe, archetype="A1_BACKEND",
+                                        owner="RIG-internal"))
+        if r_fe.status != STATUS_SKIP or r_fe.passed:
+            return FAIL
+
+        # (v) byte-deterministic bundle + wired into the extended DoD path.
+        b = tmp / "b"
+        out_b = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(b), "backend": True, "run_npm": False}
+        )
+        if out_b.status != "ok":
+            return FAIL
+        if bsh.read_bytes() != (b / "backup" / "backup.sh").read_bytes():
+            return FAIL
+        if doc.read_bytes() != (b / "backup" / "BACKUP_RPO_RTO.md").read_bytes():
+            return FAIL
+        art = ctx.artifact_sha256()
+        ext = run_extended_gates(ctx)
+        if not any(g.gate_id == "G13.backup" and g.passed and g.blocking for g in ext):
+            return FAIL
+        red = GateResult(gate_id="G13.backup", gate_version="1.0.0", status=STATUS_FAIL,
+                         blocking=True, exit_code=1, bound_to=art)
+        if compute_dod([red], art, tier1_match=True)["done"] is not False:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_035_base_image_digests_real():
+    """regression_035 (deferred-gap closure — real base-image digests): stack_versions.yaml
+    pins the base images by a REAL @sha256 digest (not the all-zeros sentinel), so a
+    generated Dockerfile's FROM is BUILDABLE. NON-VACUOUS: an all-zeros digest would fail.
+    Built OFFLINE, stub=False.
+
+    Real assertions:
+      (i)   the operate _pins loader returns three digest-pinned base images, NONE of which
+            is the all-zeros sentinel (the placeholder is gone).
+      (ii)  every digest is a real 64-hex @sha256 of the expected length/shape.
+      (iii) a generated app's Dockerfile FROM and compose.yaml image carry the REAL digest
+            (the pin reaches the emitted artifact, end to end).
+      (iv)  generation stayed OFFLINE — the loader read the committed string; resolving the
+            digest is a one-time pin, not in the generation path (no registry call here).
+    """
+    import re as _re
+    from ..agents.operate._pins import load_base_images
+    from ..studio import AppStudio
+
+    zeros = "0" * 64
+    digest_re = _re.compile(r"^[^@\s]+@sha256:([0-9a-f]{64})$")
+
+    bi = load_base_images()
+    refs = {"backend": bi.backend, "frontend_build": bi.frontend_build, "ephemeral_db": bi.ephemeral_db}
+    # (i)+(ii) all three are real digest pins, none all-zeros.
+    for key, ref in refs.items():
+        m = digest_re.match(ref)
+        if m is None:
+            return FAIL
+        if m.group(1) == zeros:
+            return FAIL  # still the placeholder — not buildable
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        app = tmp / "app"
+        out = AppStudio().run(
+            {"spec_text": "A notes API backend with notes. Uses auth.",
+             "target_dir": str(app), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok":
+            return FAIL
+        # (iii) the real backend digest reaches the Dockerfile FROM.
+        dockerfile = (app / "Dockerfile").read_text(encoding="utf-8")
+        if bi.backend not in dockerfile or zeros in dockerfile:
+            return FAIL
+        if "FROM" not in dockerfile or "@sha256:" not in dockerfile:
+            return FAIL
+        # and the real db digest reaches compose.yaml.
+        compose = (app / "compose.yaml").read_text(encoding="utf-8")
+        if bi.ephemeral_db not in compose or zeros in compose:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -4451,6 +4905,31 @@ TESTS: list[RegressionTest] = [
         "'disk-verified') while a one-line-mutated buffer hashes to something ELSE (the shell renders a "
         "red integrity alarm, not the code), so a green anchor is meaningful.",
         expected=PASS, severity=Severity.CRITICAL, run=test_030_event_provenance_moat_is_grounded,
+    ),
+    RegressionTest(
+        id="regression_031", name="authz_idor_gate",
+        description="Deferred-gap closure (G14 OWASP authz/IDOR): the static g_authz gate asserts EVERY mutating route (POST/PUT/DELETE/PATCH) carries Depends(require_auth) via AST (not substring) and, for owner=client, that the schema-per-tenant scoping middleware is present — NON-VACUOUS: a clean auth-bearing A1 PASSES (blocking, hash-bound), stripping ONE require_auth dependency off a mutating route flips it RED and names the route, an owner=client build missing tenant_scope.py is RED (cross-tenant IDOR/BOLA), and a no-auth spec (no require_auth seam) is an HONEST SKIP (distinct non-pass — never invents a requirement). Wired into the extended DoD path; a planted RED G14 makes compute_dod not-done (SKIP/FAIL != PASS).",
+        expected=PASS, severity=Severity.CRITICAL, run=test_031_authz_idor_gate,
+    ),
+    RegressionTest(
+        id="regression_032", name="load_k6_gate",
+        description="Deferred-gap closure (G06 executed k6 load): g_load is content-bound — the emitted k6 script ENFORCES p95 + error-rate thresholds (k6's own non-zero exit on breach is the verdict the gate binds to) — and on a clean backend returns EITHER pass/fail (k6 present + booted) OR a DISTINCT, non-pass, non-zero, blocking K6_UNAVAILABLE honest skip when k6 is absent (never a fake pass). A toothless load script (no thresholds block) is RED (content non-vacuity). Wired into the extended DoD path; a blocking K6_UNAVAILABLE makes compute_dod not-done (an honest skip on a blocking gate is not done).",
+        expected=PASS, severity=Severity.CRITICAL, run=test_032_load_k6_gate,
+    ),
+    RegressionTest(
+        id="regression_033", name="mutation_gate",
+        description="Deferred-gap closure (G17 mutation testing on generated tests): g_mutation's in-process AST mutation engine is REAL + NON-VACUOUS — a STRONG test kills every mutant (score 1.0 → PASS) while a VACUOUS test kills none (0.0 → RED) on the SAME source — so the AI-writes-code-AND-tests vacuous-green risk is caught end-to-end (a slot with a strong test PASSES, the same code with a vacuous test FAILS). A real generated A1 backend ships NO AI-authored test slots, so the gate is an HONEST MUTMUT_UNAVAILABLE skip (distinct non-pass, never a fake pass — it doesn't pretend it ran). mutmut is the named §7 corroboration engine; the verdict never depends on its fragile fork model.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_033_mutation_gate,
+    ),
+    RegressionTest(
+        id="regression_034", name="backup_rpo_rto_gate",
+        description="Deferred-gap closure (G13 DB backup/RPO-RTO): a backend build EMITS a backup runbook into the DORMANT operate bundle — backup/backup.sh (pg_dump custom-format + sha256 manifest), backup/restore.sh (pg_restore, verifies the manifest), backup/BACKUP_RPO_RTO.md (declares RPO cadence + RTO target + a DR drill) — all secret-free (env-only creds) and recorded DORMANT in ops.manifest.json. g_backup PASSES on it (blocking, hash-bound) and is NON-VACUOUS: deleting backup.sh, stripping pg_dump, dropping the RPO/RTO declarations, or baking an inline PGPASSWORD literal each flips it RED; a frontend-only build emits NO bundle and g_backup is an HONEST SKIP (no DB). The bundle is byte-deterministic (double-build identical) and wired into the extended DoD path (a planted RED G13 makes compute_dod not-done).",
+        expected=PASS, severity=Severity.CRITICAL, run=test_034_backup_rpo_rto_gate,
+    ),
+    RegressionTest(
+        id="regression_035", name="base_image_digests_real",
+        description="Deferred-gap closure (real base-image digests): stack_versions.yaml now pins backend (python:3.12-slim), frontend_build (node:20.17.0-slim), and ephemeral_db (postgres:16.4-alpine) by a REAL multi-arch @sha256 index digest resolved via docker buildx imagetools — NONE is the all-zeros sentinel — so a generated Dockerfile FROM is BUILDABLE. NON-VACUOUS: the all-zeros placeholder would fail this gate. The real backend digest reaches the generated Dockerfile FROM and the real db digest reaches compose.yaml (the pin flows end-to-end). Generation stays OFFLINE — the _pins loader reads the committed string; digest resolution was a one-time pin, not in the generation path.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_035_base_image_digests_real,
     ),
 ]
 

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# restore.sh — {{ app_name }} Postgres restore from a logical backup (RIG App Studio, generated)
+#
+# DORMANT ops artifact. Restore is the RTO half of the RPO/RTO mechanism
+# (see BACKUP_RPO_RTO.md). It rebuilds a database from a backup.sh dump.
+#
+# SECRET-FREE: all connection info comes from the environment — no credential value is
+# baked in. Provide DATABASE_URL (or the discrete PG* vars) + PGPASSWORD at run time.
+#
+#   DATABASE_URL=postgres://USER@HOST:PORT/DB  PGPASSWORD=…  ./restore.sh path/to/dump
+#
+# DESTRUCTIVE: --clean drops existing objects before recreating them. This is the
+# disaster-recovery path; run it against the target DB you intend to overwrite.
+set -euo pipefail
+
+DUMP="${1:-}"
+if [[ -z "${DUMP}" || ! -f "${DUMP}" ]]; then
+  echo "usage: restore.sh <dump-file>   (a .dump produced by backup.sh)" >&2
+  exit 2
+fi
+
+# Verify the integrity manifest before trusting the dump (a corrupt dump must not be
+# silently restored — that would defeat the RPO guarantee).
+if [[ -f "${DUMP}.sha256" ]]; then
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum --check "${DUMP}.sha256"
+  else
+    shasum -a 256 --check "${DUMP}.sha256"
+  fi
+fi
+
+DB_URL="${DATABASE_URL:-}"
+if [[ -n "${DB_URL}" ]]; then
+  pg_restore --clean --if-exists --no-owner --no-privileges \
+    --dbname="${DB_URL}" "${DUMP}"
+else
+  : "${PGHOST:?set PGHOST or DATABASE_URL}"
+  : "${PGDATABASE:?set PGDATABASE or DATABASE_URL}"
+  : "${PGUSER:?set PGUSER or DATABASE_URL}"
+  pg_restore --clean --if-exists --no-owner --no-privileges \
+    --host="${PGHOST}" --port="${PGPORT:-5432}" \
+    --username="${PGUSER}" --dbname="${PGDATABASE}" "${DUMP}"
+fi
+
+echo "restore ok from: ${DUMP}"

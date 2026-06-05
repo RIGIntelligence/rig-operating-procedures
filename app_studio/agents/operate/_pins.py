@@ -6,9 +6,12 @@ contracts as text). Every emitted Dockerfile/compose FROM/image MUST be pinned b
 ``@sha256:<digest>`` (G16 — base-image & registry digest pinning); this loader is the
 single source of those references so the ops bundle never floats a bare tag.
 
-The studio's frozen sentinel digest (``@sha256:0000…``) is a VALID structural pin: it is
-``@sha256:``-shaped, so a static G16 scan passes, while making it obvious the digest is a
-placeholder to freeze against a real build node. A missing base image raises, so the
+The base images are pinned by their REAL multi-arch OCI-index ``@sha256`` digests
+(resolved once via ``docker buildx imagetools inspect`` and committed into
+stack_versions.yaml), so a generated Dockerfile ``FROM …@sha256:<index>`` is BUILDABLE.
+This loader only READS the committed string — it never contacts a registry, so generation
+stays fully offline and byte-deterministic; re-resolving a digest is a one-time pin step,
+not part of the generation path. A missing or non-digest-pinned base image raises, so the
 generator can never silently emit an unpinned image reference.
 
 Lane: D3-RIG-APP-STUDIO-V1 (P5 — dormant operate lane).
@@ -22,8 +25,9 @@ from pathlib import Path
 _STACK_VERSIONS = Path(__file__).resolve().parents[2] / "stack_versions.yaml"
 
 # A base-image reference is "pinned by digest" iff it carries an @sha256:<64 hex> suffix.
-# Bare tags (python:3.12-slim) are FORBIDDEN — they float (G16). The sentinel all-zero
-# digest is still @sha256-shaped, so it is a structurally-valid (if unfrozen) pin.
+# Bare tags (python:3.12-slim) are FORBIDDEN — they float (G16). The committed pins are
+# REAL OCI-index digests (multi-arch), so a generated FROM resolves the right per-arch
+# manifest and is buildable.
 _DIGEST_PINNED_RE = re.compile(r"^[^@\s]+@sha256:[0-9a-f]{64}$")
 
 

@@ -13,6 +13,7 @@ it never re-renders these bytes.
     iac_emitter.emit(ctx, dir)           → iac/main.tf + plan.sh + apply.sh (plan/apply split)
     ci_emitter.emit(ctx, dir)            → .github/workflows/{ci,deploy}.yml (deploy DORMANT)
     monitoring_emitter.emit(ctx, dir)    → monitoring/{otel-collector.yaml,health.json}
+    backup_emitter.emit(ctx, dir)        → backup/{backup.sh,restore.sh,BACKUP_RPO_RTO.md}
     + OPERATE.md (the bundle's arming guide)
     + ops.manifest.json (records every artifact arm_state=DORMANT)
 
@@ -31,6 +32,7 @@ from . import (
     iac_emitter,
     ci_emitter,
     monitoring_emitter,
+    backup_emitter,
     ops_manifest,
 )
 from ._ctx import build_ctx
@@ -56,6 +58,9 @@ def compose(spec, target_dir: Path) -> list[str]:
     records.extend(iac_emitter.emit(ctx, target_dir))
     records.extend(ci_emitter.emit(ctx, target_dir))
     records.extend(monitoring_emitter.emit(ctx, target_dir))
+    # Backup/restore runbook + RPO/RTO doc — the data-durability mechanism (04 §9). DORMANT,
+    # inward, secret-free. The G13.backup gate asserts these are present.
+    records.extend(backup_emitter.emit(ctx, target_dir))
 
     files: list[str] = [rel for rel, _ in records]
 
