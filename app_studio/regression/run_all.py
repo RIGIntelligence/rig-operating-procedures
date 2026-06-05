@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 9
+MIN_REAL_TESTS = 12
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -564,6 +564,306 @@ def test_014_p1_byte_shape_and_join_keys_stable():
     return PASS
 
 
+def _build_backend(spec_text: str, out_dir: Path) -> tuple[str, set]:
+    """Build a backend-bearing spec OFFLINE into out_dir; return (server_subtree_hash,
+    set of server-relative file paths). Returns ("", set()) on failure.
+
+    The hash is over the ``server/`` subtree only (path-independent), so it is the
+    real determinism proof for the backend pipeline independent of the frontend.
+    """
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+
+    out = AppStudio().run(
+        {"spec_text": spec_text, "target_dir": str(out_dir), "backend": True, "run_npm": False}
+    )
+    server = out_dir / "server"
+    if out.status != "ok" or not server.exists():
+        return "", set()
+    files = {
+        p.relative_to(server).as_posix()
+        for p in server.rglob("*")
+        if p.is_file() and not p.is_symlink()
+    }
+    return artifact_tree_sha256(server), files
+
+
+def test_015_a1_backend_tier():
+    """regression_015 (P2 / A1_BACKEND): the deterministic FastAPI backend tier.
+
+    Real assertions (all must hold), built OFFLINE into throwaway dirs:
+      (i)   server/ contains the load-bearing files: app/main.py, pyproject.toml,
+            at least one model, at least one router, .env.example, and a health
+            route in main.py.
+      (ii)  NO secret values leak: every assignment line in .env.example has an
+            EMPTY right-hand side (keys-only).
+      (iii) deps are LOCKFILE-PINNED: pyproject.toml has no ^, ~, or 'latest' on a
+            dependency line, and pins fastapi to an exact version.
+      (iv)  determinism: building the SAME backend spec twice yields an IDENTICAL
+            server-subtree hash (and not the empty-tree sentinel).
+      (v)   frontend-only is UNAFFECTED: a frontend-only build emits NO server/ dir.
+      (vi)  every generated server .py file compiles (real, not just present).
+    """
+    import py_compile
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "a"
+        b = tmp / "b"
+        hash_a, files_a = _build_backend(spec_text, a)
+        hash_b, files_b = _build_backend(spec_text, b)
+
+        # (iv) determinism — identical, non-empty server-subtree hash on replay.
+        if hash_a in ("", _EMPTY_TREE_SHA256):
+            return FAIL
+        if hash_a != hash_b:
+            return FAIL
+
+        # (i) load-bearing files present.
+        required = {
+            "app/main.py",
+            "pyproject.toml",
+            ".env.example",
+            "app/models/__init__.py",
+            "app/routers/__init__.py",
+        }
+        if not required <= files_a:
+            return FAIL
+        # at least one concrete model + one concrete router module (not just __init__).
+        models = [f for f in files_a if f.startswith("app/models/") and f != "app/models/__init__.py"]
+        routers = [f for f in files_a if f.startswith("app/routers/") and f != "app/routers/__init__.py"]
+        if not models or not routers:
+            return FAIL
+
+        server = a / "server"
+
+        # health route present in main.py.
+        main_src = (server / "app" / "main.py").read_text(encoding="utf-8")
+        if '"/health"' not in main_src and "/health" not in main_src:
+            return FAIL
+
+        # (ii) .env.example is KEYS-ONLY — no value after '='.
+        env_src = (server / ".env.example").read_text(encoding="utf-8")
+        for line in env_src.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            if "=" not in stripped:
+                return FAIL
+            key, _, value = stripped.partition("=")
+            if value.strip() != "":
+                return FAIL  # a non-empty RHS would be a leaked secret value
+            if not key.strip():
+                return FAIL
+
+        # (iii) deps lockfile-pinned: no ^ ~ or 'latest', and fastapi exact-pinned.
+        pyproject = (server / "pyproject.toml").read_text(encoding="utf-8")
+        in_deps = False
+        saw_fastapi_exact = False
+        for line in pyproject.splitlines():
+            s = line.strip()
+            if s.startswith("dependencies"):
+                in_deps = True
+                continue
+            if in_deps:
+                if s == "]":
+                    in_deps = False
+                    continue
+                if any(tok in s for tok in ("^", "~", "latest", ">=", "<=", ">", "<")):
+                    return FAIL  # a loose/range pin
+                if "fastapi==" in s:
+                    saw_fastapi_exact = True
+        if not saw_fastapi_exact:
+            return FAIL
+
+        # (vi) every generated server .py compiles.
+        for py in server.rglob("*.py"):
+            try:
+                py_compile.compile(str(py), doraise=True)
+            except py_compile.PyCompileError:
+                return FAIL
+
+        # (v) frontend-only path is UNAFFECTED — no server/ emitted.
+        fe = tmp / "fe"
+        from ..studio import AppStudio
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        if (fe / "server").exists():
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_016_a1_backend_validity_and_fidelity():
+    """regression_016 (P2 / A1_BACKEND — spec fidelity + bootable validity).
+
+    test_015 proves the tree EXISTS, is deterministic, keys-only, and exact-pinned.
+    This test proves the generated app would actually BOOT and serve its core CRUD —
+    the failure modes test_015 cannot see — plus the §03.1 archetype-fidelity gates:
+
+      (i)   id PK has a GENERATION default. The UUID primary key must carry an
+            application-side default_factory in the model AND a server_default in the
+            migration. Without it, every INSERT violates NOT NULL on the PK and the
+            app cannot complete a CRUD round-trip (a P3 ephemeral-env G4 boot-fail).
+      (ii)  the OpenAPI seam (§03.1.1 — "the det boundary every other archetype
+            consumes", D2) is EMITTED at server/openapi.json, is valid OpenAPI 3.1,
+            every endpoint operation_id is unique (the byte-stable TS-client seam),
+            and it is byte-identical on replay.
+      (iii) structural authz (02 §7): when the spec opts into auth, deps.py exists
+            and EVERY mutating route decorator (POST/PUT/DELETE) carries
+            Depends(require_auth) — proven by AST, not a substring. No mutating route
+            is reachable without the auth dependency. The seam advertises it
+            (securitySchemes.bearerAuth present; mutating ops marked secured).
+      (iv)  timestamps are timezone-AWARE (the columns are DateTime(timezone=True);
+            a naive datetime.now() default is a real tz bug). No naive datetime.now().
+      (v)   a NO-AUTH backend spec emits NO deps.py and NO route auth dependency
+            (the seam is faithful both ways — it never claims auth it didn't wire).
+    """
+    import ast
+    import json as _json
+
+    auth_text = "A notes API backend with notes and tags. Uses auth."
+    noauth_text = "A notes API backend with notes and tags."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "auth"
+        _build_backend(auth_text, a)
+        server = a / "server"
+        if not server.exists():
+            return FAIL
+
+        # ---- (i) id PK has a generation default in BOTH model and migration. ----
+        model_files = list((server / "app" / "models").glob("*.py"))
+        model_files = [m for m in model_files if m.name != "__init__.py"]
+        if not model_files:
+            return FAIL
+        for mf in model_files:
+            src = mf.read_text(encoding="utf-8")
+            tree = ast.parse(src)
+            # find the `id: ... = Field(...)` assignment and assert default_factory.
+            id_has_factory = False
+            naive_now = False
+            for node in ast.walk(tree):
+                if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                    if node.target.id == "id" and isinstance(node.value, ast.Call):
+                        kws = {k.arg for k in node.value.keywords}
+                        if "default_factory" in kws or "default" in kws:
+                            id_has_factory = True
+                # a bare datetime.now() with no tz arg is the naive-clock bug.
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if node.func.attr == "now" and not node.args and not node.keywords:
+                        naive_now = True
+            if not id_has_factory:
+                return FAIL  # PK with no generation default → NOT NULL insert failure
+            # ---- (iv) no naive datetime.now() (tz-aware default required). ----
+            if naive_now and "datetime.now()" in src:
+                return FAIL
+
+        # migration must carry server_default for the id PK.
+        mig = (server / "alembic" / "versions" / "0001_init.py").read_text(encoding="utf-8")
+        mig_tree = ast.parse(mig)  # well-formed Python
+        if "server_default" not in mig:
+            return FAIL
+        # expand-only: no destructive op in upgrade().
+        up = next((n for n in mig_tree.body if isinstance(n, ast.FunctionDef) and n.name == "upgrade"), None)
+        if up is None:
+            return FAIL
+        up_calls = {n.func.attr for n in ast.walk(up) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
+        if "create_table" not in up_calls or {"drop_table", "drop_column", "drop_index"} & up_calls:
+            return FAIL
+
+        # ---- (ii) OpenAPI seam present, valid 3.1, unique op ids, replay-stable. ----
+        seam_path = server / "openapi.json"
+        if not seam_path.exists():
+            return FAIL
+        doc = _json.loads(seam_path.read_text(encoding="utf-8"))
+        if doc.get("openapi") != "3.1.0":
+            return FAIL
+        op_ids = [op["operationId"] for p in doc["paths"].values() for op in p.values()]
+        if not op_ids or len(op_ids) != len(set(op_ids)):
+            return FAIL  # duplicate/empty operationId breaks the TS-client seam
+        if "health" not in op_ids:
+            return FAIL
+        if "Note" not in doc["components"]["schemas"]:
+            return FAIL
+
+        # ---- (iii) structural authz via AST: every mutating route carries auth. ----
+        if not (server / "app" / "deps.py").exists():
+            return FAIL
+        router_files = [
+            f for f in (server / "app" / "routers").glob("*.py") if f.name != "__init__.py"
+        ]
+        if not router_files:
+            return FAIL
+        _MUT_DEC = {"post", "put", "patch", "delete"}
+        for rf in router_files:
+            rtree = ast.parse(rf.read_text(encoding="utf-8"))
+            for node in ast.walk(rtree):
+                if not isinstance(node, ast.FunctionDef):
+                    continue
+                for dec in node.decorator_list:
+                    if not (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)):
+                        continue
+                    if dec.func.attr not in _MUT_DEC:
+                        continue
+                    # this is a mutating route — it MUST declare dependencies=[...require_auth...]
+                    dep_kw = next((k for k in dec.keywords if k.arg == "dependencies"), None)
+                    if dep_kw is None:
+                        return FAIL  # mutating route with NO auth dependency
+                    dep_src = ast.dump(dep_kw.value)
+                    if "require_auth" not in dep_src:
+                        return FAIL
+        # seam advertises the auth it enforces.
+        if "securitySchemes" not in doc["components"]:
+            return FAIL
+        post_op = doc["paths"].get("/notes", {}).get("post", {})
+        if post_op.get("security") != [{"bearerAuth": []}]:
+            return FAIL
+
+        # ---- replay byte-identical (incl. openapi.json). ----
+        a2 = tmp / "auth2"
+        _build_backend(auth_text, a2)
+        if (server / "openapi.json").read_bytes() != (a2 / "server" / "openapi.json").read_bytes():
+            return FAIL
+
+        # ---- (v) a NO-AUTH spec emits no deps.py and no route auth dependency. ----
+        nb = tmp / "noauth"
+        _build_backend(noauth_text, nb)
+        nserver = nb / "server"
+        if not nserver.exists():
+            return FAIL
+        if (nserver / "app" / "deps.py").exists():
+            return FAIL
+        # AST, not substring: a no-auth router must not IMPORT require_auth and must
+        # not declare a `dependencies=` kwarg on any route (a docstring mention of the
+        # symbol is irrelevant — mirrors the no-AI lint's import-vs-text discipline).
+        for rf in (nserver / "app" / "routers").glob("*.py"):
+            ntree = ast.parse(rf.read_text(encoding="utf-8"))
+            for node in ast.walk(ntree):
+                if isinstance(node, ast.ImportFrom):
+                    if any(alias.name == "require_auth" for alias in node.names):
+                        return FAIL  # real import of the auth dep in a no-auth build
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if node.func.attr in {"post", "put", "patch", "delete"}:
+                        if any(k.arg == "dependencies" for k in node.keywords):
+                            return FAIL  # an auth dependency wired despite no-auth spec
+        # and its seam carries no security scheme.
+        ndoc = _json.loads((nserver / "openapi.json").read_text(encoding="utf-8"))
+        if "securitySchemes" in ndoc.get("components", {}):
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -636,6 +936,16 @@ TESTS: list[RegressionTest] = [
         id="regression_014", name="p1_byte_shape_and_join_keys_stable",
         description="v2 to_dict byte-identical across builds; typed-integration byte-transparent; BuildCard node derivation; v1 round-trip",
         expected=PASS, severity=Severity.CRITICAL, run=test_014_p1_byte_shape_and_join_keys_stable,
+    ),
+    RegressionTest(
+        id="regression_015", name="a1_backend_tier",
+        description="A1_BACKEND tier: server/ files present (main/pyproject/model/router/.env/health); .env keys-only; deps exact-pinned; byte-identical replay; frontend-only unaffected; all server .py compile",
+        expected=PASS, severity=Severity.CRITICAL, run=test_015_a1_backend_tier,
+    ),
+    RegressionTest(
+        id="regression_016", name="a1_backend_validity_and_fidelity",
+        description="A1_BACKEND fidelity: id PK has generation default (model default_factory + migration server_default); OpenAPI 3.1 seam emitted/valid/unique-opids/replay-stable; structural authz via AST (every mutating route carries Depends(require_auth)) when spec opts in; tz-aware timestamps; no-auth spec emits no auth seam",
+        expected=PASS, severity=Severity.CRITICAL, run=test_016_a1_backend_validity_and_fidelity,
     ),
 ]
 

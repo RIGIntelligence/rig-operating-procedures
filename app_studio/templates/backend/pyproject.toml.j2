@@ -1,0 +1,26 @@
+[project]
+name = "{{ app_slug }}-server"
+version = "{{ version }}"
+description = "{{ app_description }}"
+requires-python = "=={{ pins.python }}.*"
+
+# EXACT pins — the reproducibility anchor (stack_versions.yaml). No carets, no
+# tildes, no 'latest': given this lockfile the build is byte-identical.
+dependencies = [
+    "fastapi=={{ pins.fastapi }}",
+    "sqlmodel=={{ pins.sqlmodel }}",
+    "alembic=={{ pins.alembic }}",
+    "uvicorn=={{ pins.uvicorn }}",
+    "pydantic=={{ pins.pydantic }}",
+    "pydantic-settings=={{ pins.pydantic_settings }}",
+    "psycopg=={{ pins.psycopg }}",
+]
+
+[build-system]
+requires = ["hatchling=={{ pins.hatchling }}"]
+build-backend = "hatchling.build"
+
+[tool.rig]
+# Bound to the StackManifest reproducibility id (filled by the studio at build time).
+manifest_hash = "{{ manifest_hash }}"
+generated_by = "rig-app-studio"

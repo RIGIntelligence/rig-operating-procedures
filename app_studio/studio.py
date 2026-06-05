@@ -18,6 +18,7 @@ npm + vite are optional acceleration steps; failures are graceful.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -29,12 +30,13 @@ from pathlib import Path
 from typing import Optional
 
 from .base import Studio, StudioError
-from .agents.spec_parser import parse as spec_parse, AppSpec
+from .agents.spec_parser import parse as spec_parse, AppSpec, Archetype
 from .agents.scaffold_generator import create as scaffold_create
 from .agents.route_builder import build as route_build
 from .agents.component_emitter import emit as component_emit
 from .agents.readme_writer import write as readme_write
 from .agents.deploy_advisor import advise as deploy_advise
+from .agents.backend import generate as backend_generate, resolve_backend
 from .determinism import artifact_tree_sha256
 
 # ---------------------------------------------------------------------------
@@ -57,6 +59,48 @@ _REPO_ROOT = _repo_root()
 _DEFAULT_OUTPUT_ROOT = (
     _REPO_ROOT / ".omx" / "state" / "rig-sovereign" / "studio-app-generated"
 )
+
+
+# ---------------------------------------------------------------------------
+# Backend-mode detection (P2 — A1_BACKEND)
+# ---------------------------------------------------------------------------
+
+def _wants_backend(payload: dict, spec: AppSpec) -> bool:
+    """True iff this build should run the A1 backend pipeline.
+
+    Backend mode is OPT-IN so frontend-only specs stay byte-identical (test_010).
+    It activates only when the caller explicitly asks: payload `backend: true`,
+    payload `archetype: "a1_backend"`, or a spec that already carries a backend
+    (spec.has_backend / spec.archetype == A1_BACKEND with a backend attached).
+    A bare default AppSpec (archetype defaults to A1_BACKEND but has_backend=False
+    and backend=None) does NOT trigger it.
+    """
+    if payload.get("backend") is True:
+        return True
+    archetype = str(payload.get("archetype", "")).strip().lower()
+    if archetype in ("a1_backend", "a1", "backend"):
+        return True
+    if spec.has_backend or spec.backend is not None:
+        return True
+    return False
+
+
+def _promote_to_backend(spec: AppSpec) -> AppSpec:
+    """Return an AppSpec marked has_backend with a BackendSpec attached.
+
+    If the parsed spec already carries a backend, it is returned unchanged.
+    Otherwise a deterministic BackendSpec is derived from the spec text and the
+    flags (has_backend, archetype) are set. Frozen dataclass → dataclasses.replace.
+    """
+    if spec.backend is not None and spec.has_backend:
+        return spec
+    backend = resolve_backend(spec)
+    return dataclasses.replace(
+        spec,
+        archetype=Archetype.A1_BACKEND,
+        has_backend=True,
+        backend=backend,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +227,15 @@ class AppStudio(Studio):
         except Exception as exc:
             raise StudioError(f"spec_parser failed: {exc}") from exc
 
+        # P2 — A1_BACKEND: opt-in promotion. Frontend-only specs are untouched, so
+        # their byte-shape + test_010 replay proof stay green.
+        has_backend = _wants_backend(input_payload, spec)
+        if has_backend:
+            try:
+                spec = _promote_to_backend(spec)
+            except Exception as exc:
+                raise StudioError(f"backend promotion failed: {exc}") from exc
+
         all_files: list[str] = []
 
         # ------------------------------------------------------------------ #
@@ -244,6 +297,20 @@ class AppStudio(Studio):
         except Exception as exc:
             import sys
             print(f"[AppStudio] WARNING: deploy_advisor error: {exc}", file=sys.stderr)
+
+        # ------------------------------------------------------------------ #
+        # Step 6b — A1 backend pipeline (P2; ONLY when backend mode is active)
+        # ------------------------------------------------------------------ #
+        # Emits a typed FastAPI server into target_dir/server/. Offline +
+        # deterministic (same spec -> byte-identical server subtree). The
+        # frontend-only path never reaches this branch, so its byte-shape is
+        # unchanged. Wrapped in the existing StudioError pattern.
+        if has_backend:
+            try:
+                backend_files = backend_generate(spec, target_dir)
+                all_files.extend(backend_files)
+            except Exception as exc:
+                raise StudioError(f"backend pipeline failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)
