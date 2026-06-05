@@ -159,14 +159,27 @@ docker run -p 8080:80 {app_slug}:latest
 
 ---
 
-## CI/CD via GitHub Actions — DORMANT (requires Gate-D arming)
+## CI/CD via GitHub Actions — DORMANT (requires Gate-D arming via `app_studio arm`)
 
 > ⚠️ **This workflow ships DORMANT.** It triggers only on manual dispatch
 > (workflow_dispatch) and the deploy job is gated by `if: vars.RIG_ARMED == 'true'`,
 > so it stays inert until you explicitly arm it. It will **not** auto-deploy on push.
-> To arm (RIG Gate D — requires approval): in the GitHub repo, set the Actions
-> **variable** `RIG_ARMED=true`, then trigger the workflow manually from the Actions
-> tab. Until you do, there is no outward path.
+>
+> **Arming is a separate, Gate-D-gated step — the real `app_studio arm` verb (P5).**
+> A backend-bearing build also emits an `ops.manifest.json` + a full operate bundle.
+> Arming flips that manifest DORMANT→ARMED and requires a TYPED `APPROVE <run_id>`
+> (there is **no `--yes` / non-interactive bypass**); it UNLOCKS the outward path but
+> does **not** itself deploy:
+>
+> ```bash
+> app_studio arm-status --app .                 # show current state (all DORMANT)
+> app_studio arm --target deploy --app .         # prompts: type  APPROVE <run_id>
+> app_studio disarm --target deploy --app .       # flip back to DORMANT
+> ```
+>
+> After arming, the actual outward act is still a deliberate human step: set the Actions
+> **variable** `RIG_ARMED=true` in the GitHub repo, then trigger the workflow manually
+> from the Actions tab. Until you do, there is no outward path.
 
 ```yaml
 # .github/workflows/deploy.yml — DORMANT until armed (manual dispatch only)

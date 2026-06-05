@@ -1,0 +1,45 @@
+# Dockerfile — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# DORMANT ops artifact. Building this image is an OFFLINE, deterministic step; it arms
+# nothing and deploys nothing. Pushing/releasing is a SEPARATE Gate-D-gated `arm` step.
+#
+# Multi-arch: build for linux/arm64 and linux/amd64 via `docker buildx build --platform`.
+# Base image is pinned by @sha256 digest (never a floating tag) — G16 reproducibility.
+# syntax=docker/dockerfile:1
+
+# --- build stage --------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM {{ base_backend_image }} AS build
+ARG TARGETPLATFORM
+ARG BUILDPLATFORM
+WORKDIR /app
+
+# Dependencies first (cache-friendly). Pins come from the generated pyproject.toml.
+COPY server/pyproject.toml ./pyproject.toml
+RUN python -m pip install --no-cache-dir --upgrade pip && \
+    python -m pip install --no-cache-dir .
+
+# Then the application source.
+COPY server/ ./server/
+
+# --- runtime stage ------------------------------------------------------------
+FROM {{ base_backend_image }} AS runtime
+ARG TARGETPLATFORM
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    APP_PORT={{ app_port }}
+WORKDIR /app
+
+# Non-root runtime user (least privilege).
+RUN useradd --create-home --uid 10001 appuser
+COPY --from=build /usr/local/lib/python{{ python_minor }}/site-packages /usr/local/lib/python{{ python_minor }}/site-packages
+COPY --from=build /app/server ./server
+USER appuser
+
+EXPOSE {{ app_port }}
+
+# Config is read from the environment ONLY (12-factor). No secret value is baked.
+# Health is a generated endpoint; orchestrators probe it, the image does not self-arm.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+__import__('os').environ.get('APP_PORT','{{ app_port }}')+'/health').status==200 else 1)"
+
+CMD ["uvicorn", "server.app.main:app", "--host", "0.0.0.0", "--port", "{{ app_port }}"]

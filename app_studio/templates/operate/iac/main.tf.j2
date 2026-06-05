@@ -1,0 +1,70 @@
+# main.tf — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# DORMANT, PORTABLE Infrastructure-as-Code. NO cloud provider is hardcoded here: the
+# floor is a generic container-target contract (image + port + env-refs). A concrete
+# provider (Fly / a Kubernetes provider / a cloud provider) is wired in a SEPARATE,
+# also-disarmed adapter at operate time — never baked into this portable floor.
+#
+# plan/apply are SEPARATED by design (see plan.sh / apply.sh): `terraform plan` is a
+# read-only, offline-friendly preview; `terraform apply` is an OUTWARD action that is
+# gated behind `app_studio arm` (Gate D). Generation emits this file; it provisions nothing.
+
+terraform {
+  required_version = ">= 1.6.0"
+  # NOTE: no provider is hardcoded here. The portable floor declares only the app
+  # contract; the concrete provider is injected by the (disarmed) operate adapter so this
+  # IaC stays vendor-neutral (D5 — RIG-owned, no framework/vendor coupling).
+}
+
+# The app contract every target consumes. Values come from the environment / tfvars at
+# arm time — no secret value is written here (12-factor + secrets-by-reference).
+variable "app_name" {
+  type    = string
+  default = "{{ app_slug }}"
+}
+
+variable "image" {
+  type        = string
+  description = "Fully-qualified, @sha256-digest-pinned image reference (G16)."
+  default     = "{{ image_ref }}"
+}
+
+variable "container_port" {
+  type    = number
+  default = {{ app_port }}
+}
+
+variable "env_refs" {
+  type        = map(string)
+  description = "Names (NOT values) of env vars the running app reads. Injected at arm time."
+  default = {
+    DATABASE_URL = "DATABASE_URL"
+  }
+}
+
+variable "replicas" {
+  type    = number
+  default = 1
+}
+
+# Disarmed-by-default flag. No outward provisioning occurs unless the operate adapter
+# is armed (Gate D) and sets this true; the portable floor itself stays inert.
+variable "armed" {
+  type        = bool
+  default     = false
+  description = "Fail-closed: provisioning resources only materialize when armed (Gate D)."
+}
+
+# The portable floor exposes the resolved app contract as outputs an adapter consumes.
+# It deliberately declares NO provider `resource` blocks — those live in the disarmed
+# per-provider adapter, keeping this file apply-safe and vendor-neutral.
+output "app_contract" {
+  value = {
+    app_name       = var.app_name
+    image          = var.image
+    container_port = var.container_port
+    replicas       = var.replicas
+    env_refs       = var.env_refs
+    armed          = var.armed
+  }
+}

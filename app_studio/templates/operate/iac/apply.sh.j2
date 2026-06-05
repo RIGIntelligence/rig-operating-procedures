@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# apply.sh — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# OUTWARD action. `terraform apply` materializes infrastructure. This is the ARMED half of
+# the plan/apply split and is FAIL-CLOSED: it refuses unless the bundle has been armed
+# (Gate D) and RIG_ARMED=true is present in the environment. Generation emits this script
+# DORMANT; it provisions nothing until a human arms it.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [ "${RIG_ARMED:-false}" != "true" ]; then
+  echo "[apply] REFUSED: bundle is DORMANT. Arm it first:" >&2
+  echo "          app_studio arm --target iac --app <DIR>   (requires typed APPROVE <run_id>)" >&2
+  echo "        then re-run with RIG_ARMED=true." >&2
+  exit 1
+fi
+
+terraform apply -input=false -var "armed=true" tfplan

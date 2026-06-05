@@ -1,0 +1,42 @@
+# otel-collector.yaml — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# DORMANT observability config. Declares the OTel receive→process→export pipeline the
+# armed app emits into. OTel is the EXPORT ADAPTER, not the source schema (ISC-7) — the
+# app owns its RIG event schema and exports it as OTLP. This config provisions nothing and
+# calls out to nothing at generation time; the exporter endpoint is read by reference at
+# arm time. No secret value appears here.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 5s
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+
+exporters:
+  # Endpoint injected by reference at arm time (env OTEL_EXPORTER_OTLP_ENDPOINT) — no
+  # value baked. Until armed, the collector has nowhere outward to send.
+  otlp:
+    endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+    tls:
+      insecure: false
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp, debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp, debug]

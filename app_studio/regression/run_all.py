@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 22
+MIN_REAL_TESTS = 23
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -3014,6 +3014,277 @@ def test_026_a2_ai_product_boots_and_serves_seam():
     return PASS
 
 
+# ─── P5 OPERATE lane (dormant ops bundle + arm verb) helpers ────────────────────
+
+def _build_operate(spec_text: str, out_dir: Path, archetype: str = "a1_backend",
+                   owner: str = "RIG-internal") -> tuple[str, set]:
+    """Build a backend-bearing app OFFLINE into out_dir (which gains the dormant ops
+    bundle as a post-step); return (full_tree_hash, set of out_dir-relative paths).
+    Returns ("", set()) on failure. The hash spans the WHOLE tree incl. the ops bundle."""
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+
+    out = AppStudio().run(
+        {
+            "spec_text": spec_text,
+            "target_dir": str(out_dir),
+            "archetype": archetype,
+            "owner": owner,
+            "run_npm": False,
+        }
+    )
+    if out.status != "ok" or not out_dir.exists():
+        return "", set()
+    files = {
+        p.relative_to(out_dir).as_posix()
+        for p in out_dir.rglob("*")
+        if p.is_file() and not p.is_symlink()
+    }
+    return artifact_tree_sha256(out_dir), files
+
+
+def _yaml_on_triggers(text: str) -> set:
+    """Parse the top-level `on:` block of a GitHub workflow and return the set of declared
+    trigger keys (e.g. {'workflow_dispatch','pull_request'}). Deliberately parses the YAML
+    STRUCTURE — a comment or an action name mentioning 'push', or a `push: false` build
+    flag, is NOT a trigger and must not be conflated with an `on: push` event."""
+    import re
+    triggers: set = set()
+    lines = text.splitlines()
+    in_on = False
+    for raw in lines:
+        # strip trailing comments for structural parsing
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if not line.startswith(" ") and line.rstrip().startswith("on:"):
+            in_on = True
+            # inline form:  on: [push, pull_request]  or  on: push
+            rest = line.split("on:", 1)[1].strip()
+            if rest:
+                rest = rest.strip("[]")
+                for tok in rest.split(","):
+                    tok = tok.strip()
+                    if tok:
+                        triggers.add(tok)
+                in_on = False
+            continue
+        if in_on:
+            if not line.startswith(" "):  # left the on: block
+                in_on = False
+                continue
+            # a 2-space-indented `key:` under on: is a trigger event
+            m = re.match(r"^\s{2}([A-Za-z_]+):", line)
+            if m:
+                triggers.add(m.group(1))
+    return triggers
+
+
+def test_027_dormant_operate_lane_and_arm():
+    """regression_027 (P5 — the dormant operate lane + the arm verb; the generate/operate
+    split made real). ALL assertions are REAL, built OFFLINE into throwaway dirs, stub=False.
+
+    (i)   BUNDLE EMITTED + DORMANT: a backend-bearing build emits the archetype-agnostic ops
+          bundle (Dockerfile, compose.yaml, iac/{main.tf,plan.sh,apply.sh},
+          .github/workflows/{ci,deploy}.yml, monitoring/{otel-collector.yaml,health.json},
+          OPERATE.md, ops.manifest.json). ops.manifest.json records every artifact + every
+          target arm_state=DORMANT and bundle_state=DORMANT.
+    (ii)  NO AUTO-DEPLOY: NO workflow under .github/workflows has an `on: push` (or
+          `on: [push]`) trigger — parsed from YAML STRUCTURE, not a substring. deploy.yml is
+          workflow_dispatch ONLY AND carries the job-level fail-closed
+          `if: vars.RIG_ARMED == 'true'`. Dockerfile base is @sha256-digest-pinned (G16) and
+          multi-arch (arm64/amd64). compose stateful svcs sit under the `armed` profile.
+          Terraform hardcodes NO provider (`required_providers` absent) and SEPARATES
+          plan (read-only) from apply (fail-closed, refuses unless RIG_ARMED=true).
+    (iii) ARM REFUSES WITHOUT A TYPED APPROVE: arm() with no/blank/wrong approval is REFUSED
+          (ApprovalRequired) and the manifest stays DORMANT; only the EXACT 'APPROVE <run_id>'
+          flips it. There is NO --yes / bypass kwarg on arm() (signature inspected) and no
+          such flag in the CLI arm parser.
+    (iv)  ARM FLIPS STATE + PROOFPACKET: a correct typed approval flips deploy DORMANT→ARMED
+          in ops.manifest.json and emits a ProofPacket recording outward_action_taken=false
+          (arm UNLOCKS; it never deploys); disarm flips it back. The emitted Dockerfile bytes
+          are NOT changed by arming (arming is a state transition, not a regeneration).
+    (v)   DETERMINISM + SECRET-FREE: a double-build of the SAME spec yields an identical
+          full-tree hash (not the empty-tree sentinel); the whole bundle is secret-free (no
+          sk_/whsec_/pk_/sk-/AKIA literal anywhere). FRONTEND-ONLY builds emit NO ops bundle.
+    (vi)  BANNER IS REAL: deploy_advisor's deploy.md references the now-REAL `app_studio arm`
+          (no longer vaporware).
+    """
+    import ast
+    import inspect
+    import json as _json
+    import re as _re
+
+    from ..operate import arm as _arm, disarm as _disarm, arm_status as _arm_status
+    from ..operate.arm import ApprovalRequired, expected_approval_phrase
+    from ..agents.operate import ops_manifest as _ops
+
+    _SECRET = _re.compile(r"sk_live|sk_test|whsec_|pk_live|pk_test|sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}")
+    spec_text = "A notes API. Entities: Note, Tag. Uses postgres. JWT auth."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "a"
+        b = tmp / "b"
+
+        # (v) determinism — double-build the same spec.
+        hash_a, files_a = _build_operate(spec_text, a)
+        hash_b, files_b = _build_operate(spec_text, b)
+        if not hash_a or hash_a != hash_b:
+            return FAIL
+        if hash_a == _EMPTY_TREE_SHA256:
+            return FAIL
+
+        # (i) the ops bundle is present.
+        required = {
+            "Dockerfile", "compose.yaml", "iac/main.tf", "iac/plan.sh", "iac/apply.sh",
+            ".github/workflows/ci.yml", ".github/workflows/deploy.yml",
+            "monitoring/otel-collector.yaml", "monitoring/health.json",
+            "OPERATE.md", "ops.manifest.json",
+        }
+        if not required <= files_a:
+            return FAIL
+
+        # (i) ops.manifest.json — everything DORMANT.
+        manifest = _ops.load_manifest(a)
+        if manifest.get("bundle_state") != _ops.ARM_DORMANT:
+            return FAIL
+        if not manifest.get("targets") or any(
+            v != _ops.ARM_DORMANT for v in manifest["targets"].values()
+        ):
+            return FAIL
+        if not manifest.get("artifacts") or any(
+            rec.get("arm_state") != _ops.ARM_DORMANT for rec in manifest["artifacts"]
+        ):
+            return FAIL
+
+        # (ii) NO `on: push` anywhere; deploy.yml = workflow_dispatch + RIG_ARMED.
+        ci_text = (a / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        deploy_text = (a / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+        for wf_text in (ci_text, deploy_text):
+            if "push" in _yaml_on_triggers(wf_text):
+                return FAIL  # a real on:push trigger — would auto-deploy/auto-run on push
+        deploy_triggers = _yaml_on_triggers(deploy_text)
+        if deploy_triggers != {"workflow_dispatch"}:
+            return FAIL  # deploy MUST be dispatch-only
+        if "if: vars.RIG_ARMED == 'true'" not in deploy_text:
+            return FAIL  # the job-level fail-closed gate must be present
+
+        # (ii) Dockerfile: multi-arch + @sha256-pinned base.
+        dockerfile = (a / "Dockerfile").read_text(encoding="utf-8")
+        if "--platform=" not in dockerfile or "@sha256:" not in dockerfile:
+            return FAIL
+        # every FROM must be digest-pinned (no floating tag).
+        for line in dockerfile.splitlines():
+            s = line.strip()
+            if s.startswith("FROM "):
+                if "@sha256:" not in s:
+                    return FAIL
+
+        # (ii) compose: stateful db + app under the `armed` profile.
+        compose_text = (a / "compose.yaml").read_text(encoding="utf-8")
+        if 'profiles: ["armed"]' not in compose_text:
+            return FAIL
+
+        # (ii) Terraform: NO provider hardcoded; plan/apply separated + apply fail-closed.
+        tf = (a / "iac" / "main.tf").read_text(encoding="utf-8")
+        if "required_providers" in tf:
+            return FAIL  # the portable floor must not couple to a provider
+        apply_sh = (a / "iac" / "apply.sh").read_text(encoding="utf-8")
+        if 'RIG_ARMED:-false' not in apply_sh or "REFUSED" not in apply_sh:
+            return FAIL  # apply must be fail-closed (refuses unless armed)
+
+        # (v) secret-free across the WHOLE bundle.
+        for rel in required:
+            if _SECRET.search((a / rel).read_text(encoding="utf-8", errors="ignore")):
+                return FAIL
+
+        # (iii) NO --yes / bypass kwarg on arm() (signature) and none in the CLI parser.
+        arm_params = set(inspect.signature(_arm).parameters)
+        if arm_params & {"yes", "force", "bypass", "non_interactive", "skip_approval"}:
+            return FAIL
+        cli_src = (Path(__file__).resolve().parents[1] / "cli.py").read_text(encoding="utf-8")
+        # the arm parser must NOT register a --yes/--force/--bypass flag.
+        if _re.search(r'add_argument\(\s*["\']--(yes|force|bypass)["\']', cli_src):
+            return FAIL
+
+        run_id = manifest.get("app", "") or "unknown"
+
+        # (iii) arm REFUSES with no / blank / wrong / whitespace-padded / case-variant
+        # approval; the match is EXACT (not .strip()-normalized), so a trailing-space or
+        # leading-space paste of the right phrase is STILL refused — the Gate-D phrase must
+        # be typed exactly, never a fuzzy match. State must stay DORMANT after every refusal.
+        _exact = expected_approval_phrase(run_id)
+        for bad in (
+            None, "", "  ", "yes", "y", "APPROVE", f"approve {run_id}", "APPROVE wrong-run",
+            f"{_exact} ", f" {_exact}", f"{_exact}  ", f"\t{_exact}", f"{_exact}\t",
+            _exact.lower(), "APPROVED " + run_id, run_id, "APPROVE *",
+        ):
+            try:
+                _arm(a, "deploy", approval=bad, run_id=run_id)
+                return FAIL  # should have raised ApprovalRequired (no fuzzy/padded match)
+            except ApprovalRequired:
+                pass
+        if _ops.load_manifest(a)["targets"]["deploy"] != _ops.ARM_DORMANT:
+            return FAIL  # a refused arm must NOT have changed state
+
+        # capture the Dockerfile bytes pre-arm (arming must not regenerate them).
+        dockerfile_pre = (a / "Dockerfile").read_bytes()
+
+        # (iv) arm WITH the exact typed phrase flips state + emits ProofPacket.
+        result = _arm(a, "deploy", approval=expected_approval_phrase(run_id), run_id=run_id)
+        if not result.ok or result.arm_state != _ops.ARM_ARMED:
+            return FAIL
+        if result.outward_action_taken is not False:
+            return FAIL  # arm UNLOCKS; it must NOT itself take an outward action
+        armed_manifest = _ops.load_manifest(a)
+        if armed_manifest["targets"]["deploy"] != _ops.ARM_ARMED:
+            return FAIL
+        if armed_manifest["bundle_state"] != _ops.ARM_ARMED:
+            return FAIL
+
+        # the arm ProofPacket records outward_action_taken=false and the state transition.
+        proof = _json.loads(Path(result.proofpacket_path).read_text(encoding="utf-8"))
+        if proof.get("outward_action_taken") is not False:
+            return FAIL
+        if proof.get("arm_state_before") != _ops.ARM_DORMANT or proof.get("arm_state_after") != _ops.ARM_ARMED:
+            return FAIL
+        if not proof.get("packet_sha256"):
+            return FAIL
+
+        # arming is a state transition, NOT a regeneration — Dockerfile bytes unchanged.
+        if (a / "Dockerfile").read_bytes() != dockerfile_pre:
+            return FAIL
+
+        # (iv) disarm flips it back to DORMANT.
+        dres = _disarm(a, "deploy", run_id=run_id)
+        if not dres.ok or dres.arm_state != _ops.ARM_DORMANT:
+            return FAIL
+        if _ops.load_manifest(a)["targets"]["deploy"] != _ops.ARM_DORMANT:
+            return FAIL
+
+        # (v) frontend-only build emits NO ops bundle.
+        fe = tmp / "fe"
+        from ..studio import AppStudio
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        fe_files = {p.relative_to(fe).as_posix() for p in fe.rglob("*") if p.is_file()}
+        if "ops.manifest.json" in fe_files or "Dockerfile" in fe_files:
+            return FAIL  # frontend-only must stay untouched (no operate bundle)
+
+        # (vi) the deploy_advisor banner references the REAL `app_studio arm`.
+        deploy_md = (a / "deploy.md").read_text(encoding="utf-8")
+        if "app_studio arm" not in deploy_md:
+            return FAIL
+
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -3146,6 +3417,11 @@ TESTS: list[RegressionTest] = [
         id="regression_026", name="a2_ai_product_boots_and_serves_seam",
         description="A2_AI_PRODUCT real-boot + /ai seam reachability (the A2 analog of regression_023): the composed A2 app carries a BOOTABLE A1 substrate (main.py + seam with a createable resource + the paired UUID-PK fix) and the /ai router is wired into the app factory via AST (import + include_router(ai_router) before return app, not a substring); the boot harness HONESTLY reports DOCKER_UNAVAILABLE when Docker is forced absent (never a fake pass, never booted); and under RIG_RUN_BOOT_GATE=1 the A1 substrate INSIDE the A2 app boots for real against an ephemeral Postgres (migrate → health 200 → CRUD round-trip — the runtime-AI composition does NOT break the substrate) AND, booted with NO AI_PROVIDER_API_KEY, a POST to /ai/<capability> serves 200 with a typed degraded body (ok False, source 'fallback', the deterministic fallback text — never a fabricated answer, never a 5xx, never a secret leak) — proving the runtime AI IS the product, is served, and is FAIL-CLOSED end-to-end in the RUNNING app, not just unit-tested in isolation.",
         expected=PASS, severity=Severity.CRITICAL, run=test_026_a2_ai_product_boots_and_serves_seam,
+    ),
+    RegressionTest(
+        id="regression_027", name="dormant_operate_lane_and_arm",
+        description="P5 — the DORMANT operate lane + the arm verb (the generate/operate split made real): a backend-bearing build emits the archetype-agnostic ops bundle (Dockerfile multi-arch + @sha256-pinned base; compose.yaml with stateful svcs under an 'armed' profile; portable Terraform with NO provider hardcoded + plan/apply SEPARATED + apply fail-closed; .github/workflows test/build always with NO on:push + a DORMANT deploy.yml = workflow_dispatch ONLY + a job-level if vars.RIG_ARMED; OTel/health monitoring; OPERATE.md; ops.manifest.json recording every artifact + target arm_state=DORMANT). NO workflow has an on:push trigger (parsed from YAML structure, not a substring). `arm` REFUSES without the exact typed 'APPROVE <run_id>' (no --yes/bypass kwarg on arm() and none in the CLI parser) and the manifest stays DORMANT on refusal; a correct typed approval flips deploy DORMANT->ARMED and emits a ProofPacket with outward_action_taken=false (arm UNLOCKS; it never deploys, and does not regenerate the Dockerfile bytes); disarm flips it back. Double-build byte-identical; the whole bundle is secret-free; frontend-only builds emit NO ops bundle; and deploy_advisor's deploy.md references the now-REAL `app_studio arm`.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_027_dormant_operate_lane_and_arm,
     ),
 ]
 

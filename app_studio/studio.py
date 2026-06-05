@@ -462,6 +462,29 @@ class AppStudio(Studio):
                 raise StudioError(f"A2_AI_PRODUCT composition failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
+        # Step 6f — DORMANT operate bundle (P5; ANY backend-bearing build)
+        # ------------------------------------------------------------------ #
+        # The generate/operate split made real: every backend-bearing app (A1/A2/A3/A4)
+        # gains the SAME archetype-agnostic ops bundle — Dockerfile (multi-arch, @sha256-
+        # pinned base), compose.yaml (stateful svcs under an 'armed' profile), portable
+        # Terraform (plan/apply separated, no provider hardcoded), CI (.github/workflows:
+        # test/build always; deploy = workflow_dispatch only + RIG_ARMED gated, DORMANT),
+        # monitoring (OTel/health), OPERATE.md, and ops.manifest.json.
+        #
+        # The bundle ships DORMANT and ARMS NOTHING. Generation stays OFFLINE + DETERMINISTIC
+        # (same spec -> byte-identical bundle, no secret value, no outward call). ARMING is a
+        # SEPARATE, Gate-D-gated step (app_studio arm) — the only outward concept, and even it
+        # does not call out. Frontend-only builds never reach this branch, so their byte-shape
+        # + determinism proofs stay unchanged.
+        if has_backend:
+            try:
+                from .agents.operate import compose as operate_compose
+                operate_files = operate_compose(spec, target_dir)
+                all_files.extend(operate_files)
+            except Exception as exc:
+                raise StudioError(f"operate bundle emission failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)
         # ------------------------------------------------------------------ #
         # C1: the generation path must make zero outward calls. npm install pulls

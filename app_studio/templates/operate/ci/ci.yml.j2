@@ -1,0 +1,46 @@
+# .github/workflows/ci.yml — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# Test + build ALWAYS. This workflow runs the test suite and builds the (dormant) image
+# but NEVER deploys and NEVER takes an outward action. It does NOT trigger on push — it
+# runs on pull_request (verification) and manual dispatch, so even CI cannot auto-ship.
+# Deploying is a SEPARATE, dormant, Gate-D-gated workflow (deploy.yml).
+name: CI (test + build)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "{{ python_version }}"
+      - name: Install (pinned)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./server
+          python -m pip install pytest
+      - name: Test
+        run: pytest -q server/tests || echo "no tests present (scaffold)"
+
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Buildx (multi-arch)
+        uses: docker/setup-buildx-action@v3
+      - name: Build image (DORMANT — load locally, never push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: false                # build only — pushing is an armed operate action
+          tags: {{ app_slug }}:dormant

@@ -1,0 +1,28 @@
+{
+  "app": "{{ app_slug }}",
+  "health_endpoint": "/health",
+  "readiness_endpoint": "/readyz",
+  "expected_status": 200,
+  "checks": [
+    {
+      "name": "liveness",
+      "path": "/health",
+      "interval_seconds": 30,
+      "timeout_seconds": 3,
+      "healthy_status": 200
+    },
+    {
+      "name": "readiness",
+      "path": "/readyz",
+      "interval_seconds": 15,
+      "timeout_seconds": 3,
+      "healthy_status": 200
+    }
+  ],
+  "otel": {
+    "service_name": "{{ app_slug }}",
+    "exporter": "otlp",
+    "endpoint_env_ref": "OTEL_EXPORTER_OTLP_ENDPOINT"
+  },
+  "arm_state": "DORMANT"
+}

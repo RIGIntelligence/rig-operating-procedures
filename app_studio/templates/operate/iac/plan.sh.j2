@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# plan.sh — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# READ-ONLY preview. `terraform plan` computes a diff; it provisions NOTHING and takes no
+# outward action. This is the SAFE half of the plan/apply split — runnable any time.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+terraform init -input=false
+terraform plan -input=false -var "armed=false" -out=tfplan
+echo "[plan] preview written to ./tfplan — this is dormant; nothing was provisioned."
+echo "[plan] to APPLY (outward, Gate-D): arm via 'app_studio arm --target iac' then run ./apply.sh"

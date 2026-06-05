@@ -86,6 +86,22 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/ai_product/eval_harness_emitter.py",
     "agents/ai_product/ai_surface_emitter.py",
     "agents/ai_product/owner_overlay.py",
+    # P5 OPERATE lane — the dormant ops-bundle generator (Z0 control + Z1 emitters) and
+    # the arm/disarm/arm-status verbs. Generation + arming are AI-free by construction; this
+    # lint holds the operate lane on the deterministic floor (arming is the only outward
+    # concept and even it makes no model call).
+    "agents/operate/__init__.py",
+    "agents/operate/_render.py",
+    "agents/operate/_pins.py",
+    "agents/operate/_ctx.py",
+    "agents/operate/dockerfile_emitter.py",
+    "agents/operate/compose_emitter.py",
+    "agents/operate/iac_emitter.py",
+    "agents/operate/ci_emitter.py",
+    "agents/operate/monitoring_emitter.py",
+    "agents/operate/ops_manifest.py",
+    "operate/__init__.py",
+    "operate/arm.py",
     # verification / determinism / control contracts
     "determinism.py",
     "smoke.py",

@@ -1,0 +1,45 @@
+# .github/workflows/deploy.yml — {{ app_name }} (RIG App Studio OPERATE lane, generated)
+#
+# ⚠️ DORMANT. This workflow is the ONLY outward path and it ships INERT:
+#   - It triggers on workflow_dispatch ONLY — there is NO on:push, so it can never
+#     auto-deploy when code lands.
+#   - The deploy job is fail-closed behind `if: vars.RIG_ARMED == 'true'` — until you
+#     set the Actions variable RIG_ARMED=true (a Gate-D, human-approved act), every job
+#     is skipped and nothing outward happens.
+#
+# To ARM (RIG Gate D — requires approval):
+#   1. Locally: `app_studio arm --target deploy --app <DIR>` (requires a typed APPROVE <run_id>).
+#   2. In the GitHub repo: set the Actions VARIABLE `RIG_ARMED=true`.
+#   3. Trigger this workflow manually from the Actions tab.
+# Until all three happen, there is no outward path.
+name: Deploy ({{ app_name }}) — DORMANT until armed
+
+on:
+  workflow_dispatch:            # manual only — NO auto-deploy on push (fail-closed)
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: vars.RIG_ARMED == 'true'   # fail-closed: inert unless explicitly armed (Gate D)
+    environment: production         # protected env — adds a second approval surface
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "{{ python_version }}"
+      - name: Build + push armed image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true                # armed only — reached only when RIG_ARMED==true
+          tags: ${{ '{{' }} vars.IMAGE_REPO {{ '}}' }}:${{ '{{' }} github.sha {{ '}}' }}
+      - name: Release (provider adapter — armed)
+        run: |
+          echo "[deploy] RIG_ARMED is true — proceeding with the armed release."
+          echo "[deploy] The concrete provider release runs via the disarmed-by-default"
+          echo "         operate adapter; secrets are injected by reference at this point."
