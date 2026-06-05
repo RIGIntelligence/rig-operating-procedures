@@ -31,6 +31,16 @@ frontend:
   typescript: "5.6.3"
   tailwind: "3.4.14"
 
+# --- A4_SAAS frontend pins (Next.js app tier + the own-Stripe SDK, D1) -------
+# Exact pins (no carets) so the generated A4 frontend package.json is byte-stable and
+# the supply chain is fully locked. Stripe is the own-billing SDK (D1), not paywalled.
+saas_frontend:
+  next: "14.2.15"
+  stripe: "11.6.0"
+  types_node: "20.17.0"
+  types_react: "18.3.11"
+  types_react_dom: "18.3.0"
+
 # --- generator-side pins (the studio's OWN supply chain — Round-1 miss) -----
 generator:
   jinja2: "3.1.4"

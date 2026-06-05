@@ -27,15 +27,32 @@ _EMPTY_TREE_SHA256 = hashlib.sha256().hexdigest()
 
 
 def _rebuild_hash(ctx: GateContext, out_dir: Path) -> str:
-    """Rebuild the same spec offline into out_dir; return its artifact hash ('' on
-    failure). Backend mode is preserved so an A1 build replays its server subtree."""
+    """Rebuild the SAME spec, in the SAME archetype + owner, offline into out_dir;
+    return its artifact hash ('' on failure).
+
+    The replay must reconstruct the *same tier* the original artifact was generated in,
+    or the hashes legitimately differ on shape and the gate falsely reports DRIFT. So:
+      - the archetype is preserved (an A4_SAAS artifact replays as A4_SAAS — backend +
+        frontend client + billing — NOT as a backend-only A1, which would emit a smaller
+        tree and never match);
+      - the owner flag is preserved (owner=client adds white-label + tenant scoping, so
+        a client artifact must replay as client to match, G-OWNER-2);
+      - backend mode is forced whenever the original carries a backend (A1, or A4 which
+        composes on it).
+    This keeps the determinism gate honest for EVERY archetype, not just bare A1.
+    """
     from ..studio import AppStudio
+    arch = ctx.archetype.upper()
     payload = {
         "spec_text": ctx.spec_text,
         "target_dir": str(out_dir),
+        "archetype": ctx.archetype,
+        "owner": ctx.owner,
         "run_npm": False,
     }
-    if ctx.archetype.upper().startswith("A1") or ctx.has_backend:
+    # A4 composes on the A1 backend; A1 is a backend; anything that emitted a server/
+    # tree must replay with the backend pipeline on so the server subtree is reproduced.
+    if arch.startswith("A1") or arch.startswith("A4") or ctx.has_backend:
         payload["backend"] = True
     out = AppStudio().run(payload)
     if out.status != "ok" or not out_dir.exists():

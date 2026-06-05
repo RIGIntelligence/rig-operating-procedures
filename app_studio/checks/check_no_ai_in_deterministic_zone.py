@@ -62,6 +62,13 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/route_builder.py",
     "agents/deploy_advisor.py",
     "agents/readme_writer.py",
+    # A4_SAAS full-stack composition (P4a) — Z0 control + Z1 template emitters.
+    "agents/saas/__init__.py",
+    "agents/saas/_render.py",
+    "agents/saas/openapi_ts_client_emitter.py",
+    "agents/saas/frontend_emitter.py",
+    "agents/saas/billing_emitter.py",
+    "agents/saas/owner_overlay.py",
     # verification / determinism / control contracts
     "determinism.py",
     "smoke.py",

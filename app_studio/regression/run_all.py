@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 15
+MIN_REAL_TESTS = 17
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -586,6 +586,35 @@ def _build_backend(spec_text: str, out_dir: Path) -> tuple[str, set]:
         if p.is_file() and not p.is_symlink()
     }
     return artifact_tree_sha256(server), files
+
+
+def _build_saas(spec_text: str, out_dir: Path, owner: str = "RIG-internal") -> tuple[str, set]:
+    """Build an A4_SAAS spec OFFLINE into out_dir; return (full_tree_hash, set of
+    out_dir-relative file paths). Returns ("", set()) on failure.
+
+    The hash is over the WHOLE app tree (path-independent) — A4 is a full-stack app, so
+    its determinism proof spans backend + frontend + the generated TS client + billing.
+    """
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+
+    out = AppStudio().run(
+        {
+            "spec_text": spec_text,
+            "target_dir": str(out_dir),
+            "archetype": "a4_saas",
+            "owner": owner,
+            "run_npm": False,
+        }
+    )
+    if out.status != "ok" or not out_dir.exists():
+        return "", set()
+    files = {
+        p.relative_to(out_dir).as_posix()
+        for p in out_dir.rglob("*")
+        if p.is_file() and not p.is_symlink()
+    }
+    return artifact_tree_sha256(out_dir), files
 
 
 def test_015_a1_backend_tier():
@@ -1386,6 +1415,271 @@ def test_019_migration_shape_and_sole_pass_grantor():
     return PASS
 
 
+def test_020_a4_saas_full_stack():
+    """regression_020 (P4a / A4_SAAS): the full-stack web app / SaaS archetype.
+
+    A4 = the PROVEN A1 backend + a frontend tier generated FROM the OpenAPI seam (the
+    typed TS client) + auth + an own deterministic Stripe billing template (D1) + the
+    orthogonal owner flag (D7 Axis 2). All assertions are REAL, built OFFLINE into
+    throwaway dirs, stub=False.
+
+    (i)   FULL-STACK STRUCTURE: the build emits BOTH the A1 backend (server/app/main.py,
+          server/openapi.json, a model + a router) AND the frontend tier (the generated
+          TS client frontend/lib/api/client.ts + the auth login surface), in one app.
+    (ii)  SEAM CONSISTENCY (the load-bearing A4 contract, §03.4.1/D2): the generated TS
+          client's method set is EXACTLY the backend seam's operationId set — every
+          method name is an operationId in server/openapi.json, none invented, none
+          dropped. Proven from the seam JSON, not a substring guess.
+    (iii) BILLING is the own deterministic Stripe template (D1): the billing router +
+          the A4-S1 service slot + a KEYS-ONLY billing env are emitted; the env has NO
+          value after any '='; NO stripe secret literal (sk_/whsec_/pk_) appears in the
+          router source; and the A4-S1 mapper is idempotent + fail-closed (a
+          payment_failed event never returns 'active'; replay is stable).
+    (iv)  OWNER FLAG (D7 Axis 2): owner=client ADDS white-label theme tokens
+          (frontend/lib/theme/brand.ts) + the tenant-scoping middleware
+          (server/app/tenant_scope.py); owner=RIG-internal adds NEITHER. The theme is
+          deterministic Z1 data (G-OWNER-2), not AI-styled.
+    (v)   DETERMINISM: a double-build of the SAME A4 spec (owner=client) yields an
+          IDENTICAL full-tree hash (and not the empty-tree sentinel).
+    (vi)  every generated backend .py file (incl. billing + tenant) compiles; deps stay
+          EXACT-pinned (the frontend package.json carries no ^/~ on next/react/stripe).
+    (vii) frontend-only and backend-only paths are UNAFFECTED: a frontend-only build
+          emits NO server/ and NO frontend/lib/api/; a backend-only build emits server/
+          but NO frontend/lib/api/ TS client and NO billing router.
+    """
+    import ast
+    import importlib.util
+    import json as _json
+    import py_compile
+    import re
+
+    spec_text = "A project management SaaS with projects and tasks. Uses auth and stripe billing."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "a"
+        b = tmp / "b"
+        hash_a, files_a = _build_saas(spec_text, a, owner="client")
+        hash_b, files_b = _build_saas(spec_text, b, owner="client")
+
+        # (v) determinism — identical, non-empty full-tree hash on replay.
+        if hash_a in ("", _EMPTY_TREE_SHA256) or hash_a != hash_b:
+            return FAIL
+
+        # (i) full-stack structure: backend + frontend client both present.
+        required = {
+            "server/app/main.py",
+            "server/openapi.json",
+            "server/app/models/__init__.py",
+            "server/app/routers/__init__.py",
+            "frontend/lib/api/client.ts",
+            "frontend/lib/api/index.ts",
+            "frontend/app/(auth)/login/page.tsx",
+            "frontend/package.json",
+        }
+        if not required <= files_a:
+            return FAIL
+        models = [f for f in files_a if f.startswith("server/app/models/") and not f.endswith("__init__.py")]
+        routers = [f for f in files_a if f.startswith("server/app/routers/") and not f.endswith("__init__.py")]
+        if not models or not routers:
+            return FAIL
+
+        # (ii) SEAM CONSISTENCY — TS client method set == seam operationId set.
+        seam = _json.loads((a / "server" / "openapi.json").read_text(encoding="utf-8"))
+        seam_ops = sorted(op["operationId"] for p in seam["paths"].values() for op in p.values())
+        if not seam_ops or len(seam_ops) != len(set(seam_ops)):
+            return FAIL
+        client_src = (a / "frontend" / "lib" / "api" / "client.ts").read_text(encoding="utf-8")
+        # method names == `async <name>(` minus the private `request` helper.
+        method_names = sorted(set(re.findall(r"async (\w+)\(", client_src)) - {"request"})
+        if method_names != seam_ops:
+            return FAIL
+        # the client's own operationIds manifest literal must also equal the seam set.
+        manifest_part = client_src.split("operationIds = [", 1)
+        if len(manifest_part) != 2:
+            return FAIL
+        manifest_ops = sorted(re.findall(r'"(\w+)",', manifest_part[1]))
+        if manifest_ops != seam_ops:
+            return FAIL
+
+        # (iii) BILLING — own deterministic Stripe template (D1).
+        billing_router = a / "server" / "app" / "routers" / "billing.py"
+        billing_service = a / "server" / "app" / "services" / "billing_service.py"
+        billing_env = a / "server" / ".env.billing.example"
+        if not (billing_router.exists() and billing_service.exists() and billing_env.exists()):
+            return FAIL
+        # keys-only billing env: no value after '='.
+        for line in billing_env.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            if "=" not in s:
+                return FAIL
+            key, _, value = s.partition("=")
+            if value.strip() != "" or not key.strip():
+                return FAIL  # a non-empty RHS would be a leaked secret value
+        # no stripe secret literal in the router source.
+        router_src = billing_router.read_text(encoding="utf-8")
+        if re.search(r"sk_live|sk_test|whsec_|pk_live|pk_test", router_src):
+            return FAIL
+        # A4-S1 idempotent + fail-closed: payment_failed never returns 'active'; stable replay.
+        bspec = importlib.util.spec_from_file_location("_a4_billing_svc", billing_service)
+        bmod = importlib.util.module_from_spec(bspec)
+        bspec.loader.exec_module(bmod)
+        f1 = bmod.on_subscription_event({"type": "invoice.payment_failed"})
+        f2 = bmod.on_subscription_event({"type": "invoice.payment_failed"})
+        ok = bmod.on_subscription_event({"type": "checkout.session.completed"})
+        if f1 == "active" or f1 != f2 or ok != "active":
+            return FAIL
+
+        # (iv) OWNER FLAG — owner=client adds white-label + tenant scoping.
+        if "frontend/lib/theme/brand.ts" not in files_a:
+            return FAIL
+        if "server/app/tenant_scope.py" not in files_a:
+            return FAIL
+        # owner=RIG-internal must add NEITHER.
+        ri = tmp / "ri"
+        _, files_ri = _build_saas(spec_text, ri, owner="RIG-internal")
+        if not files_ri:
+            return FAIL
+        if "frontend/lib/theme/brand.ts" in files_ri:
+            return FAIL
+        if "server/app/tenant_scope.py" in files_ri:
+            return FAIL
+        # RIG-internal is STILL a full-stack A4 (client + billing present) — owner is a flag.
+        if "frontend/lib/api/client.ts" not in files_ri or "server/app/routers/billing.py" not in files_ri:
+            return FAIL
+
+        # (vi) every generated backend .py compiles; frontend pins are exact.
+        for py in (a / "server").rglob("*.py"):
+            try:
+                py_compile.compile(str(py), doraise=True)
+            except py_compile.PyCompileError:
+                return FAIL
+        fe_pkg = (a / "frontend" / "package.json").read_text(encoding="utf-8")
+        fe_obj = _json.loads(fe_pkg)
+        for dep, ver in {**fe_obj.get("dependencies", {}), **fe_obj.get("devDependencies", {})}.items():
+            if any(tok in ver for tok in ("^", "~", "latest", ">=", "<=", ">", "<", "*")):
+                return FAIL  # a loose/range pin on the A4 frontend
+
+        # (vii) frontend-only + backend-only paths are UNAFFECTED.
+        from ..studio import AppStudio
+        fe = tmp / "fe"
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        if (fe / "server").exists() or (fe / "frontend" / "lib" / "api").exists():
+            return FAIL
+        be = tmp / "be"
+        AppStudio().run(
+            {"spec_text": "A notes API backend with notes and tags. Uses auth.",
+             "target_dir": str(be), "backend": True, "run_npm": False}
+        )
+        if not (be / "server").exists():
+            return FAIL
+        if (be / "frontend" / "lib" / "api").exists():
+            return FAIL  # backend-only must not emit the A4 TS client
+        if (be / "server" / "app" / "routers" / "billing.py").exists():
+            return FAIL  # backend-only must not emit the A4 billing router
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_021_a4_saas_proof_backbone():
+    """regression_021 (P4a / P3 binding): the P3 DoD proof backbone runs CLEAN on the
+    full A4_SAAS artifact through the gate runner — for BOTH owners.
+
+    test_020 proves the A4 tree is structurally correct + byte-deterministic via a direct
+    double-build. test_017 runs the proof backbone on a backend-ONLY A1 tree. This test
+    closes the gap between them: it proves the P3 *gate runner* itself validates the
+    composed A4_SAAS artifact (the A1 spine inside A4) — the determinism gate (G05) must
+    REBUILD the artifact in its own archetype + owner and byte-match, not silently replay
+    it as a smaller backend-only A1 (which would falsely DRIFT). It is the content-bound
+    guard for that exact failure mode.
+
+    Real assertions (all must hold), built OFFLINE into throwaway dirs, stub=False:
+      (i)   for owner ∈ {RIG-internal, client}, every static gate
+            (G01,G02,G03,G05,G06,G07,G08) PASSES on the A4 artifact, in fixed order,
+            blocking, and hash-bound (bound_to == the A4 artifact hash). G05 in
+            particular must PASS — the A4-aware determinism rebuild byte-matches.
+      (ii)  G05 is CONTENT-BOUND on A4, not vacuous: its replay rebuilds the SAME
+            archetype+owner and yields the SAME hash; mutating a single emitted byte of
+            the A4 artifact makes G05 go RED (DRIFT) — proving its green is meaningful.
+      (iii) the DoD is a computed hard AND that is TRUE on the clean A4 static set, and a
+            single RED static gate forces dod.done == False.
+      (iv)  owner=client A4 carries the white-label + tenant additions AND still passes
+            the whole backbone (the owner overlay does not break determinism, G-OWNER-2).
+    """
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g05_determinism
+    from ..gates.runner import run_static_gates
+    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+
+    spec_text = "A project management SaaS with projects and tasks. Uses auth and stripe billing."
+    expected_ids = [
+        "G01.typecheck", "G02.lint", "G03.no-secrets",
+        "G05.determinism", "G06.exact-pins", "G07.schema-valid", "G08.migration-shape",
+    ]
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        for owner in ("RIG-internal", "client"):
+            d = tmp / f"a4_{owner}"
+            out = AppStudio().run(
+                {"spec_text": spec_text, "target_dir": str(d),
+                 "archetype": "a4_saas", "owner": owner, "run_npm": False}
+            )
+            if out.status != "ok" or not (d / "frontend" / "lib" / "api" / "client.ts").exists():
+                return FAIL
+            ctx = GateContext(target_dir=d, archetype="A4_SAAS", owner=owner, spec_text=spec_text)
+            artifact = ctx.artifact_sha256()
+
+            # (i) every static gate present, in fixed order, PASS, blocking, hash-bound.
+            static = run_static_gates(ctx)
+            if [g.gate_id for g in static] != expected_ids:
+                return FAIL
+            for g in static:
+                if not g.passed or not g.blocking or g.bound_to != artifact:
+                    return FAIL  # a non-pass here is the exact A4 determinism-gate gap
+
+            # (iii) DoD is a computed hard AND: TRUE on the clean A4 set.
+            green_dod = compute_dod(static, artifact, tier1_match=True)
+            if green_dod["done"] is not True or green_dod["first_failure"] is not None:
+                return FAIL
+            # one RED static gate forces done == False.
+            red_dod = compute_dod(
+                [GateResult(gate_id="G05.determinism", gate_version="1.0.0",
+                            status=STATUS_FAIL, blocking=True, exit_code=1, bound_to=artifact)],
+                artifact, tier1_match=True,
+            )
+            if red_dod["done"] is not False:
+                return FAIL
+
+            # (iv) owner=client carries the white-label + tenant additions.
+            if owner == "client":
+                if not (d / "frontend" / "lib" / "theme" / "brand.ts").exists():
+                    return FAIL
+                if not (d / "server" / "app" / "tenant_scope.py").exists():
+                    return FAIL
+
+        # (ii) G05 is content-bound on A4 — mutate one byte → DRIFT (RED).
+        bad = tmp / "a4_client"  # reuse the client tree, corrupt a deterministic file.
+        client_ts = bad / "frontend" / "lib" / "api" / "client.ts"
+        client_ts.write_text(client_ts.read_text(encoding="utf-8") + "\n// drift\n", encoding="utf-8")
+        bad_ctx = GateContext(target_dir=bad, archetype="A4_SAAS", owner="client", spec_text=spec_text)
+        drift = g05_determinism.run(bad_ctx)
+        if drift.status == STATUS_PASS or drift.exit_code == 0:
+            return FAIL  # a mutated A4 artifact MUST make G05 go RED (non-vacuous green)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -1483,6 +1777,16 @@ TESTS: list[RegressionTest] = [
         id="regression_019", name="migration_shape_and_sole_pass_grantor",
         description="P3 hardening: the G08.migration-shape gate is real + content-bound (clean expand-only migration PASSES blocking/hash-bound as the 7th static gate; a planted op.drop_table in upgrade() turns it RED and makes compute_dod done=False; AST-not-substring so a string mention + a destructive downgrade() stay GREEN) — closing the hole a byte-hash alone cannot catch; AND MF-6 sole-pass-grantor is enforced in gev_loop.yaml (deterministic DoD-AND is the named pass_grantor + governor approval_threshold, step-7 gates on the deterministic seal not verifier_pass, soft roles are downgrade_only) while compute_dod keeps no soft-verdict parameter so a det FAIL is terminal for every soft opinion",
         expected=PASS, severity=Severity.CRITICAL, run=test_019_migration_shape_and_sole_pass_grantor,
+    ),
+    RegressionTest(
+        id="regression_020", name="a4_saas_full_stack",
+        description="A4_SAAS full-stack: A1 backend + frontend tier with the generated typed TS client whose method set EQUALS the backend seam's operationId set (consistency); own deterministic Stripe billing (router + A4-S1 idempotent/fail-closed slot + keys-only secret-free env, D1); owner=client adds white-label theme tokens + tenant-scoping middleware while owner=RIG-internal adds neither (D7 Axis 2); double-build byte-identical; all server .py compile + exact-pinned frontend; frontend-only and backend-only paths unaffected (no TS client / no billing leak)",
+        expected=PASS, severity=Severity.CRITICAL, run=test_020_a4_saas_full_stack,
+    ),
+    RegressionTest(
+        id="regression_021", name="a4_saas_proof_backbone",
+        description="A4_SAAS through the P3 gate runner: every static gate (G01,G02,G03,G05,G06,G07,G08) PASSES on the composed full-stack artifact for BOTH owners, blocking + hash-bound; the determinism gate G05 rebuilds the artifact in its OWN archetype+owner and byte-matches (not a smaller backend-only A1 replay that would falsely DRIFT) and is content-bound (mutating one emitted byte turns G05 RED); the DoD is a computed hard AND (TRUE on the clean set, FALSE on a single RED gate); owner=client adds white-label theme + tenant scoping and still clears the whole backbone (G-OWNER-2)",
+        expected=PASS, severity=Severity.CRITICAL, run=test_021_a4_saas_proof_backbone,
     ),
 ]
 

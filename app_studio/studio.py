@@ -65,24 +65,59 @@ _DEFAULT_OUTPUT_ROOT = (
 # Backend-mode detection (P2 — A1_BACKEND)
 # ---------------------------------------------------------------------------
 
+def _wants_saas(payload: dict, spec: AppSpec) -> bool:
+    """True iff this build should run the A4_SAAS full-stack composition.
+
+    A4 mode is OPT-IN, same discipline as backend mode: it activates only when the
+    caller explicitly asks for the A4 archetype (payload `archetype: "a4_saas"`/"a4"/
+    "saas") or the parsed spec already carries `archetype == A4_SAAS`. A4 implies the
+    A1 backend (it composes on top of it), so `_wants_backend` returns True whenever
+    `_wants_saas` does. Frontend-only and backend-only paths never reach A4.
+    """
+    archetype = str(payload.get("archetype", "")).strip().lower()
+    if archetype in ("a4_saas", "a4", "saas"):
+        return True
+    if spec.archetype == Archetype.A4_SAAS:
+        return True
+    return False
+
+
 def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     """True iff this build should run the A1 backend pipeline.
 
     Backend mode is OPT-IN so frontend-only specs stay byte-identical (test_010).
     It activates only when the caller explicitly asks: payload `backend: true`,
-    payload `archetype: "a1_backend"`, or a spec that already carries a backend
-    (spec.has_backend / spec.archetype == A1_BACKEND with a backend attached).
-    A bare default AppSpec (archetype defaults to A1_BACKEND but has_backend=False
-    and backend=None) does NOT trigger it.
+    payload `archetype: "a1_backend"`, the A4_SAAS archetype (which composes ON the
+    A1 backend), or a spec that already carries a backend (spec.has_backend /
+    spec.archetype == A1_BACKEND with a backend attached). A bare default AppSpec
+    (archetype defaults to A1_BACKEND but has_backend=False and backend=None) does
+    NOT trigger it.
     """
     if payload.get("backend") is True:
         return True
     archetype = str(payload.get("archetype", "")).strip().lower()
     if archetype in ("a1_backend", "a1", "backend"):
         return True
+    if _wants_saas(payload, spec):
+        return True
     if spec.has_backend or spec.backend is not None:
         return True
     return False
+
+
+def _resolve_owner(payload: dict, spec: AppSpec) -> str:
+    """The owner flag for the build (D7 Axis 2): payload `owner` wins, else the spec's
+    own owner, else the RIG-internal default. Normalized to the human form used by the
+    owner overlay / gate context ('client' or 'RIG-internal')."""
+    raw = str(payload.get("owner", "")).strip().lower().replace("-", "_")
+    if raw in ("client",):
+        return "client"
+    if raw in ("rig_internal", "rig-internal", "internal"):
+        return "RIG-internal"
+    # fall back to the spec's parsed owner flag
+    if getattr(spec, "owner", None) is not None and spec.owner.value == "client":
+        return "client"
+    return "RIG-internal"
 
 
 def _promote_to_backend(spec: AppSpec) -> AppSpec:
@@ -229,7 +264,12 @@ class AppStudio(Studio):
 
         # P2 — A1_BACKEND: opt-in promotion. Frontend-only specs are untouched, so
         # their byte-shape + test_010 replay proof stay green.
+        # P4a — A4_SAAS implies the A1 backend (it composes on top of it), so backend
+        # mode is forced on whenever SaaS mode is on. `owner` (D7 Axis 2) is resolved
+        # once here for the composition + the proof gate context.
+        has_saas = _wants_saas(input_payload, spec)
         has_backend = _wants_backend(input_payload, spec)
+        owner = _resolve_owner(input_payload, spec)
         if has_backend:
             try:
                 spec = _promote_to_backend(spec)
@@ -313,6 +353,26 @@ class AppStudio(Studio):
                 raise StudioError(f"backend pipeline failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
+        # Step 6c — A4_SAAS full-stack composition (P4a; ONLY when A4 mode is active)
+        # ------------------------------------------------------------------ #
+        # A4 = the A1 backend (already emitted above into server/) + a frontend tier
+        # generated FROM the OpenAPI seam (the typed TS client) + auth + an own
+        # deterministic Stripe billing template (D1) + the owner flag (owner=client
+        # adds white-label theming + tenant scoping; RIG-internal adds nothing).
+        #
+        # Offline + deterministic: same spec + owner -> byte-identical A4 subtree. The
+        # frontend-only and backend-only paths never reach this branch, so their
+        # byte-shape + determinism proofs stay green. The TS client's method set is
+        # exactly the backend seam's operationId set (consistency-bound, regression-proven).
+        if has_saas:
+            try:
+                from .agents.saas import compose as saas_compose
+                saas_files = saas_compose(spec, target_dir, owner=owner)
+                all_files.extend(saas_files)
+            except Exception as exc:
+                raise StudioError(f"A4_SAAS composition failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)
         # ------------------------------------------------------------------ #
         # C1: the generation path must make zero outward calls. npm install pulls
@@ -350,8 +410,8 @@ class AppStudio(Studio):
 
                 ctx = GateContext(
                     target_dir=target_dir,
-                    archetype=str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND",
-                    owner=str(input_payload.get("owner", "RIG-internal")) or "RIG-internal",
+                    archetype=("A4_SAAS" if has_saas else str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND"),
+                    owner=owner,
                     spec_text=spec_text,
                     spec_hash=spec.spec_hash or "",
                     run_id=job_id,
