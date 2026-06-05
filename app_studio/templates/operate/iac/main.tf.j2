@@ -2,8 +2,9 @@
 #
 # DORMANT, PORTABLE Infrastructure-as-Code. NO cloud provider is hardcoded here: the
 # floor is a generic container-target contract (image + port + env-refs). A concrete
-# provider (Fly / a Kubernetes provider / a cloud provider) is wired in a SEPARATE,
-# also-disarmed adapter at operate time — never baked into this portable floor.
+# provider (the golden-path target, a Kubernetes provider, or any cloud provider) is wired
+# in a SEPARATE, also-disarmed target adapter at operate time — never baked into this
+# portable floor (so this floor stays vendor-neutral and grep-clean of any provider name).
 #
 # plan/apply are SEPARATED by design (see plan.sh / apply.sh): `terraform plan` is a
 # read-only, offline-friendly preview; `terraform apply` is an OUTWARD action that is

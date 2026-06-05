@@ -102,6 +102,18 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/operate/ops_manifest.py",
     "operate/__init__.py",
     "operate/arm.py",
+    # P6 cloud TARGET adapter system — the provider-agnostic floor + the golden-path / escape-
+    # hatch adapters + the registry. Z0 control + Z1 template emitters. The floor hardcodes NO
+    # provider and NO adapter imports an AI client or a provider SDK (it RENDERS config, never
+    # calls a cloud). This lint holds the cloud fork on the deterministic floor.
+    "agents/targets/__init__.py",
+    "agents/targets/base.py",
+    "agents/targets/_render.py",
+    "agents/targets/_ctx.py",
+    "agents/targets/registry.py",
+    "agents/targets/floor.py",
+    "agents/targets/fly.py",
+    "agents/targets/aws.py",
     # verification / determinism / control contracts
     "determinism.py",
     "smoke.py",

@@ -1,0 +1,41 @@
+# fly.toml — {{ app_name }} (RIG App Studio · golden-path cloud target)
+#
+# The DELTA the Fly.io adapter emits ON TOP of the portable floor (infra/floor/). This is
+# declarative, apply-able config — `fly deploy` consumes it. It ships DORMANT: generation
+# writes this file; it deploys nothing. The outward `fly deploy` is the APPLY half, gated
+# behind `app_studio arm` (Gate D) — see fly.deploy.md.
+
+app = "{{ app_slug }}"
+primary_region = "{{ primary_region }}"
+
+[build]
+  # The image is the floor's @sha256-digest-pinned reference — no floating tag.
+  image = "{{ image_ref }}"
+
+[env]
+  PORT = "{{ app_port }}"
+
+[http_service]
+  internal_port = {{ app_port }}
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = {{ replicas }}
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "2s"
+{% if stateful %}
+
+# Stateful app → a persistent volume (the floor's `stateful: true` mapped to Fly's mount).
+[[mounts]]
+  source = "{{ app_slug }}_data"
+  destination = "/data"
+{% endif %}
+
+# Secrets are referenced by NAME only (set with `fly secrets set NAME=...` at arm time).
+# No secret VALUE is ever written into this file (secrets-by-reference).
+[deploy]
+  strategy = "rolling"

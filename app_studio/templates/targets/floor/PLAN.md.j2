@@ -1,0 +1,38 @@
+# Deploy Plan — {{ app_name }} (RIG App Studio cloud floor)
+
+> **READ-ONLY preview.** This document is the *plan* half of the plan/apply split.
+> Reading it provisions NOTHING and takes no outward action. It is always safe to read.
+
+## What the portable floor is
+
+The floor is a **provider-agnostic** container deploy contract. It hardcodes **no cloud
+vendor**: it declares only the app contract every concrete target consumes —
+
+| Contract field | Value (resolved deterministically from the spec) |
+|---|---|
+| app slug | `{{ app_slug }}` |
+| container image | `{{ image_ref }}` (a `@sha256`-digest-pinned reference) |
+| container port | `{{ app_port }}` |
+| replicas | `{{ replicas }}` |
+| stateful | `{{ "yes — a persistent volume is required" if stateful else "no" }}` |
+
+A concrete target (the golden-path adapter, or any escape-hatch adapter) emits its
+**delta** on top of this floor. The floor itself stays vendor-neutral so a new target is
+an additive module, never an edit to this contract (D5 — RIG-owned, no vendor coupling).
+
+## Secrets — by NAME only
+
+The running app reads these env vars by **reference**. No value is written here; the
+value is injected at arm time by the operator's secret store (12-factor, secrets-by-reference):
+
+{% for name in secret_refs %}
+- `{{ name }}`
+{% endfor %}
+
+## The plan/apply boundary
+
+- **PLAN (this file + `terraform plan` in `iac/`)** — read-only, offline-friendly, dormant.
+- **APPLY (`iac/apply.sh` + the target adapter's apply step)** — the OUTWARD action,
+  FAIL-CLOSED behind `app_studio arm` (Gate D). See `ARM.md`.
+
+Generation emits the whole floor **DORMANT**. Nothing here provisions infrastructure.

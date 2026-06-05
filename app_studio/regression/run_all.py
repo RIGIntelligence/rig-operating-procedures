@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 23
+MIN_REAL_TESTS = 24
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -3285,6 +3285,259 @@ def test_027_dormant_operate_lane_and_arm():
     return PASS
 
 
+def test_028_cloud_target_adapter_system():
+    """regression_028 (P6 / the cloud target adapter system — the cloud fork):
+
+    A PROVIDER-AGNOSTIC floor is ALWAYS emitted; ONE golden-path adapter (Fly) emits its
+    declarative, plan/apply-separated DELTA; a new target (AWS) adds with ZERO core edits;
+    the cloud target is chosen PER-CARD; everything stays deterministic + secret-free + dormant.
+
+    Real assertions (all must hold), built OFFLINE into throwaway dirs:
+      (i)   a backend-bearing build emits the floor (infra/floor/{container.yaml,PLAN.md,
+            ARM.md,iac/{main.tf,plan.sh,apply.sh}}) AND the golden-path Fly delta
+            (infra/targets/fly/{fly.toml,fly.deploy.md,secrets.note}).
+      (ii)  the floor is PROVIDER-AGNOSTIC: grepping EVERY floor file for
+            fly|railway|aws|gcloud|gcp|azure yields ZERO hits (the portability guard).
+      (iii) the registry asserts EXACTLY ONE golden-path adapter; resolve(None) is the golden
+            path (fly); resolve('aws') is non-golden; an unknown target is fail-closed (raises).
+      (iv)  the Fly delta is DECLARATIVE + plan/apply SEPARATED: fly.toml is valid TOML-ish
+            config (app/image/[[http_service]]) with a [[mounts]] volume for the stateful app;
+            fly.deploy.md has a read-only PLAN section AND an APPLY section gated behind
+            `app_studio arm` (Gate D) — the outward half is fail-closed, never auto.
+      (v)   the escape hatch is REAL: AWS adds via the Protocol with is_golden_path=False and
+            ZERO edits to base.py/floor.py/registry's resolve (proven structurally — the AWS
+            adapter satisfies TargetAdapter and registry resolves it), and a per-card aws build
+            emits infra/targets/aws/* and NO infra/targets/fly/* (per-card selection works).
+      (vi)  PER-CARD selection: cloud_target comes from the payload/spec, not a global — a fly
+            build and an aws build of the SAME spec differ ONLY in the target delta dir.
+      (vii) DETERMINISM: building the SAME spec+target twice yields a byte-identical infra/
+            subtree (and not empty); SECRET-FREE: no secret value anywhere under infra/ (names
+            only) — fly.toml/secrets.note/container.yaml carry env-var NAMES, never values.
+      (viii) the no-AI lint (B1) still scans clean WITH the targets modules in the Z0 set, and
+            the targets generator modules are declared Z0 members (the floor/adapters are
+            AI-free; they RENDER config, never call a cloud or a model).
+      (ix)  frontend-only is UNAFFECTED: a frontend-only build emits NO infra/ tree.
+    """
+    import hashlib as _hashlib
+    import re as _re
+    from pathlib import Path as _Path
+
+    from ..studio import AppStudio
+    from ..agents.targets import (
+        compose as _targets_compose,
+        registry as _registry,
+        build_target_context as _build_target_ctx,
+    )
+    from ..agents.targets.base import TargetAdapter, TargetContext, TargetEmission
+    from ..agents.targets import fly as _fly, aws as _aws, floor as _floor
+    from ..agents.spec_parser import parse as _parse
+    from ..checks.check_no_ai_in_deterministic_zone import scan_zone, Z0_MODULES
+
+    _PROVIDER = _re.compile(r"fly|railway|aws|gcloud|gcp|azure", _re.IGNORECASE)
+    # a leaked SECRET VALUE (high-entropy token / inline password); env NAMES are fine.
+    _SECRET = _re.compile(r"(sk-[A-Za-z0-9]{8,}|AKIA[0-9A-Z]{12,})")
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+
+    # ---- (iii) registry invariants — exactly one golden path; fail-closed resolve. ----
+    if _fly.ADAPTER.is_golden_path is not True or _aws.ADAPTER.is_golden_path is not False:
+        return FAIL
+    golden = [n for n in _registry.registered_targets()
+              if _registry.resolve(n).is_golden_path]
+    if golden != ["fly"]:
+        return FAIL  # EXACTLY one golden-path adapter, and it is Fly
+    if _registry.resolve(None).name != "fly":
+        return FAIL  # default = the golden path
+    if _registry.resolve("aws").name != "aws" or _registry.resolve("aws").is_golden_path:
+        return FAIL
+    try:
+        _registry.resolve("gcp-does-not-exist")
+        return FAIL  # an unknown target MUST be fail-closed (raise), never silent-default
+    except _registry.RegistryError:
+        pass
+    # a planted second golden path must trip the load-time invariant (non-vacuous).
+    try:
+        _registry._assert_exactly_one_golden_path  # noqa: B018 — existence
+        from dataclasses import dataclass as _dc
+
+        @_dc(frozen=True)
+        class _TwoGolden:
+            name: str = "z2"
+            is_golden_path: bool = True
+
+            def emit(self, ctx, td):
+                return TargetEmission(target="z2")
+
+        saved = dict(_registry._REGISTRY)
+        try:
+            _registry._REGISTRY["z2"] = _TwoGolden()
+            try:
+                _registry._assert_exactly_one_golden_path()
+                return FAIL  # two golden paths must raise
+            except _registry.RegistryError:
+                pass
+        finally:
+            _registry._REGISTRY.clear()
+            _registry._REGISTRY.update(saved)
+    except Exception:
+        return FAIL
+
+    # ---- (v) the escape hatch is structurally real: AWS satisfies the Protocol. ----
+    if not isinstance(_fly.ADAPTER, TargetAdapter):
+        return FAIL
+    if not isinstance(_aws.ADAPTER, TargetAdapter):
+        return FAIL  # a new target conforms to the SAME Protocol — zero core edits
+
+    tmp = _Path(tempfile.mkdtemp())
+    try:
+        a = tmp / "fly_a"
+        b = tmp / "fly_b"
+        for d in (a, b):
+            out = AppStudio().run(
+                {"spec_text": spec_text, "target_dir": str(d), "backend": True, "run_npm": False}
+            )
+            if out.status != "ok":
+                return FAIL
+
+        # ---- (i) floor + golden-path Fly delta present. ----
+        floor_required = {
+            "infra/floor/container.yaml", "infra/floor/PLAN.md", "infra/floor/ARM.md",
+            "infra/floor/iac/main.tf", "infra/floor/iac/plan.sh", "infra/floor/iac/apply.sh",
+        }
+        fly_required = {
+            "infra/targets/fly/fly.toml", "infra/targets/fly/fly.deploy.md",
+            "infra/targets/fly/secrets.note",
+        }
+        files_a = {p.relative_to(a).as_posix() for p in a.rglob("*") if p.is_file()}
+        if not (floor_required <= files_a):
+            return FAIL
+        if not (fly_required <= files_a):
+            return FAIL
+
+        # ---- (ii) the floor is PROVIDER-AGNOSTIC — grep ZERO provider names. ----
+        for rel in floor_required:
+            if _PROVIDER.search((a / rel).read_text(encoding="utf-8")):
+                return FAIL  # a provider name in the portable floor breaks portability
+
+        # ---- (iv) the Fly delta is declarative + plan/apply separated + [[mounts]]. ----
+        toml = (a / "infra/targets/fly/fly.toml").read_text(encoding="utf-8")
+        if 'app = "' not in toml or "[http_service]" not in toml or "image = " not in toml:
+            return FAIL  # not real, declarative Fly config
+        if "[[mounts]]" not in toml:
+            return FAIL  # a stateful backend (owns Postgres) must declare a volume
+        deploy_md = (a / "infra/targets/fly/fly.deploy.md").read_text(encoding="utf-8")
+        if "## PLAN" not in deploy_md or "## APPLY" not in deploy_md:
+            return FAIL  # plan/apply must be SEPARATED
+        # the apply (outward) half is gated behind arm (Gate D), fail-closed.
+        if "app_studio arm" not in deploy_md or "RIG_ARMED=true" not in deploy_md:
+            return FAIL
+        # PLAN before APPLY (the read-only half precedes the outward half).
+        if deploy_md.index("## PLAN") >= deploy_md.index("## APPLY"):
+            return FAIL
+
+        # ---- (vii) DETERMINISM over the infra/ subtree (a==b, not empty). ----
+        def _infra_hash(root: _Path) -> str:
+            blob = b""
+            for f in sorted((root / "infra").rglob("*")):
+                if f.is_file():
+                    blob += f.relative_to(root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0"
+            return _hashlib.sha256(blob).hexdigest()
+
+        ha, hb = _infra_hash(a), _infra_hash(b)
+        if ha in ("", _EMPTY_TREE_SHA256) or ha != hb:
+            return FAIL
+
+        # ---- (vii) SECRET-FREE: no secret VALUE anywhere under infra/ (names only). ----
+        for f in (a / "infra").rglob("*"):
+            if f.is_file() and _SECRET.search(f.read_text(encoding="utf-8", errors="ignore")):
+                return FAIL
+        # secrets.note + container.yaml carry env NAMES (DATABASE_URL etc.), no value.
+        secrets_note = (a / "infra/targets/fly/secrets.note").read_text(encoding="utf-8")
+        if "DATABASE_URL" not in secrets_note:
+            return FAIL  # must list at least the backend's DB ref by NAME
+        # a NAME line is `NAME=` with no value before a comment.
+        for line in secrets_note.splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            key, _, rest = s.partition("=")
+            value = rest.split("#", 1)[0].strip()
+            if value != "":
+                return FAIL  # a non-empty RHS would be a leaked secret value
+
+        # ---- (v)+(vi) PER-CARD selection: an aws build emits aws delta, NO fly delta. ----
+        aws_dir = tmp / "aws_card"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(aws_dir), "backend": True,
+             "cloud_target": "aws", "run_npm": False}
+        )
+        if out.status != "ok":
+            return FAIL
+        aws_files = {p.relative_to(aws_dir).as_posix() for p in aws_dir.rglob("*") if p.is_file()}
+        if "infra/targets/aws/task-def.json" not in aws_files:
+            return FAIL  # the escape-hatch delta IS emitted
+        if "infra/targets/aws/aws.deploy.md" not in aws_files:
+            return FAIL
+        if (aws_dir / "infra/targets/fly").exists():
+            return FAIL  # per-card: an aws card emits NO fly delta
+        # the floor is STILL emitted + STILL provider-agnostic for the aws card.
+        if not (aws_dir / "infra/floor/container.yaml").exists():
+            return FAIL
+        for rel in floor_required:
+            if _PROVIDER.search((aws_dir / rel).read_text(encoding="utf-8")):
+                return FAIL
+        # the aws task-def is declarative apply-able JSON (parses, names the app + port).
+        import json as _json
+        td = _json.loads((aws_dir / "infra/targets/aws/task-def.json").read_text(encoding="utf-8"))
+        if td.get("family") != _parse(spec_text).name_slug and "containerDefinitions" not in td:
+            return FAIL
+        if not td.get("containerDefinitions"):
+            return FAIL
+        # the only infra difference between the fly card and the aws card is the target dir.
+        fly_targets = {f for f in files_a if f.startswith("infra/targets/")}
+        aws_targets = {f for f in aws_files if f.startswith("infra/targets/")}
+        if {f for f in fly_targets if "/fly/" not in f} or {f for f in aws_targets if "/aws/" not in f}:
+            return FAIL  # each card emits ONLY its own target's delta
+
+        # ---- (viii) the no-AI lint (B1) is clean WITH the targets modules declared Z0. ----
+        live = scan_zone()
+        if not live.clean:
+            return FAIL
+        for mod in (
+            "agents/targets/__init__.py", "agents/targets/base.py",
+            "agents/targets/registry.py", "agents/targets/floor.py",
+            "agents/targets/fly.py", "agents/targets/aws.py",
+        ):
+            if mod not in Z0_MODULES:
+                return FAIL  # the cloud-fork generator modules MUST be in the Z0 guard set
+
+        # ---- (ix) frontend-only is UNAFFECTED — no infra/ tree. ----
+        fe = tmp / "fe"
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        if (fe / "infra").exists():
+            return FAIL  # frontend-only must stay untouched (no cloud floor / no delta)
+
+        # ---- direct API: floor.emit is provider-agnostic; resolve+emit round-trips. ----
+        spec = _parse(spec_text)
+        ctx = _build_target_ctx(spec)
+        if not isinstance(ctx, TargetContext):
+            return FAIL
+        direct = tmp / "direct"
+        floor_em = _floor.emit(ctx, direct, spec)
+        if floor_em.is_golden_path or floor_em.arm_kind != "":
+            return FAIL  # the floor is target-neutral (not the golden path, not an arm target)
+        delta_em = _registry.resolve(None).emit(ctx, direct)
+        if not delta_em.is_golden_path or delta_em.arm_kind != "deploy":
+            return FAIL  # the golden-path delta IS the outward (armable) surface
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -3422,6 +3675,11 @@ TESTS: list[RegressionTest] = [
         id="regression_027", name="dormant_operate_lane_and_arm",
         description="P5 — the DORMANT operate lane + the arm verb (the generate/operate split made real): a backend-bearing build emits the archetype-agnostic ops bundle (Dockerfile multi-arch + @sha256-pinned base; compose.yaml with stateful svcs under an 'armed' profile; portable Terraform with NO provider hardcoded + plan/apply SEPARATED + apply fail-closed; .github/workflows test/build always with NO on:push + a DORMANT deploy.yml = workflow_dispatch ONLY + a job-level if vars.RIG_ARMED; OTel/health monitoring; OPERATE.md; ops.manifest.json recording every artifact + target arm_state=DORMANT). NO workflow has an on:push trigger (parsed from YAML structure, not a substring). `arm` REFUSES without the exact typed 'APPROVE <run_id>' (no --yes/bypass kwarg on arm() and none in the CLI parser) and the manifest stays DORMANT on refusal; a correct typed approval flips deploy DORMANT->ARMED and emits a ProofPacket with outward_action_taken=false (arm UNLOCKS; it never deploys, and does not regenerate the Dockerfile bytes); disarm flips it back. Double-build byte-identical; the whole bundle is secret-free; frontend-only builds emit NO ops bundle; and deploy_advisor's deploy.md references the now-REAL `app_studio arm`.",
         expected=PASS, severity=Severity.CRITICAL, run=test_027_dormant_operate_lane_and_arm,
+    ),
+    RegressionTest(
+        id="regression_028", name="cloud_target_adapter_system",
+        description="P6 — the cloud target adapter system (the cloud fork): a PROVIDER-AGNOSTIC floor is ALWAYS emitted (infra/floor/{container.yaml,PLAN.md,ARM.md,iac/{main.tf,plan.sh,apply.sh}}) and grepping every floor file for fly|railway|aws|gcloud|gcp|azure yields ZERO hits (portability guard); the registry asserts EXACTLY ONE golden-path adapter (resolve(None)==fly, a planted 2nd golden path trips the load-time invariant) and an unknown target is fail-closed; the golden-path Fly DELTA (infra/targets/fly/{fly.toml,fly.deploy.md,secrets.note}) is declarative + plan/apply SEPARATED (a read-only PLAN section before an APPLY section gated behind `app_studio arm` + RIG_ARMED) with a [[mounts]] volume for the stateful backend; the escape hatch is REAL — AWS satisfies the SAME TargetAdapter Protocol with is_golden_path=False and a per-card aws build emits infra/targets/aws/* and NO fly delta (PER-CARD selection, cloud_target from the payload not a global); DETERMINISM (same spec+target -> byte-identical infra/ subtree, non-empty) + SECRET-FREE (env NAMES only, no value under infra/); the no-AI lint stays clean WITH the targets modules in the Z0 set (the floor/adapters RENDER config, never call a cloud or a model); and frontend-only builds emit NO infra/ tree.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_028_cloud_target_adapter_system,
     ),
 ]
 

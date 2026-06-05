@@ -146,6 +146,19 @@ def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     return False
 
 
+def _resolve_cloud_target(payload: dict, spec: AppSpec) -> str:
+    """The PER-CARD cloud deploy target (P6, the cloud fork): payload `cloud_target` wins,
+    else the spec's own `cloud_target`, else the golden-path default ('fly'). It is chosen
+    per-card/payload — NOT a studio global. Normalized to a lowercase target name."""
+    raw = str(payload.get("cloud_target", "")).strip().lower()
+    if raw:
+        return raw
+    spec_target = getattr(spec, "cloud_target", None)
+    if spec_target:
+        return str(spec_target).strip().lower()
+    return "fly"
+
+
 def _resolve_owner(payload: dict, spec: AppSpec) -> str:
     """The owner flag for the build (D7 Axis 2): payload `owner` wins, else the spec's
     own owner, else the RIG-internal default. Normalized to the human form used by the
@@ -483,6 +496,31 @@ class AppStudio(Studio):
                 all_files.extend(operate_files)
             except Exception as exc:
                 raise StudioError(f"operate bundle emission failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
+        # Step 6g — Cloud target adapter system (P6; ANY backend-bearing build)
+        # ------------------------------------------------------------------ #
+        # The cloud fork made real. A PROVIDER-AGNOSTIC floor (portable container contract +
+        # the P5 portable Terraform, plan/apply separated, NO provider hardcoded + PLAN.md/
+        # ARM.md) is ALWAYS emitted. Then the PER-CARD cloud target (default 'fly', the ONE
+        # golden path) emits its declarative, apply-able DELTA (fly.toml etc.) into
+        # infra/targets/<target>/. The cloud_target is chosen PER-CARD (from the payload/spec,
+        # NOT a studio global). Escape hatch: a new target (AWS/GCP) is added by implementing
+        # the TargetAdapter Protocol with is_golden_path=False and registering — ZERO core edits.
+        #
+        # The floor + delta ship DORMANT (the cloud delta's outward 'deploy' surface is recorded
+        # DORMANT in ops.manifest.json, armed only via `app_studio arm`). Generation stays
+        # OFFLINE + DETERMINISTIC (same spec + cloud_target -> byte-identical floor + delta), and
+        # the floor is provider-agnostic + secret-free (secrets by NAME only). Frontend-only
+        # builds never reach this branch, so their byte-shape + determinism proofs stay unchanged.
+        if has_backend:
+            try:
+                from .agents.targets import compose as targets_compose
+                cloud_target = _resolve_cloud_target(input_payload, spec)
+                target_files = targets_compose(spec, target_dir, cloud_target=cloud_target)
+                all_files.extend(target_files)
+            except Exception as exc:
+                raise StudioError(f"cloud target emission failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)

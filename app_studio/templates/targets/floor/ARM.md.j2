@@ -1,0 +1,33 @@
+# Arm Guide — {{ app_name }} (RIG App Studio cloud floor)
+
+> **The APPLY half of the plan/apply split.** Everything here is DORMANT until a human
+> arms it (Gate D). Reading this guide takes no outward action.
+
+## The floor ships DORMANT
+
+The portable container floor and every target adapter delta are generated **inert**. The
+only way to make the deploy path outward-capable is the explicit, typed arm step — there
+is no `--yes`, no auto-deploy, no on-push trigger.
+
+## To arm the deploy path (Gate D — requires approval)
+
+```bash
+# 1. Preview (read-only, safe any time):
+cd iac && ./plan.sh
+
+# 2. Arm the outward path (typed APPROVE <run_id>, no bypass):
+app_studio arm --target iac --app .
+
+# 3. Apply (only after arming; fail-closed on RIG_ARMED):
+cd iac && RIG_ARMED=true ./apply.sh
+```
+
+The concrete target adapter (under `infra/targets/`) carries its own apply step, also
+DORMANT and also gated by the same arm verb. Arming **unlocks** the path; it never itself
+deploys.
+
+## Secrets at arm time
+
+The app reads its secrets by **name** ({{ secret_refs | length }} reference{{ "s" if secret_refs | length != 1 else "" }}); inject the
+**values** from your secret store at arm time. No secret value is ever written into the
+generated artifact.

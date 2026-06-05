@@ -1,0 +1,31 @@
+# AWS Deploy — {{ app_name }} (escape-hatch target, NON-golden-path)
+
+> **Escape-hatch demonstration.** This adapter exists to PROVE the adapter protocol: a new
+> cloud target is added by implementing the `TargetAdapter` Protocol with
+> `is_golden_path=False`, registering it, and emitting templates — with ZERO edits to the
+> floor or the core. It is intentionally a thin stub (the golden path is Fly.io).
+
+> **Plan/apply separated, fail-closed, DORMANT** — same discipline as every target.
+
+## What this adapter emits (delta over the portable floor)
+
+This stub emits a single declarative descriptor (`task-def.json`) mapping the floor's
+container contract to an ECS-style task definition shape. A production AWS adapter would
+expand this into the full Terraform/CDK delta — but the point here is the *seam*, not AWS
+coverage: the floor stays untouched and the registry resolves this target per-card.
+
+## PLAN (read-only)
+
+```bash
+cat task-def.json   # the declarative descriptor — provisions nothing
+```
+
+## ARM + APPLY (Gate D — fail-closed, outward)
+
+```bash
+app_studio arm --target deploy --app .          # typed APPROVE <run_id>, no bypass
+RIG_ARMED=true ./apply.example.sh               # the armed apply (stub)
+```
+
+Secrets are referenced by NAME only ({{ secret_refs | length }} reference{{ "s" if secret_refs | length != 1 else "" }}); the operator injects values from
+AWS Secrets Manager / SSM at arm time. No value is written into the artifact.

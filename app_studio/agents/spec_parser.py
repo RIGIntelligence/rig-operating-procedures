@@ -133,6 +133,7 @@ class AppSpec:
     runtime_ai: Optional[RuntimeAISpec] = None    # D4/Z3 — the product for A2; opt-in for A1/A3/A4
     ai_slots: tuple[AISlotSpec, ...] = ()         # Z2 compile-time holes (05 §5)
     meta: Optional[SpecMeta] = None               # 05 §5 — spec_hash / canonical_stamp / source
+    cloud_target: str = "fly"                     # P6 — PER-CARD cloud deploy target (golden path default)
     schema_version: str = "2.0.0"                 # bumped from implicit 1.x
 
     def __post_init__(self):
@@ -202,6 +203,8 @@ class AppSpec:
             d["ai_slots"] = [_ai_slot_to_dict(s) for s in self.ai_slots]
         if self.meta is not None:
             d["meta"] = _spec_meta_to_dict(self.meta)
+        if self.cloud_target != "fly":
+            d["cloud_target"] = self.cloud_target
         if self.schema_version != "2.0.0":
             d["schema_version"] = self.schema_version
         return d
@@ -539,6 +542,7 @@ def from_v1_dict(data: dict) -> "AppSpec":
         spec_hash=data.get("spec_hash", ""),
         archetype=archetype,
         owner=owner,
+        cloud_target=data.get("cloud_target", "fly"),
     )
 
 

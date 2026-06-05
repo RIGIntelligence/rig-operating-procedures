@@ -57,6 +57,7 @@
       "items": { "$ref": "#/definitions/AISlotSpec" }
     },
     "meta": { "$ref": "#/definitions/SpecMeta" },
+    "cloud_target": { "type": "string" },
     "schema_version": { "type": "string" }
   },
   "definitions": {
@@ -102,7 +103,8 @@
         },
         "database": { "type": "string", "enum": ["postgres", "sqlite"] },
         "orm": { "type": "string" },
-        "api_style": { "type": "string", "enum": ["rest", "graphql"] }
+        "api_style": { "type": "string", "enum": ["rest", "graphql"] },
+        "cloud_target": { "type": "string" }
       }
     },
     "ModelSpec": {

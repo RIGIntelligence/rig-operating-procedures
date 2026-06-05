@@ -138,6 +138,7 @@ class BackendSpec:
     database:  str = "postgres"                 # postgres | sqlite (A1 spine default postgres)
     orm:       str = "sqlmodel"                 # sqlmodel (RIG-owned template target, D5)
     api_style: str = "rest"                     # rest (V1) | graphql (out of scope V1)
+    cloud_target: str = "fly"                   # P6 — per-card cloud deploy target (golden path default)
 
 
 # ---------------------------------------------------------------------------
@@ -215,6 +216,7 @@ def backend_to_dict(b: "BackendSpec") -> dict:
         "database": b.database,
         "orm": b.orm,
         "api_style": b.api_style,
+        "cloud_target": b.cloud_target,
     }
 
 

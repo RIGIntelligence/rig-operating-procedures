@@ -1,0 +1,42 @@
+# container.yaml — {{ app_name }} (RIG App Studio cloud floor)
+#
+# The PORTABLE, declarative container contract. Vendor-NEUTRAL by construction: it names
+# no cloud provider. Any concrete target adapter reads this contract and emits its own
+# provider delta on top of it — so the floor is reusable and a new target adds without
+# editing this file (D5).
+#
+# Declarative + apply-able: this is data, not a script. `terraform plan` (iac/plan.sh)
+# previews it; the outward apply is gated behind `app_studio arm` (Gate D, fail-closed).
+schema_version: "1.0.0"
+kind: container_floor
+app: "{{ app_slug }}"
+
+# The image is @sha256-digest-pinned (no floating tag) for reproducible releases.
+image: "{{ image_ref }}"
+
+runtime:
+  port: {{ app_port }}
+  replicas: {{ replicas }}
+  stateful: {{ "true" if stateful else "false" }}
+{% if stateful %}
+  # A stateful app declares a persistent volume here (the floor's portable abstraction).
+  # The concrete target adapter maps this to its own volume primitive.
+  volume:
+    name: "{{ app_slug }}_data"
+    mount_path: "/data"
+    size_gb: 1
+{% endif %}
+
+health:
+  path: "/health"
+  port: {{ app_port }}
+
+# Secrets are listed by NAME only — never a value (12-factor, secrets-by-reference). The
+# operator injects values at arm time from a secret store.
+env_refs:
+{% for name in secret_refs %}
+  - "{{ name }}"
+{% endfor %}
+
+# Disarmed-by-default: no outward provisioning happens unless an adapter is armed (Gate D).
+armed: false

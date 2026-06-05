@@ -1,0 +1,44 @@
+# Fly.io Deploy — {{ app_name }} (golden-path target)
+
+> **Plan/apply separated.** The plan step is read-only and safe. The apply step is the
+> only outward action and it is FAIL-CLOSED behind `app_studio arm` (Gate D). This adapter
+> ships DORMANT.
+
+## PLAN (read-only — safe any time)
+
+```bash
+# Preview the Fly release plan WITHOUT deploying. No outward change.
+fly deploy --config fly.toml --build-only=false --dry-run
+```
+
+The portable floor's `iac/plan.sh` (`terraform plan`) is the vendor-neutral plan; this is
+the Fly-specific preview. Neither provisions anything.
+
+## ARM (Gate D — typed approval, no bypass)
+
+```bash
+# From the app dir: arm the deploy target. Requires a typed APPROVE <run_id>.
+app_studio arm --target deploy --app .
+```
+
+Arming **unlocks** the outward path. It does not itself deploy — it flips the ops manifest
+DORMANT→ARMED and emits a ProofPacket recording `outward_action_taken=false`.
+
+## APPLY (outward — only after arming)
+
+```bash
+# Set the secret VALUES at arm time (by name; no value lives in the repo):
+{% for name in secret_refs %}
+fly secrets set {{ name }}=<value>
+{% endfor %}
+
+# Then the armed release:
+RIG_ARMED=true fly deploy --config fly.toml
+```
+
+## ROLLBACK (image + schema decoupled)
+
+```bash
+fly releases             # list releases
+fly deploy --image <previous-@sha256-digest>   # image rollback (schema rollback is separate)
+```
