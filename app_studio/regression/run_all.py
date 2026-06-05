@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 12
+MIN_REAL_TESTS = 15
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -864,6 +864,528 @@ def test_016_a1_backend_validity_and_fidelity():
     return PASS
 
 
+def test_017_p3_proof_backbone():
+    """regression_017 (P3 / 04 proof-kpi-gates): the proof backbone is real.
+
+    test_015/016 prove the A1 tree exists, is deterministic, and is structurally
+    correct. This test proves the PROOF SYSTEM itself: the ProofPacket is emitted with
+    every gate result, gates are CONTENT-BOUND (a known-bad fixture makes the relevant
+    gate RED — non-vacuous), the DoD is a hard AND, and the ephemeral-boot gate either
+    REALLY boots (Docker present) or HONESTLY skips (no Docker) — never a fake pass.
+
+    Real assertions (all must hold), built OFFLINE into a throwaway dir:
+      (i)   a backend build emits a ProofPacket: every static content-bound gate
+            (G01,G02,G03,G05,G06,G07) is present in fixed order, each carries a
+            bound_to == the artifact hash, and on a clean A1 tree each is PASS.
+      (ii)  the DoD verdict is COMPUTED, not asserted: with all blocking gates pass +
+            tier1 match, dod.done is True; packet_sha256 is self-verifying.
+      (iii) gates are CONTENT-BOUND / non-vacuous — a planted offender flips the
+            relevant gate to a non-pass (RED), proving a green result is meaningful:
+              - g02_lint catches a naive datetime.now() / bare except,
+              - g03_no_secrets catches a leaked secret literal,
+              - g06_exact_pins catches a loose (^) pin,
+              - g07_schema_valid catches a duplicate operationId.
+            AND a RED blocking gate makes compute_dod() done == False.
+      (iv)  SKIP is NEVER counted as PASS: a frontend-only context yields SKIP (not
+            applicable) on the backend gates and those SKIPs are non-pass; compute_dod
+            treats a blocking non-pass as not-done.
+      (v)   the ephemeral-boot gate HONESTY contract: its status is one of
+            {pass, fail, docker_unavailable}; if Docker is unavailable it is an honest
+            DOCKER_UNAVAILABLE with a non-zero exit code (never pass); if it passes,
+            health was 200 and the CRUD round-trip succeeded. When RIG_RUN_BOOT_GATE=1
+            (a box with Docker), it must REALLY boot (status pass).
+    """
+    import os
+    from ..proof import (
+        GateResult, compute_dod, generate_proof, store_proof, load_proof,
+        verify_packet_sha256, STATUS_PASS, STATUS_SKIP, STATUS_DOCKER_UNAVAILABLE,
+        STATUS_FAIL, PROOFPACKET_REL_PATH,
+    )
+    from ..gates._context import GateContext
+    from ..gates import (
+        g01_typecheck, g02_lint, g03_no_secrets,
+        g05_determinism, g06_exact_pins, g07_schema_valid, g04_ephemeral_boot,
+    )
+    from ..gates.runner import run_static_gates
+    from ..studio import AppStudio
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        target = tmp / "app"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(target), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (target / "server" / "app" / "main.py").exists():
+            return FAIL
+
+        ctx = GateContext(
+            target_dir=target, archetype="A1_BACKEND", owner="RIG-internal",
+            spec_text=spec_text,
+        )
+        artifact = ctx.artifact_sha256()
+
+        # ---- (i) static gates present, in fixed order, content-bound, all pass. ----
+        static = run_static_gates(ctx)
+        expected_ids = [
+            "G01.typecheck", "G02.lint", "G03.no-secrets",
+            "G05.determinism", "G06.exact-pins", "G07.schema-valid",
+            "G08.migration-shape",
+        ]
+        if [g.gate_id for g in static] != expected_ids:
+            return FAIL
+        for g in static:
+            if not g.passed:          # must be a real pass (status pass AND exit 0)
+                return FAIL
+            if g.bound_to != artifact:  # hash-bound, not decorative
+                return FAIL
+            if not g.blocking:
+                return FAIL
+
+        # ---- (ii) DoD computed; packet emitted + self-verifying. ----
+        packet = generate_proof(
+            target_dir=target, archetype="A1_BACKEND", owner="RIG-internal",
+            gates=static, spec_hash=out.payload.get("spec", {}).get("spec_hash", ""),
+            tier1_byte={"expected_sha256": artifact, "replay_sha256": artifact,
+                        "match": True, "covered_globs": []},
+        )
+        if packet["dod"]["done"] is not True:
+            return FAIL
+        if packet["dod"]["first_failure"] is not None:
+            return FAIL
+        if not verify_packet_sha256(packet):
+            return FAIL
+        if packet["artifact"]["artifact_sha256"] != artifact:
+            return FAIL
+        if len(packet["gates"]) != len(expected_ids):
+            return FAIL
+        store_proof(packet, target)
+        reloaded = load_proof(target)
+        if reloaded["packet_sha256"] != packet["packet_sha256"]:
+            return FAIL
+        # the proof sidecar must NOT change the canonical artifact hash (excluded).
+        from ..determinism import artifact_tree_sha256
+        if artifact_tree_sha256(target) != artifact:
+            return FAIL
+
+        # ---- (iii) CONTENT-BOUND / non-vacuous: planted offenders flip gates RED. ----
+        bad = tmp / "bad"
+        AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(bad), "backend": True, "run_npm": False}
+        )
+        bad_ctx = GateContext(target_dir=bad, archetype="A1_BACKEND", owner="RIG-internal",
+                              spec_text=spec_text)
+
+        # plant a naive datetime.now() in a model module -> g02_lint RED.
+        model_files = [m for m in (bad / "server" / "app" / "models").glob("*.py")
+                       if m.name != "__init__.py"]
+        if not model_files:
+            return FAIL
+        m0 = model_files[0]
+        m0.write_text(m0.read_text(encoding="utf-8") +
+                      "\nimport datetime as _dt\n_X = _dt.datetime.now()\n", encoding="utf-8")
+        lint_res = g02_lint.run(bad_ctx)
+        if lint_res.status == STATUS_PASS or lint_res.exit_code == 0:
+            return FAIL  # planted naive now() must turn the lint RED
+
+        # plant a leaked secret literal -> g03_no_secrets RED.
+        cfg = bad / "server" / "app" / "config.py"
+        cfg.write_text(cfg.read_text(encoding="utf-8") +
+                       '\nAPI_KEY = "sk-live-deadbeefcafef00d1234567890"\n', encoding="utf-8")
+        secret_res = g03_no_secrets.run(bad_ctx)
+        if secret_res.status == STATUS_PASS or secret_res.exit_code == 0:
+            return FAIL  # planted secret literal must turn the secret gate RED
+
+        # plant a loose (^) pin -> g06_exact_pins RED.
+        py = bad / "server" / "pyproject.toml"
+        txt = py.read_text(encoding="utf-8").replace(
+            '"fastapi==0.115.2",', '"fastapi==0.115.2",\n    "leftpad^1.0.0",'
+        )
+        py.write_text(txt, encoding="utf-8")
+        pin_res = g06_exact_pins.run(bad_ctx)
+        if pin_res.status == STATUS_PASS or pin_res.exit_code == 0:
+            return FAIL  # a loose pin must turn the pin gate RED
+
+        # plant a duplicate operationId in the seam -> g07_schema_valid RED.
+        seam = bad / "server" / "openapi.json"
+        doc = json.loads(seam.read_text(encoding="utf-8"))
+        # force two ops to share an operationId.
+        ops = [op for p in doc["paths"].values() for op in p.values() if isinstance(op, dict)]
+        if len(ops) < 2:
+            return FAIL
+        ops[0]["operationId"] = "dupe_op"
+        ops[1]["operationId"] = "dupe_op"
+        seam.write_text(json.dumps(doc), encoding="utf-8")
+        schema_res = g07_schema_valid.run(bad_ctx)
+        if schema_res.status == STATUS_PASS or schema_res.exit_code == 0:
+            return FAIL  # a duplicate operationId must turn the schema gate RED
+
+        # a RED blocking gate makes compute_dod() done == False (hard AND).
+        bad_artifact = bad_ctx.artifact_sha256()
+        red_dod = compute_dod(
+            [GateResult(gate_id="G02.lint", gate_version="1.0.0", status=STATUS_FAIL,
+                        blocking=True, exit_code=1, bound_to=bad_artifact)],
+            bad_artifact, tier1_match=True,
+        )
+        if red_dod["done"] is not False:
+            return FAIL
+        # and a SKIP on a blocking gate is ALSO not-done (SKIP != PASS, MF-5).
+        skip_dod = compute_dod(
+            [GateResult(gate_id="G04.ephemeral-boot", gate_version="1.0.0",
+                        status=STATUS_SKIP, blocking=True, exit_code=0, bound_to=bad_artifact)],
+            bad_artifact, tier1_match=True,
+        )
+        if skip_dod["done"] is not False:
+            return FAIL
+
+        # ---- (iv) SKIP != PASS on a frontend-only context. ----
+        fe = tmp / "fe"
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        fe_ctx = GateContext(target_dir=fe, archetype="A4_SAAS", owner="RIG-internal")
+        tc_res = g01_typecheck.run(fe_ctx)
+        if tc_res.status != STATUS_SKIP:   # no backend -> not-applicable SKIP
+            return FAIL
+        if tc_res.passed:                  # a SKIP must NEVER read as passed
+            return FAIL
+        if tc_res.blocking:                # the not-applicable skip is non-blocking
+            return FAIL
+
+        # ---- (v) ephemeral-boot HONESTY contract. ----
+        # (v.a) ALWAYS-checked, cheap: with Docker forced unavailable, the gate MUST
+        # return an honest DOCKER_UNAVAILABLE with a non-zero exit code — never a pass.
+        # This proves the skip-is-not-pass contract without needing Docker/network.
+        import app_studio.gates.ephemeral_env as _eenv
+        _orig_docker = _eenv.docker_available
+        try:
+            _eenv.docker_available = lambda: False  # force the honest-skip path
+            skip_boot = g04_ephemeral_boot.run(ctx)
+        finally:
+            _eenv.docker_available = _orig_docker
+        if skip_boot.status != STATUS_DOCKER_UNAVAILABLE:
+            return FAIL
+        if skip_boot.passed or skip_boot.exit_code == 0:
+            return FAIL  # an honest skip is NEVER a pass and NEVER exit 0
+        if not skip_boot.blocking:
+            return FAIL  # the boot gate is blocking (a skip on it fails the DoD)
+        # a DOCKER_UNAVAILABLE on the blocking boot gate makes the DoD not-done.
+        if compute_dod([skip_boot], artifact, tier1_match=True)["done"] is not False:
+            return FAIL
+
+        # (v.b) REAL boot — only when explicitly requested (it needs Docker + a
+        # provisioned interpreter; it is a verification step, not the offline path).
+        # The default regression run does NOT pay the boot cost (kept fast/non-flaky);
+        # CI on a Docker box sets RIG_RUN_BOOT_GATE=1 to demand a real boot.
+        if os.environ.get("RIG_RUN_BOOT_GATE") == "1":
+            boot_res = g04_ephemeral_boot.run(ctx)
+            if boot_res.status not in (STATUS_PASS, STATUS_FAIL, STATUS_DOCKER_UNAVAILABLE):
+                return FAIL
+            if not boot_res.bound_to.startswith("boot:") or artifact not in boot_res.bound_to:
+                return FAIL
+            if boot_res.status == STATUS_DOCKER_UNAVAILABLE and (boot_res.passed or boot_res.exit_code == 0):
+                return FAIL
+            if boot_res.status == STATUS_FAIL and boot_res.passed:
+                return FAIL
+            # RIG_RUN_BOOT_GATE=1 demands an actual boot: health 200 + CRUD ok.
+            if boot_res.status != STATUS_PASS:
+                return FAIL
+            if boot_res.exit_code != 0:
+                return FAIL
+            if "health=200" not in boot_res.notes or "crud_ok=True" not in boot_res.notes:
+                return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_018_boot_gate_content_bound():
+    """regression_018 (P3 / 04 §3 — the boot gate is NON-VACUOUS, both directions).
+
+    test_017 proves the boot gate can PASS (health 200 + CRUD) on a clean tree and
+    HONESTLY skips when Docker is absent. A green that cannot also go RED on a broken
+    app is vacuous — this test proves the boot gate is CONTENT-BOUND: it catches the
+    exact NOT-NULL-on-INSERT failure the UUID-PK fix exists to prevent.
+
+    Real assertions (all must hold; no Docker required for i-iii):
+      (i)   the boot harness honestly reports DOCKER_UNAVAILABLE (never a fake pass)
+            when `docker info` fails — re-asserted at the harness level (not just the
+            gate wrapper) so the fail-closed property is proven where the work happens.
+      (ii)  a CLEAN generated A1 migration carries the UUID-PK `server_default` AND the
+            model carries the ORM-side `default_factory` — the paired fix. (The bytes
+            that make the live INSERT succeed; if either regresses, the boot would
+            NOT-NULL-fail, which (iv) proves empirically.)
+      (iii) a BROKEN fixture (server_default + default_factory both stripped) is
+            DISTINGUISHABLE from the clean tree by a real byte-hash, so the negative
+            fixture is genuinely different bytes, not a no-op.
+      (iv)  ONLY under RIG_RUN_BOOT_GATE=1 (a Docker box): the broken fixture, booted
+            for real, reaches health 200 but its CREATE round-trip FAILS with a
+            NotNullViolation on the PK — status `failed`, crud_ok False. This is the
+            empirical proof that the boot gate's PASS is meaningful: remove the fix and
+            the gate goes RED at exactly the INSERT, not a fake green.
+    """
+    import os
+    import ast
+
+    from ..gates._context import GateContext
+    from ..gates import g04_ephemeral_boot
+    from ..proof import STATUS_DOCKER_UNAVAILABLE
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+    import app_studio.gates.ephemeral_env as _eenv
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        clean = tmp / "clean"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(clean), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (clean / "server" / "app" / "main.py").exists():
+            return FAIL
+
+        # (i) honest-skip at the HARNESS level (force docker_available False).
+        _orig = _eenv.docker_available
+        try:
+            _eenv.docker_available = lambda: False
+            outcome = _eenv.boot_and_probe(clean / "server", archetype="A1_BACKEND")
+        finally:
+            _eenv.docker_available = _orig
+        if not outcome.docker_unavailable:
+            return FAIL  # a harness that cannot reach Docker must say so, not pass
+        if outcome.booted:
+            return FAIL  # NEVER booted when Docker is unavailable
+
+        # also via the gate wrapper: the honest skip is a non-pass blocking DOCKER_UNAVAILABLE.
+        _orig2 = _eenv.docker_available
+        try:
+            _eenv.docker_available = lambda: False
+            skip_res = g04_ephemeral_boot.run(
+                GateContext(target_dir=clean, archetype="A1_BACKEND", owner="RIG-internal")
+            )
+        finally:
+            _eenv.docker_available = _orig2
+        if skip_res.status != STATUS_DOCKER_UNAVAILABLE or skip_res.passed or not skip_res.blocking:
+            return FAIL
+
+        # (ii) the clean tree carries the PAIRED UUID-PK fix (the bytes (iv) depends on).
+        mig = (clean / "server" / "alembic" / "versions" / "0001_init.py").read_text(encoding="utf-8")
+        if 'server_default=sa.text("gen_random_uuid()")' not in mig:
+            return FAIL  # missing the DB-side PK default → live INSERT would NOT-NULL-fail
+        model_files = [
+            m for m in (clean / "server" / "app" / "models").glob("*.py") if m.name != "__init__.py"
+        ]
+        if not model_files:
+            return FAIL
+        for mf in model_files:
+            mtree = ast.parse(mf.read_text(encoding="utf-8"))
+            id_has_factory = any(
+                isinstance(n, ast.AnnAssign)
+                and isinstance(n.target, ast.Name)
+                and n.target.id == "id"
+                and isinstance(n.value, ast.Call)
+                and ("default_factory" in {k.arg for k in n.value.keywords}
+                     or "default" in {k.arg for k in n.value.keywords})
+                for n in ast.walk(mtree)
+            )
+            if not id_has_factory:
+                return FAIL  # missing the ORM-side PK default
+
+        # Build the BROKEN fixture: strip BOTH halves of the PK fix.
+        broken = tmp / "broken"
+        AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(broken), "backend": True, "run_npm": False}
+        )
+        bmig_path = broken / "server" / "alembic" / "versions" / "0001_init.py"
+        bmig = bmig_path.read_text(encoding="utf-8").replace(
+            ', server_default=sa.text("gen_random_uuid()")', ""
+        )
+        if 'server_default=sa.text("gen_random_uuid()")' in bmig:
+            return FAIL  # the break must actually remove the default
+        bmig_path.write_text(bmig, encoding="utf-8")
+        for bm in (broken / "server" / "app" / "models").glob("*.py"):
+            if bm.name == "__init__.py":
+                continue
+            s = bm.read_text(encoding="utf-8")
+            s2 = s.replace(
+                "primary_key=True, default_factory=uuid.uuid4, nullable=False",
+                "primary_key=True, nullable=False",
+            )
+            bm.write_text(s2, encoding="utf-8")
+
+        # (iii) the broken fixture is genuinely different bytes from the clean tree.
+        clean_hash = artifact_tree_sha256(clean / "server")
+        broken_hash = artifact_tree_sha256(broken / "server")
+        if clean_hash in ("", _EMPTY_TREE_SHA256) or broken_hash == clean_hash:
+            return FAIL  # if equal, the break was a no-op — the negative fixture is fake
+
+        # (iv) empirical: ONLY on a Docker box that demands the real boot. The broken
+        # app must FAIL at the INSERT (NotNullViolation), proving the gate is non-vacuous.
+        if os.environ.get("RIG_RUN_BOOT_GATE") == "1":
+            if not _eenv.docker_available():
+                return FAIL  # RIG_RUN_BOOT_GATE=1 demands Docker; absent ⇒ honest fail
+            broken_outcome = _eenv.boot_and_probe(broken / "server", archetype="A1_BACKEND")
+            if broken_outcome.status != "failed":
+                return FAIL  # the broken app MUST NOT pass the boot gate
+            if broken_outcome.crud_ok or broken_outcome.booted:
+                return FAIL  # the CRUD round-trip MUST fail without the PK default
+            # the failure must be the PK NOT-NULL violation at the INSERT, not something else.
+            detail = broken_outcome.detail.lower()
+            if ("notnullviolation" not in detail and "not-null" not in detail
+                    and "null value" not in detail):
+                return FAIL  # wrong failure mode → not the fix's failure mode
+
+            # and the CLEAN tree, booted for real, MUST pass (the positive control).
+            clean_outcome = _eenv.boot_and_probe(clean / "server", archetype="A1_BACKEND")
+            if (not clean_outcome.booted or clean_outcome.health_status != 200
+                    or not clean_outcome.crud_ok):
+                return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_019_migration_shape_and_sole_pass_grantor():
+    """regression_019 (P3 hardening / 04 §2 G03 + §13, 02 §8 MF-6): closes the two
+    gate-honesty holes the adversarial pass found in the P3 backbone.
+
+    PART A — the migration-shape gate (G08.migration-shape) is REAL + CONTENT-BOUND:
+      (i)   on a CLEAN A1 build the generated migration is expand-only and G08 PASSES,
+            is blocking, and is hash-bound (bound_to == artifact); it is the 7th gate
+            in the fixed static order.
+      (ii)  PLANT a destructive op (op.drop_table) into upgrade() → G08 goes RED
+            (status fail, exit != 0). This is the hole a byte-hash alone could NOT
+            catch: a deterministically-emitted destructive migration replays
+            byte-identically and G05 stays green — only a shape inspection turns it RED.
+      (iii) a RED G08 (a blocking gate) makes compute_dod() done == False (hard AND).
+      (iv)  AST-not-substring: a STRING mention of "drop_table" in upgrade() plus a REAL
+            destructive op only in downgrade() (allowed) does NOT trip the gate — a
+            green is meaningful, not vacuous.
+
+    PART B — MF-6 SOLE-PASS-GRANTOR is enforced in the GEV CONTRACT, not just the code:
+      (v)   gev_loop.yaml names the deterministic DoD-AND as the pass_grantor authority,
+            the governor's approval_threshold is `deterministic_dod_and` (the old
+            ambiguous `all_checks_pass` is GONE), step-7 gates on the deterministic seal
+            (NOT `verifier_pass`), and the soft roles are declared `downgrade_only`.
+      (vi)  the CODE keeps the asymmetry: compute_dod() takes ONLY (gates, artifact,
+            tier1_match) — no AI/verifier input — so there is structurally no path from
+            a soft verdict to a PASS; a det FAIL is terminal for every soft opinion.
+    """
+    import ast as _ast  # noqa: F401 — parity with the no-AI lint's AST discipline
+    import inspect as _inspect
+    from ..studio import AppStudio
+    from ..gates._context import GateContext
+    from ..gates import g08_migration_shape
+    from ..gates.runner import run_static_gates
+    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+
+    spec_text = "A notes API backend with notes and tags. Uses auth."
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        # ---- PART A ----
+        clean = tmp / "clean"
+        out = AppStudio().run(
+            {"spec_text": spec_text, "target_dir": str(clean), "backend": True, "run_npm": False}
+        )
+        if out.status != "ok" or not (clean / "server" / "app" / "main.py").exists():
+            return FAIL
+        ctx = GateContext(target_dir=clean, archetype="A1_BACKEND",
+                          owner="RIG-internal", spec_text=spec_text)
+        artifact = ctx.artifact_sha256()
+
+        # (i) clean build: G08 is the 7th gate, PASS, blocking, hash-bound.
+        static = run_static_gates(ctx)
+        if static[-1].gate_id != "G08.migration-shape":
+            return FAIL
+        g08 = static[-1]
+        if not g08.passed or not g08.blocking or g08.bound_to != artifact:
+            return FAIL
+
+        versions = clean / "server" / "alembic" / "versions"
+        migs = [p for p in versions.glob("*.py") if p.name != "__init__.py"]
+        if not migs:
+            return FAIL
+        mig = migs[0]
+        orig = mig.read_text(encoding="utf-8")
+
+        # (ii) plant a destructive op in upgrade() → G08 RED. Rename the real upgrade()
+        # and append a destructive one so the parse finds an upgrade() with drop_table.
+        bad_src = orig.replace("def upgrade()", "def _orig_upgrade()", 1)
+        bad_src += "\n\ndef upgrade() -> None:\n    op.drop_table('notes')\n"
+        mig.write_text(bad_src, encoding="utf-8")
+        bad_ctx = GateContext(target_dir=clean, archetype="A1_BACKEND",
+                              owner="RIG-internal", spec_text=spec_text)
+        bad_artifact = bad_ctx.artifact_sha256()
+        red = g08_migration_shape.run(bad_ctx)
+        if red.status == STATUS_PASS or red.exit_code == 0:
+            return FAIL  # a destructive upgrade() MUST turn G08 RED
+
+        # (iii) a RED blocking G08 → compute_dod done == False.
+        red_dod = compute_dod(
+            [GateResult(gate_id="G08.migration-shape", gate_version="1.0.0",
+                        status=STATUS_FAIL, blocking=True, exit_code=1,
+                        bound_to=bad_artifact)],
+            bad_artifact, tier1_match=True,
+        )
+        if red_dod["done"] is not False:
+            return FAIL
+
+        # (iv) AST-not-substring: a string mention in upgrade() + a real drop in
+        # downgrade() (allowed) must NOT trip the gate.
+        safe_src = orig.replace(
+            "def downgrade() -> None:",
+            "def downgrade() -> None:\n    op.drop_table('notes')",
+            1,
+        )
+        safe_src += (
+            "\n\ndef _doc_only() -> None:\n"
+            '    note = "this never calls op.drop_table"  # drop_table mention only\n'
+        )
+        mig.write_text(safe_src, encoding="utf-8")
+        safe = g08_migration_shape.run(
+            GateContext(target_dir=clean, archetype="A1_BACKEND",
+                        owner="RIG-internal", spec_text=spec_text)
+        )
+        if not safe.passed:
+            return FAIL  # string mention + destructive downgrade() must stay GREEN
+        mig.write_text(orig, encoding="utf-8")  # restore
+
+        # ---- PART B: MF-6 in the GEV contract ----
+        gev_path = Path(__file__).resolve().parents[1] / "contracts" / "gev_loop.yaml"
+        gev = gev_path.read_text(encoding="utf-8")
+        # (v) the deterministic DoD-AND is the named grantor + governor threshold.
+        if "authority: deterministic_dod_and" not in gev:
+            return FAIL
+        if "approval_threshold: deterministic_dod_and" not in gev:
+            return FAIL
+        if "approval_threshold: all_checks_pass" in gev:
+            return FAIL  # the old ambiguous threshold must be gone
+        if "gates: [verifier_pass]" in gev:
+            return FAIL  # step 7 must NOT gate on the soft verifier
+        if "gates: [deterministic_dod_and]" not in gev:
+            return FAIL
+        if gev.count("authority: downgrade_only") < 2:
+            return FAIL  # both soft roles declared downgrade-only
+
+        # (vi) the CODE keeps the asymmetry: compute_dod has no soft-verdict parameter.
+        params = set(_inspect.signature(compute_dod).parameters)
+        if params != {"gates", "artifact_sha256", "tier1_match"}:
+            return FAIL  # a new param could smuggle a soft-verdict upgrade path
+        det_fail = GateResult(gate_id="G05.determinism", gate_version="1.0.0",
+                              status=STATUS_FAIL, blocking=True, exit_code=1,
+                              bound_to=artifact)
+        if compute_dod([det_fail], artifact, tier1_match=True)["done"] is not False:
+            return FAIL
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -946,6 +1468,21 @@ TESTS: list[RegressionTest] = [
         id="regression_016", name="a1_backend_validity_and_fidelity",
         description="A1_BACKEND fidelity: id PK has generation default (model default_factory + migration server_default); OpenAPI 3.1 seam emitted/valid/unique-opids/replay-stable; structural authz via AST (every mutating route carries Depends(require_auth)) when spec opts in; tz-aware timestamps; no-auth spec emits no auth seam",
         expected=PASS, severity=Severity.CRITICAL, run=test_016_a1_backend_validity_and_fidelity,
+    ),
+    RegressionTest(
+        id="regression_017", name="p3_proof_backbone",
+        description="P3 proof backbone: ProofPacket emitted with all gate results (content-bound, hash-bound); DoD is a computed hard AND; gates are non-vacuous (planted offenders flip g02/g03/g06/g07 RED and make compute_dod done=False); SKIP is never counted as PASS; ephemeral-boot gate REALLY boots (health 200 + CRUD) when Docker present or HONESTLY skips (DOCKER_UNAVAILABLE, never a fake pass)",
+        expected=PASS, severity=Severity.CRITICAL, run=test_017_p3_proof_backbone,
+    ),
+    RegressionTest(
+        id="regression_018", name="boot_gate_content_bound",
+        description="P3 boot gate is NON-VACUOUS both ways: clean A1 carries the paired UUID-PK fix (migration server_default + model default_factory); a broken fixture (both stripped) is distinct bytes; harness honestly reports DOCKER_UNAVAILABLE (never a fake pass); and under RIG_RUN_BOOT_GATE=1 the broken app boots to health 200 but its CREATE fails with a PK NotNullViolation while the clean app passes — proving the boot gate's green is content-bound, not decorative",
+        expected=PASS, severity=Severity.CRITICAL, run=test_018_boot_gate_content_bound,
+    ),
+    RegressionTest(
+        id="regression_019", name="migration_shape_and_sole_pass_grantor",
+        description="P3 hardening: the G08.migration-shape gate is real + content-bound (clean expand-only migration PASSES blocking/hash-bound as the 7th static gate; a planted op.drop_table in upgrade() turns it RED and makes compute_dod done=False; AST-not-substring so a string mention + a destructive downgrade() stay GREEN) — closing the hole a byte-hash alone cannot catch; AND MF-6 sole-pass-grantor is enforced in gev_loop.yaml (deterministic DoD-AND is the named pass_grantor + governor approval_threshold, step-7 gates on the deterministic seal not verifier_pass, soft roles are downgrade_only) while compute_dod keeps no soft-verdict parameter so a det FAIL is terminal for every soft opinion",
+        expected=PASS, severity=Severity.CRITICAL, run=test_019_migration_shape_and_sole_pass_grantor,
     ),
 ]
 

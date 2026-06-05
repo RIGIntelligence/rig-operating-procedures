@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
 from ..db import get_session
@@ -75,14 +75,21 @@ def update_{{ table_name }}(
     return row
 
 
-@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_{{ table_name }}"{% if has_auth %}, dependencies=[Depends(require_auth)]{% endif %})
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_{{ table_name }}", response_class=Response{% if has_auth %}, dependencies=[Depends(require_auth)]{% endif %})
 def delete_{{ table_name }}(
     item_id: uuid.UUID,
     session: Session = Depends(get_session),
-) -> None:
-    """Delete a {{ model_name }}."""
+) -> Response:
+    """Delete a {{ model_name }}.
+
+    Uses an explicit Response (204, no body): under ``from __future__ import
+    annotations`` a ``-> None`` return annotation is stringized, which FastAPI 0.115
+    rejects on a 204 route ("must not have a response body"). Returning a bare
+    Response is the framework-correct no-body shape.
+    """
     row = session.get({{ model_name }}, item_id)
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="{{ model_name }} not found")
     session.delete(row)
     session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

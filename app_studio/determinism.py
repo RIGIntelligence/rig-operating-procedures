@@ -13,8 +13,11 @@ import hashlib
 from pathlib import Path
 from typing import Iterable
 
-# Path segments never included in the determinism hash: build output, vcs, caches.
-_DEFAULT_EXCLUDES: tuple[str, ...] = ("node_modules", "dist", ".git", "__pycache__")
+# Path segments never included in the determinism hash: build output, vcs, caches,
+# and the proof sidecar. `.rig/` holds the ProofPacket, which is ABOUT this hash and
+# carries wall-clock fields — including it would be self-referential and break the
+# byte-identical-replay guarantee, so it is excluded by construction.
+_DEFAULT_EXCLUDES: tuple[str, ...] = ("node_modules", "dist", ".git", "__pycache__", ".rig")
 
 
 def canonical_stamp(spec_hash: str) -> str:

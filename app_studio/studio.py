@@ -328,6 +328,48 @@ class AppStudio(Studio):
         if npm_ok and input_payload.get("run_vite", False):
             vite_ok, vite_error = _run_vite_build(target_dir)
 
+        # ------------------------------------------------------------------ #
+        # Step 9 — P3 proof backbone (OPT-IN; generation stays offline)
+        # ------------------------------------------------------------------ #
+        # A full-stack (backend) build can emit a ProofPacket: the content-bound
+        # gate runner verifies the generated artifact and writes the hard-AND DoD
+        # verdict to target_dir/.rig/proofpacket.json (proof.py / gates/runner.py).
+        #
+        # Generation itself remains offline/deterministic. The proof step is a
+        # SEPARATE verification pass, invoked explicitly:
+        #   run_proof=True        → run the static content-bound gates + emit packet
+        #   run_boot_gate=True     → ALSO run the G04 ephemeral-boot gate (needs Docker;
+        #                            honest DOCKER_UNAVAILABLE if Docker is absent).
+        # The boot gate is never on the offline path: it only runs when explicitly asked.
+        proofpacket_path = ""
+        dod_done = None
+        if has_backend and input_payload.get("run_proof", False):
+            try:
+                from .gates._context import GateContext
+                from .gates.runner import run_and_emit
+
+                ctx = GateContext(
+                    target_dir=target_dir,
+                    archetype=str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND",
+                    owner=str(input_payload.get("owner", "RIG-internal")) or "RIG-internal",
+                    spec_text=spec_text,
+                    spec_hash=spec.spec_hash or "",
+                    run_id=job_id,
+                )
+                packet = run_and_emit(
+                    ctx,
+                    include_boot=bool(input_payload.get("run_boot_gate", False)),
+                    runtime_ai=bool(getattr(spec, "runtime_ai", None)),
+                )
+                from .proof import PROOFPACKET_REL_PATH
+                proofpacket_path = str(target_dir / PROOFPACKET_REL_PATH)
+                dod_done = bool(packet["dod"]["done"])
+                # The packet writes a .rig/proofpacket.json file; record it.
+                all_files.append(PROOFPACKET_REL_PATH)
+            except Exception as exc:
+                import sys
+                print(f"[AppStudio] WARNING: proof backbone error: {exc}", file=sys.stderr)
+
         elapsed_ms = round((time.time() - t0) * 1000, 2)
 
         # C1/C2-Tier-1 determinism proof: path-independent hash of the generated file
@@ -335,6 +377,9 @@ class AppStudio(Studio):
         # NOTE: this — NOT the StudioOutput.output_hash envelope hash — is the canonical
         # determinism signal. output_hash also covers run metadata (job_id, timing,
         # target_dir) and is intentionally NOT reproducible across runs or directories.
+        #
+        # Computed over the file set MINUS the ProofPacket (the packet is ABOUT this
+        # hash, so including it would be self-referential and break replay stability).
         artifact_sha256 = artifact_tree_sha256(target_dir)
 
         return {
@@ -350,6 +395,8 @@ class AppStudio(Studio):
             "screenshot_path": "",
             "essence_check_passed": essence_passed,
             "essence_action": essence_action,
+            "proofpacket_path": proofpacket_path,
+            "dod_done": dod_done,
             "elapsed_ms": elapsed_ms,
             "generated_at_iso": generated_at,
             "job_id": job_id,

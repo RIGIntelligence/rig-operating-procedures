@@ -3,6 +3,20 @@
 #
 # Studio: app
 # Lane: D3-RIG-APP-STUDIO-V1
+#
+# MF-6 — SOLE PASS-GRANTOR (non-negotiable, 02 §8 / 04 §13):
+#   The DETERMINISTIC DoD-AND (app_studio.proof.compute_dod over the blocking gate
+#   suite) is the ONLY thing that can GRANT a pass. The soft roles below
+#   (evaluator = Claude, verifier = Codex) are DOWNGRADE-ONLY advisory: they may
+#   flag a deterministic PASS for human review, but NO soft role, event, or
+#   threshold may flip a deterministic FAIL to a pass. The governor approves a run
+#   that is ALREADY deterministically green; it never substitutes for the machine
+#   terms. See `pass_grantor` below.
+pass_grantor:
+  authority: deterministic_dod_and       # the SOLE pass-grantor (MF-6)
+  module: app_studio.proof.compute_dod    # the hard-AND over blocking gates
+  soft_roles_may: downgrade_only          # evaluator/verifier may only DOWNGRADE
+  soft_roles_may_not: upgrade_a_det_fail  # NEVER flip a deterministic fail to pass
 
 gev_loop:
   schema_version: "1.0.0"
@@ -21,6 +35,7 @@ gev_loop:
     model: sonnet
     max_iterations: 5
     context_window: large
+    authority: downgrade_only   # MF-6: advisory; may DOWNGRADE a det pass, never UPGRADE a det fail
     critique_focus:
       - spec_alignment
       - code_quality
@@ -31,6 +46,7 @@ gev_loop:
     agent: Codex CLI
     model: default
     sees_final_artifact_only: true
+    authority: downgrade_only   # MF-6: advisory; verdict can quarantine a det pass, never grant one
     verification_scope:
       - acceptance_criteria_check
       - essence_compliance
@@ -40,7 +56,10 @@ gev_loop:
   governor:
     agent: Hermes
     routing_policy: strict
-    approval_threshold: all_checks_pass
+    # MF-6: the approval gate reads the DETERMINISTIC DoD-AND, NOT verifier_pass.
+    # A run is approvable only once compute_dod() returns done=true (the hard-AND
+    # seal); Mike's approval is the LAST and-term, never a substitute for it.
+    approval_threshold: deterministic_dod_and
     escalation_target: mike
 
   # Loop flow
@@ -86,7 +105,10 @@ gev_loop:
       name: governor_approval
       actor: governor
       output: approval_or_block
-      gates: [verifier_pass]
+      # MF-6: the governor gate is the DETERMINISTIC DoD-AND seal, NOT verifier_pass.
+      # The soft verifier's verdict (step 6) is advisory/downgrade-only and can never
+      # grant this gate; only compute_dod() done=true does.
+      gates: [deterministic_dod_and]
       escalation_target: mike
 
   # Hard rules
@@ -96,3 +118,4 @@ gev_loop:
     - "No publish without Mike approval"
     - "Max iterations enforced at all steps"
     - "ProofPacket required at every gate"
+    - "MF-6: the deterministic DoD-AND (compute_dod) is the SOLE pass-grantor; the evaluator and verifier are downgrade-only advisory and may NEVER upgrade a deterministic fail to a pass"
