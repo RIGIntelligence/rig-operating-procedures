@@ -1,0 +1,23 @@
+{
+  "name": "{{ app_name_slug }}-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A3 automation control UI — connectors / jobs / runs / schedules over the A1 OpenAPI seam.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@refinedev/core": "{{ refine_core_version }}",
+    "@refinedev/simple-rest": "{{ refine_simple_rest_version }}",
+    "react": "{{ react_version }}",
+    "react-dom": "{{ react_dom_version }}",
+    "react-router-dom": "{{ react_router_dom_version }}"
+  },
+  "devDependencies": {
+    "typescript": "{{ typescript_version }}",
+    "vite": "{{ vite_version }}"
+  }
+}

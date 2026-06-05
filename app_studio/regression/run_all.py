@@ -31,7 +31,7 @@ SKIP = "skip"
 # Minimum number of REAL (non-stub) tests the suite must contain to be allowed to
 # pass. Guards against stubs silently outnumbering real coverage. Raise as more
 # deferred placeholders become real assertions.
-MIN_REAL_TESTS = 17
+MIN_REAL_TESTS = 19
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -603,6 +603,36 @@ def _build_saas(spec_text: str, out_dir: Path, owner: str = "RIG-internal") -> t
             "spec_text": spec_text,
             "target_dir": str(out_dir),
             "archetype": "a4_saas",
+            "owner": owner,
+            "run_npm": False,
+        }
+    )
+    if out.status != "ok" or not out_dir.exists():
+        return "", set()
+    files = {
+        p.relative_to(out_dir).as_posix()
+        for p in out_dir.rglob("*")
+        if p.is_file() and not p.is_symlink()
+    }
+    return artifact_tree_sha256(out_dir), files
+
+
+def _build_automation(spec_text: str, out_dir: Path, owner: str = "RIG-internal") -> tuple[str, set]:
+    """Build an A3_AUTOMATION spec OFFLINE into out_dir; return (full_tree_hash, set of
+    out_dir-relative file paths). Returns ("", set()) on failure.
+
+    The hash is over the WHOLE app tree (path-independent) — A3 is a full app, so its
+    determinism proof spans the A1 backend + the jobs/worker/scheduler tier + the connector
+    framework + the control UI + any owner overlay.
+    """
+    from ..studio import AppStudio
+    from ..determinism import artifact_tree_sha256
+
+    out = AppStudio().run(
+        {
+            "spec_text": spec_text,
+            "target_dir": str(out_dir),
+            "archetype": "a3_automation",
             "owner": owner,
             "run_npm": False,
         }
@@ -1680,6 +1710,532 @@ def test_021_a4_saas_proof_backbone():
     return PASS
 
 
+def test_022_a3_automation_webapp():
+    """regression_022 (P4b / A3_AUTOMATION): the automation webapp archetype.
+
+    A3 = the PROVEN A1 backend + a job/worker/scheduler runtime + a connector framework +
+    a config-driven control UI + the orthogonal owner flag (D7 Axis 2). All assertions are
+    REAL, built OFFLINE into throwaway dirs, stub=False.
+
+    (i)    AUTOMATION-ON-A1 STRUCTURE: the build emits the A1 backend (server/app/main.py,
+           server/openapi.json, a model + a router) AND the automation tier ON TOP of it —
+           the jobs runtime (queue/worker/scheduler + typed task registry + ≥1 handler), the
+           connector framework (base.py + ≥1 adapter + registry), the typed control API
+           (server/app/automation.py), and the control UI (admin/ dashboard + dataProvider +
+           resources).
+    (ii)   WORKER/SCHEDULER VALIDITY + IDEMPOTENCY: the generated jobs package IMPORTS
+           cleanly (no circular import; schedule.py validates against the registry at
+           import); a JobQueue enqueue is idempotent on dedup_key; the worker drains a job
+           to SUCCEEDED; a re-run of the same task body is idempotent (same result, 0
+           effects); an unknown task is DEAD-LETTERED (fail-closed), never silently dropped.
+    (iii)  CONNECTORS are SECRET-FREE + FAIL-CLOSED: each adapter reads its credential BY
+           REFERENCE ({KIND}_API_TOKEN env name only — no value); NO secret literal
+           (sk_/whsec_/pk_/Bearer <token>) appears; the keys-only .env.connectors.example
+           has NO value after any '='; SecretRef.resolve() fails closed on a missing env
+           var; RateLimiter and with_retry fail closed (ConnectorRateLimited /
+           ConnectorUnavailable), never a fabricated success.
+    (iv)   OWNER FLAG (D7 Axis 2) is NON-VACUOUS: owner=client ADDS the white-label admin
+           theme (admin/src/theme/brand.ts) + the tenant-scoping middleware
+           (server/app/tenant_scope.py); owner=RIG-internal adds NEITHER but is STILL a
+           full A3 (jobs + connectors + control UI present).
+    (v)    DETERMINISM: a double-build of the SAME A3 spec (owner=client) yields an
+           IDENTICAL full-tree hash (and not the empty-tree sentinel).
+    (vi)   every generated backend .py file compiles; the automation router is WIRED into
+           main.py (the control API is actually served).
+    (vii)  FE / BE / A4 paths are UNAFFECTED: a frontend-only build emits NO server/ and NO
+           jobs/connectors; a backend-only build emits server/ but NO jobs tier, NO
+           connectors, and NO admin/ control UI; an A4 build emits the TS client + billing
+           but NO jobs tier / NO connectors / NO admin/ (A3 is its own pack).
+    """
+    import ast
+    import importlib.util
+    import json as _json
+    import py_compile
+    import re
+    import sys as _sys
+
+    spec_text = (
+        "A support ticket automation app with tickets and agents. "
+        "Uses auth and stripe billing and email and sms."
+    )
+
+    def _load_pkg_module(server: Path, dotted: str):
+        """Import a module from the generated server tree by dotted name (e.g.
+        'app.jobs.worker'), registering parent packages so relative imports resolve.
+
+        Whether a dotted segment is a package vs a leaf module is decided by what exists
+        ON DISK (a directory with __init__.py is a package), not by its position — so
+        'app.jobs' (a package) loads its __init__.py, not a non-existent jobs.py."""
+        parts = dotted.split(".")
+        cur = ""
+        mod = None
+        for part in parts:
+            cur = part if not cur else f"{cur}.{part}"
+            if cur in _sys.modules:
+                mod = _sys.modules[cur]
+                continue
+            pkg_dir = server / Path(*cur.split("."))
+            init = pkg_dir / "__init__.py"
+            if pkg_dir.is_dir() and init.is_file():
+                spec = importlib.util.spec_from_file_location(
+                    cur, init, submodule_search_locations=[str(pkg_dir)]
+                )
+            else:
+                spec = importlib.util.spec_from_file_location(
+                    cur, server / Path(*cur.split(".")).with_suffix(".py")
+                )
+            m = importlib.util.module_from_spec(spec)
+            _sys.modules[cur] = m
+            spec.loader.exec_module(m)
+            mod = m
+        return mod
+
+    tmp = Path(tempfile.mkdtemp())
+    saved_modules = dict(_sys.modules)
+    try:
+        a = tmp / "a"
+        b = tmp / "b"
+        hash_a, files_a = _build_automation(spec_text, a, owner="client")
+        hash_b, files_b = _build_automation(spec_text, b, owner="client")
+
+        # (v) determinism — identical, non-empty full-tree hash on replay.
+        if hash_a in ("", _EMPTY_TREE_SHA256) or hash_a != hash_b:
+            return FAIL
+
+        # (i) automation-on-A1 structure.
+        required = {
+            "server/app/main.py",
+            "server/openapi.json",
+            "server/app/models/__init__.py",
+            "server/app/routers/__init__.py",
+            "server/app/jobs/__init__.py",
+            "server/app/jobs/queue.py",
+            "server/app/jobs/worker.py",
+            "server/app/jobs/schedule.py",
+            "server/app/jobs/tasks/__init__.py",
+            "server/app/jobs/tasks/_base.py",
+            "server/app/automation.py",
+            "server/app/connectors/base.py",
+            "server/app/connectors/__init__.py",
+            "server/.env.connectors.example",
+            "admin/package.json",
+            "admin/src/App.tsx",
+            "admin/src/providers/dataProvider.ts",
+            "admin/src/views/ControlDashboard.tsx",
+        }
+        if not required <= files_a:
+            return FAIL
+        models = [f for f in files_a if f.startswith("server/app/models/") and not f.endswith("__init__.py")]
+        routers = [f for f in files_a if f.startswith("server/app/routers/") and not f.endswith("__init__.py")]
+        task_handlers = [
+            f for f in files_a
+            if f.startswith("server/app/jobs/tasks/") and not f.endswith("__init__.py") and not f.endswith("_base.py")
+        ]
+        adapters = [
+            f for f in files_a
+            if f.startswith("server/app/connectors/") and not f.endswith("__init__.py") and not f.endswith("base.py")
+        ]
+        resources = [f for f in files_a if f.startswith("admin/src/resources/")]
+        if not (models and routers and task_handlers and adapters and resources):
+            return FAIL
+
+        server = a / "server"
+
+        # (vi) every generated backend .py compiles.
+        for py in server.rglob("*.py"):
+            try:
+                py_compile.compile(str(py), doraise=True)
+            except py_compile.PyCompileError:
+                return FAIL
+
+        # (vi) the automation router is WIRED into main.py (served).
+        main_src = (server / "app" / "main.py").read_text(encoding="utf-8")
+        if "automation_router" not in main_src or "include_router(automation_router)" not in main_src:
+            return FAIL
+
+        # (ii) worker/scheduler validity + idempotency (import the generated jobs tier).
+        jobs_pkg = _load_pkg_module(server, "app.jobs")  # noqa: F841
+        queue = _load_pkg_module(server, "app.jobs.queue")
+        tasks = _load_pkg_module(server, "app.jobs.tasks")
+        worker = _load_pkg_module(server, "app.jobs.worker")
+        sched = _load_pkg_module(server, "app.jobs.schedule")
+        connectors = _load_pkg_module(server, "app.connectors")
+
+        if not tasks.task_names() or not connectors.connector_names():
+            return FAIL
+        # every schedule targets a registered task (schedule.py validated at import; re-assert).
+        for entry in sched.SCHEDULES:
+            if entry.task_name not in tasks.TASK_REGISTRY:
+                return FAIL
+
+        q = queue.JobQueue()
+        task_name = tasks.task_names()[0]
+        r1 = q.enqueue(task_name, dedup_key="k1")
+        r2 = q.enqueue(task_name, dedup_key="k1")
+        if r1.job_id != r2.job_id or q.pending_count() != 1:
+            return FAIL  # enqueue must be idempotent on dedup_key
+        outcomes = worker.drain(q, sleep=lambda s: None)
+        if not outcomes or outcomes[0].record.status != queue.JobStatus.SUCCEEDED:
+            return FAIL
+        if outcomes[0].result is None or not outcomes[0].result.ok:
+            return FAIL
+        # task body idempotent: same ctx -> same result, 0 effects (re-run is safe).
+        handler = tasks.TASK_REGISTRY[task_name]
+        ctx = tasks.TaskContext(job_id="j", task_name=task_name, payload={"marker": "m"})
+        if handler(ctx) != handler(ctx) or handler(ctx).effects != 0:
+            return FAIL
+        # unknown task -> dead-letter (fail-closed), never dropped.
+        q2 = queue.JobQueue()
+        q2.enqueue("does_not_exist_task")
+        o2 = worker.drain(q2, sleep=lambda s: None)
+        if not o2 or o2[0].record.status != queue.JobStatus.DEAD:
+            return FAIL
+
+        # (iii) connectors secret-free + fail-closed.
+        base = _load_pkg_module(server, "app.connectors.base")
+        # SecretRef.resolve() fails closed on a missing env var.
+        try:
+            base.SecretRef(env_name="DEFINITELY_UNSET_TOKEN_XYZ").resolve()
+            return FAIL
+        except base.ConnectorAuthError:
+            pass
+        # RateLimiter fails closed over budget.
+        rl = base.RateLimiter(capacity=1, window_seconds=1000)
+        rl.acquire(now=0.0)
+        try:
+            rl.acquire(now=0.0)
+            return FAIL
+        except base.ConnectorRateLimited:
+            pass
+        # with_retry fails closed (ConnectorUnavailable) on exhaustion — never a fake success.
+
+        def _always_fail():
+            raise base.ConnectorError("transient")
+
+        try:
+            base.with_retry(_always_fail, max_attempts=2, base_backoff=0.0, sleep=lambda s: None)
+            return FAIL
+        except base.ConnectorUnavailable:
+            pass
+
+        # NO secret literal in any adapter source; each adapter reads {KIND}_API_TOKEN by reference.
+        secret_pat = re.compile(r"sk_live|sk_test|whsec_|pk_live|pk_test|Bearer\s+[A-Za-z0-9]")
+        for adapter_rel in adapters:
+            src = (a / adapter_rel).read_text(encoding="utf-8")
+            if secret_pat.search(src):
+                return FAIL
+            if "SecretRef(env_name=" not in src:
+                return FAIL  # the credential must be a reference, not inline
+        # keys-only connectors env: no value after '='.
+        conn_env = (server / ".env.connectors.example").read_text(encoding="utf-8")
+        saw_key = False
+        for line in conn_env.splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            if "=" not in s:
+                return FAIL
+            key, _, value = s.partition("=")
+            if value.strip() != "" or not key.strip():
+                return FAIL  # a non-empty RHS would be a leaked secret value
+            saw_key = True
+        if not saw_key:
+            return FAIL
+
+        # (iv) owner flag non-vacuous: client adds white-label + tenant scoping.
+        if "admin/src/theme/brand.ts" not in files_a or "server/app/tenant_scope.py" not in files_a:
+            return FAIL
+        ri = tmp / "ri"
+        _, files_ri = _build_automation(spec_text, ri, owner="RIG-internal")
+        if not files_ri:
+            return FAIL
+        if "admin/src/theme/brand.ts" in files_ri or "server/app/tenant_scope.py" in files_ri:
+            return FAIL
+        # RIG-internal is STILL a full A3 (jobs + connectors + control UI present).
+        if (
+            "server/app/jobs/worker.py" not in files_ri
+            or "server/app/connectors/base.py" not in files_ri
+            or "admin/src/App.tsx" not in files_ri
+        ):
+            return FAIL
+
+        # (i) control UI consumes the typed seam: dataProvider operation_ids ⊆ the seam.
+        seam = _json.loads((server / "openapi.json").read_text(encoding="utf-8"))
+        seam_ops = {op["operationId"] for p in seam["paths"].values() for op in p.values()}
+        dp_src = (a / "admin" / "src" / "providers" / "dataProvider.ts").read_text(encoding="utf-8")
+        dp_block = dp_src.split("automationOperations = [", 1)
+        if len(dp_block) != 2:
+            return FAIL
+        dp_ops = set(re.findall(r'"(\w+)",', dp_block[1]))
+        if not dp_ops or not dp_ops <= seam_ops:
+            return FAIL  # the UI must reference only real seam operationIds
+
+        # (vii) FE / BE / A4 paths UNAFFECTED.
+        from ..studio import AppStudio
+        fe = tmp / "fe"
+        AppStudio().run(
+            {"spec_text": "A single-page contact form app called LeadGrab.",
+             "target_dir": str(fe), "run_npm": False}
+        )
+        if (fe / "server").exists() or (fe / "admin").exists():
+            return FAIL
+        be = tmp / "be"
+        AppStudio().run(
+            {"spec_text": "A notes API backend with notes and tags. Uses auth.",
+             "target_dir": str(be), "backend": True, "run_npm": False}
+        )
+        if not (be / "server").exists():
+            return FAIL
+        if (be / "server" / "app" / "jobs").exists() or (be / "server" / "app" / "connectors").exists():
+            return FAIL  # backend-only must not emit the A3 automation tier
+        if (be / "admin").exists():
+            return FAIL  # backend-only must not emit the A3 control UI
+        a4 = tmp / "a4"
+        _build_saas(
+            "A project management SaaS with projects and tasks. Uses auth and stripe billing.",
+            a4, owner="client",
+        )
+        if (a4 / "server" / "app" / "jobs").exists() or (a4 / "server" / "app" / "connectors").exists():
+            return FAIL  # A4 must not emit the A3 automation tier
+        if (a4 / "admin").exists():
+            return FAIL  # A4 must not emit the A3 control UI
+    finally:
+        # restore sys.modules (drop the generated-tree modules we imported).
+        for name in list(_sys.modules.keys()):
+            if name not in saved_modules:
+                del _sys.modules[name]
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
+def test_023_a3_automation_boots_and_serves_control_api():
+    """regression_023 (P4b / A3_AUTOMATION — the A1 substrate inside A3 STILL BOOTS and
+    the automation control API is reachable in the running app).
+
+    test_022 proves the A3 tree is correct, deterministic, secret-free, fail-closed, and
+    that the jobs/connectors tiers IMPORT and run in-process. What it does NOT prove is the
+    strongest claim of the archetype: that composing the A3 automation tier (jobs/worker/
+    scheduler + connectors + the wired automation router) ON TOP of the A1 backend does not
+    break the A1 boot, and that the control API actually SERVES once mounted. This test
+    closes that gap empirically — mirroring test_017/test_018's honest-skip + Docker-gated
+    discipline so it is fast and non-flaky by default but a real boot under
+    RIG_RUN_BOOT_GATE=1.
+
+    Real assertions (all must hold):
+      (i)   STRUCTURAL (no Docker): the composed A3 app emits a bootable A1 substrate —
+            server/app/main.py, server/openapi.json with a createable resource, the paired
+            UUID-PK fix (migration server_default + model default_factory, the bytes a live
+            INSERT needs), AND the automation router is wired into the app factory (import
+            + include before `return app`, proven by AST, not just substring) so the control
+            API is genuinely mounted, not merely present on disk.
+      (ii)  HONEST SKIP: with Docker forced unavailable, the boot harness on the A3 server
+            returns DOCKER_UNAVAILABLE (never a fake pass, never booted) — the fail-closed
+            property proven where the work happens.
+      (iii) REAL BOOT (only under RIG_RUN_BOOT_GATE=1, a Docker box): the A1 substrate inside
+            the A3 app boots for real against an ephemeral Postgres — health 200 + a CRUD
+            round-trip succeeds (the UUID-PK default survives a real INSERT/SELECT), proving
+            the automation composition did NOT break the substrate. AND the automation
+            control endpoints (/automation/jobs, /automation/connectors, /automation/
+            schedules, /automation/runs) each return 200 with data sourced from the
+            DETERMINISTIC registries (jobs == registered task names; connectors == the
+            integration kinds), proving the control API is reachable + coherent in the
+            running app — not just wired on disk. The connectors list carries NO secret
+            value (names only, by reference).
+    """
+    import ast
+    import json as _json
+    import os
+    import re
+    import socket
+    import subprocess
+    import uuid as _uuid
+
+    from ..studio import AppStudio
+    import app_studio.gates.ephemeral_env as _eenv
+
+    spec_text = (
+        "A support ticket automation app with tickets and agents. "
+        "Uses auth and stripe billing and email and sms."
+    )
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        app_dir = tmp / "a3"
+        hash_a, files_a = _build_automation(spec_text, app_dir, owner="client")
+        if hash_a in ("", _EMPTY_TREE_SHA256):
+            return FAIL
+        server = app_dir / "server"
+        if not server.exists():
+            return FAIL
+
+        # ---- (i) the composed A3 app carries a BOOTABLE A1 substrate. ----
+        main_path = server / "app" / "main.py"
+        seam_path = server / "openapi.json"
+        if not (main_path.exists() and seam_path.exists()):
+            return FAIL
+        doc = _json.loads(seam_path.read_text(encoding="utf-8"))
+        # a createable resource must exist (the CRUD probe needs it).
+        has_post = any("post" in ops for ops in doc.get("paths", {}).values())
+        if not has_post:
+            return FAIL
+
+        # the paired UUID-PK fix (the live-INSERT bytes) is present on the A3 build too.
+        mig = (server / "alembic" / "versions" / "0001_init.py").read_text(encoding="utf-8")
+        if 'server_default=sa.text("gen_random_uuid()")' not in mig:
+            return FAIL
+        model_files = [
+            m for m in (server / "app" / "models").glob("*.py") if m.name != "__init__.py"
+        ]
+        if not model_files:
+            return FAIL
+        for mf in model_files:
+            mtree = ast.parse(mf.read_text(encoding="utf-8"))
+            id_has_factory = any(
+                isinstance(n, ast.AnnAssign)
+                and isinstance(n.target, ast.Name)
+                and n.target.id == "id"
+                and isinstance(n.value, ast.Call)
+                and ("default_factory" in {k.arg for k in n.value.keywords}
+                     or "default" in {k.arg for k in n.value.keywords})
+                for n in ast.walk(mtree)
+            )
+            if not id_has_factory:
+                return FAIL
+
+        # the automation router is wired into the app factory via AST: an import of
+        # `automation_router` AND an `app.include_router(automation_router)` call inside
+        # the factory, before its `return app`. AST (not substring) so a docstring/comment
+        # mention can't satisfy it.
+        main_tree = ast.parse(main_path.read_text(encoding="utf-8"))
+        imports_router = any(
+            isinstance(n, ast.ImportFrom)
+            and any(a.asname == "automation_router" or a.name == "automation_router" for a in n.names)
+            for n in ast.walk(main_tree)
+        )
+        if not imports_router:
+            return FAIL
+        includes_router = False
+        for node in ast.walk(main_tree):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "include_router"):
+                arg_src = ast.dump(node)
+                if "automation_router" in arg_src:
+                    includes_router = True
+                    break
+        if not includes_router:
+            return FAIL
+
+        # ---- (ii) HONEST SKIP: Docker forced unavailable -> DOCKER_UNAVAILABLE, never a pass. ----
+        _orig = _eenv.docker_available
+        try:
+            _eenv.docker_available = lambda: False
+            skip_outcome = _eenv.boot_and_probe(server, archetype="A3_AUTOMATION")
+        finally:
+            _eenv.docker_available = _orig
+        if not skip_outcome.docker_unavailable:
+            return FAIL
+        if skip_outcome.booted:
+            return FAIL
+
+        # ---- (iii) REAL BOOT + control-API reachability (only under RIG_RUN_BOOT_GATE=1). ----
+        if os.environ.get("RIG_RUN_BOOT_GATE") == "1":
+            if not _eenv.docker_available():
+                return FAIL  # the env var demands Docker; absent ⇒ honest fail
+            # (iii.a) the A1 substrate inside A3 boots for real — health 200 + CRUD ok.
+            outcome = _eenv.boot_and_probe(server, archetype="A3_AUTOMATION")
+            if not outcome.booted or outcome.health_status != 200 or not outcome.crud_ok:
+                return FAIL
+
+            # (iii.b) the automation control API is REACHABLE + COHERENT in the running app.
+            # Boot the app once more against an ephemeral PG and probe the control endpoints,
+            # asserting they return 200 with data sourced from the deterministic registries.
+            boot_python = _eenv._provision_boot_python(server, tmp / "bootpy")
+            if boot_python is None:
+                return FAIL  # under RIG_RUN_BOOT_GATE=1 a missing interpreter is a hard fail
+            boot_id = _uuid.uuid4().hex[:12]
+            container = f"rig-a3-ctlapi-{boot_id}"
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.bind(("127.0.0.1", 0))
+            host_port = s.getsockname()[1]
+            s.close()
+            run = subprocess.run(
+                [
+                    _eenv.DOCKER_BIN, "run", "-d", "--rm", "--name", container,
+                    "-e", "POSTGRES_PASSWORD=postgres", "-e", "POSTGRES_USER=postgres",
+                    "-e", "POSTGRES_DB=appdb",
+                    "-p", f"127.0.0.1:{host_port}:5432", _eenv.POSTGRES_IMAGE,
+                ],
+                capture_output=True, text=True, timeout=120,
+            )
+            if run.returncode != 0:
+                return FAIL
+            try:
+                if not _eenv._wait_pg_ready(container, _eenv.DB_READY_TIMEOUT):
+                    return FAIL
+                dsn = f"postgresql+psycopg://postgres:postgres@127.0.0.1:{host_port}/appdb"
+                driver = (
+                    "import json, os, sys, importlib\n"
+                    "sys.path.insert(0, os.environ['SERVER_DIR'])\n"
+                    "from alembic.config import Config as AC\n"
+                    "from alembic import command as ac\n"
+                    "cfg = AC(os.path.join(os.environ['SERVER_DIR'], 'alembic.ini'))\n"
+                    "cfg.set_main_option('script_location', os.path.join(os.environ['SERVER_DIR'], 'alembic'))\n"
+                    "cfg.set_main_option('sqlalchemy.url', os.environ['DATABASE_URL'])\n"
+                    "ac.upgrade(cfg, 'head')\n"
+                    "m = importlib.import_module('app.main'); app = m.app\n"
+                    "from fastapi.testclient import TestClient\n"
+                    "c = TestClient(app)\n"
+                    "out = {'health': c.get('/health').status_code, 'eps': {}}\n"
+                    "for path in ('/automation/jobs', '/automation/connectors', '/automation/schedules', '/automation/runs'):\n"
+                    "    r = c.get(path)\n"
+                    "    out['eps'][path] = {'status': r.status_code, 'body': (r.json() if r.status_code == 200 else r.text[:120])}\n"
+                    "print(json.dumps(out))\n"
+                )
+                child_env = dict(os.environ)
+                child_env["SERVER_DIR"] = str(server)
+                child_env["DATABASE_URL"] = dsn
+                proc = subprocess.run(
+                    [boot_python, "-c", driver],
+                    capture_output=True, text=True, timeout=_eenv.BOOT_TIMEOUT, env=child_env,
+                )
+                payload = None
+                for line in reversed((proc.stdout or "").splitlines()):
+                    try:
+                        payload = _json.loads(line)
+                        break
+                    except Exception:
+                        continue
+                if payload is None:
+                    return FAIL  # no JSON ⇒ the app did not serve the control API
+                if payload.get("health") != 200:
+                    return FAIL
+                eps = payload.get("eps", {})
+                for path in ("/automation/jobs", "/automation/connectors",
+                             "/automation/schedules", "/automation/runs"):
+                    if eps.get(path, {}).get("status") != 200:
+                        return FAIL  # a control endpoint did not serve in the running app
+                # coherence: jobs == registered task names; connectors == integration kinds.
+                jobs = eps["/automation/jobs"]["body"].get("jobs", [])
+                conns = eps["/automation/connectors"]["body"].get("connectors", [])
+                if "sync_ticket" not in jobs:
+                    return FAIL  # the derived task is not served
+                if not ({"auth", "email", "openai", "sms", "stripe"} <= set(conns)):
+                    return FAIL  # the integration connectors are not served
+                # the served connectors list carries NO secret value (names only).
+                if re.search(r"sk_live|sk_test|whsec_|pk_live|pk_test", _json.dumps(eps)):
+                    return FAIL
+            finally:
+                subprocess.run(
+                    [_eenv.DOCKER_BIN, "rm", "-f", container],
+                    capture_output=True, text=True, timeout=30,
+                )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
@@ -1787,6 +2343,16 @@ TESTS: list[RegressionTest] = [
         id="regression_021", name="a4_saas_proof_backbone",
         description="A4_SAAS through the P3 gate runner: every static gate (G01,G02,G03,G05,G06,G07,G08) PASSES on the composed full-stack artifact for BOTH owners, blocking + hash-bound; the determinism gate G05 rebuilds the artifact in its OWN archetype+owner and byte-matches (not a smaller backend-only A1 replay that would falsely DRIFT) and is content-bound (mutating one emitted byte turns G05 RED); the DoD is a computed hard AND (TRUE on the clean set, FALSE on a single RED gate); owner=client adds white-label theme + tenant scoping and still clears the whole backbone (G-OWNER-2)",
         expected=PASS, severity=Severity.CRITICAL, run=test_021_a4_saas_proof_backbone,
+    ),
+    RegressionTest(
+        id="regression_022", name="a3_automation_webapp",
+        description="A3_AUTOMATION: the A1 backend + a job/worker/scheduler runtime (idempotent queue, retry/backoff worker, dead-letter on exhaustion, deterministic schedule registry validated against typed task handlers) + a connector framework (one adapter per IntegrationSpec, FAIL-CLOSED + rate-limited + retry/backoff, credential read BY REFERENCE {KIND}_API_TOKEN — never inline, keys-only env) + a config-driven control UI (admin/ dashboard listing connectors/jobs/runs/schedules over the typed OpenAPI seam) + the owner flag (owner=client adds white-label admin theme + tenant-scoping middleware, RIG-internal adds neither but is still a full A3); the automation router is wired into main.py; double-build byte-identical; all server .py compile; the jobs tier imports with no circular import and worker/queue/scheduler run end-to-end; frontend-only, backend-only, and A4 paths emit no automation tier / no control UI",
+        expected=PASS, severity=Severity.CRITICAL, run=test_022_a3_automation_webapp,
+    ),
+    RegressionTest(
+        id="regression_023", name="a3_automation_boots_and_serves_control_api",
+        description="A3_AUTOMATION boot + control-API coherence: the composed A3 app carries a BOOTABLE A1 substrate (main.py + seam with a createable resource + the paired UUID-PK fix) and the automation router is wired into the app factory via AST (import + include_router(automation_router) before return app, not a substring); the boot harness HONESTLY reports DOCKER_UNAVAILABLE when Docker is forced absent (never a fake pass, never booted); and under RIG_RUN_BOOT_GATE=1 the A1 substrate INSIDE the A3 app boots for real against an ephemeral Postgres (health 200 + CRUD round-trip — the automation composition does not break the substrate) AND the control endpoints (/automation/jobs|connectors|schedules|runs) each serve 200 with data sourced from the deterministic registries (jobs == registered task names, connectors == integration kinds), carrying no secret value — proving the control API is reachable + coherent in the RUNNING app, not just wired on disk",
+        expected=PASS, severity=Severity.CRITICAL, run=test_023_a3_automation_boots_and_serves_control_api,
     ),
 ]
 

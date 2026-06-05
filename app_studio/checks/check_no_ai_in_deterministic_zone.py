@@ -69,6 +69,13 @@ Z0_MODULES: tuple[str, ...] = (
     "agents/saas/frontend_emitter.py",
     "agents/saas/billing_emitter.py",
     "agents/saas/owner_overlay.py",
+    # A3_AUTOMATION composition (P4b) — Z0 control + Z1 template emitters.
+    "agents/automation/__init__.py",
+    "agents/automation/_render.py",
+    "agents/automation/worker_emitter.py",
+    "agents/automation/connector_emitter.py",
+    "agents/automation/control_ui_emitter.py",
+    "agents/automation/owner_overlay.py",
     # verification / determinism / control contracts
     "determinism.py",
     "smoke.py",

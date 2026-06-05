@@ -82,6 +82,24 @@ def _wants_saas(payload: dict, spec: AppSpec) -> bool:
     return False
 
 
+def _wants_automation(payload: dict, spec: AppSpec) -> bool:
+    """True iff this build should run the A3_AUTOMATION composition.
+
+    A3 mode is OPT-IN, same discipline as backend/SaaS mode: it activates only when the
+    caller explicitly asks for the A3 archetype (payload `archetype: "a3_automation"`/"a3"/
+    "automation") or the parsed spec already carries `archetype == A3_AUTOMATION`. A3
+    implies the A1 backend (it composes on top of it), so `_wants_backend` returns True
+    whenever `_wants_automation` does. Frontend-only, backend-only, and A4 paths never
+    reach A3.
+    """
+    archetype = str(payload.get("archetype", "")).strip().lower()
+    if archetype in ("a3_automation", "a3", "automation"):
+        return True
+    if spec.archetype == Archetype.A3_AUTOMATION:
+        return True
+    return False
+
+
 def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     """True iff this build should run the A1 backend pipeline.
 
@@ -99,6 +117,8 @@ def _wants_backend(payload: dict, spec: AppSpec) -> bool:
     if archetype in ("a1_backend", "a1", "backend"):
         return True
     if _wants_saas(payload, spec):
+        return True
+    if _wants_automation(payload, spec):
         return True
     if spec.has_backend or spec.backend is not None:
         return True
@@ -268,6 +288,7 @@ class AppStudio(Studio):
         # mode is forced on whenever SaaS mode is on. `owner` (D7 Axis 2) is resolved
         # once here for the composition + the proof gate context.
         has_saas = _wants_saas(input_payload, spec)
+        has_automation = _wants_automation(input_payload, spec)
         has_backend = _wants_backend(input_payload, spec)
         owner = _resolve_owner(input_payload, spec)
         if has_backend:
@@ -373,6 +394,27 @@ class AppStudio(Studio):
                 raise StudioError(f"A4_SAAS composition failed: {exc}") from exc
 
         # ------------------------------------------------------------------ #
+        # Step 6d — A3_AUTOMATION composition (P4b; ONLY when A3 mode is active)
+        # ------------------------------------------------------------------ #
+        # A3 = the A1 backend (already emitted above into server/) + a job/worker/scheduler
+        # runtime + a connector framework (one fail-closed, rate-limited, secrets-by-reference
+        # adapter per IntegrationSpec) + a config-driven control UI (dashboard listing
+        # connectors/jobs/runs/schedules over the typed OpenAPI seam) + the owner flag
+        # (owner=client adds white-label admin theming + tenant scoping; RIG-internal adds nothing).
+        #
+        # Offline + deterministic: same spec + owner -> byte-identical A3 subtree. The
+        # frontend-only, backend-only, and A4 paths never reach this branch, so their
+        # byte-shape + determinism proofs stay green. Connector credentials are read BY
+        # REFERENCE (fail-closed) — no secret value ever appears in the artifact.
+        if has_automation:
+            try:
+                from .agents.automation import compose as automation_compose
+                automation_files = automation_compose(spec, target_dir, owner=owner)
+                all_files.extend(automation_files)
+            except Exception as exc:
+                raise StudioError(f"A3_AUTOMATION composition failed: {exc}") from exc
+
+        # ------------------------------------------------------------------ #
         # Step 7 — Optional npm install (OFF by default: generation is offline)
         # ------------------------------------------------------------------ #
         # C1: the generation path must make zero outward calls. npm install pulls
@@ -408,9 +450,15 @@ class AppStudio(Studio):
                 from .gates._context import GateContext
                 from .gates.runner import run_and_emit
 
+                if has_saas:
+                    _gate_archetype = "A4_SAAS"
+                elif has_automation:
+                    _gate_archetype = "A3_AUTOMATION"
+                else:
+                    _gate_archetype = str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND"
                 ctx = GateContext(
                     target_dir=target_dir,
-                    archetype=("A4_SAAS" if has_saas else str(input_payload.get("archetype", "A1_BACKEND")) or "A1_BACKEND"),
+                    archetype=_gate_archetype,
                     owner=owner,
                     spec_text=spec_text,
                     spec_hash=spec.spec_hash or "",

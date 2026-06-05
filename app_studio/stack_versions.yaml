@@ -41,6 +41,14 @@ saas_frontend:
   types_react: "18.3.11"
   types_react_dom: "18.3.0"
 
+# --- A3_AUTOMATION control-UI pins (Refine admin — the narrow D5 exception, F3) ---
+# Exact pins (no carets) so the generated A3 admin package.json is byte-stable. Refine is
+# used AS A CONFIGURED DEPENDENCY (its own carve-out from D5, bounded to A3's admin UI).
+# Vite/React/TS pins are shared from the `frontend` block above.
+automation_admin:
+  refine_core: "4.54.1"
+  refine_simple_rest: "5.0.10"
+
 # --- generator-side pins (the studio's OWN supply chain — Round-1 miss) -----
 generator:
   jinja2: "3.1.4"

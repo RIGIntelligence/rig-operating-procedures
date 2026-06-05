@@ -50,9 +50,9 @@ def _rebuild_hash(ctx: GateContext, out_dir: Path) -> str:
         "owner": ctx.owner,
         "run_npm": False,
     }
-    # A4 composes on the A1 backend; A1 is a backend; anything that emitted a server/
+    # A4/A3 compose on the A1 backend; A1 is a backend; anything that emitted a server/
     # tree must replay with the backend pipeline on so the server subtree is reproduced.
-    if arch.startswith("A1") or arch.startswith("A4") or ctx.has_backend:
+    if arch.startswith("A1") or arch.startswith("A4") or arch.startswith("A3") or ctx.has_backend:
         payload["backend"] = True
     out = AppStudio().run(payload)
     if out.status != "ok" or not out_dir.exists():
