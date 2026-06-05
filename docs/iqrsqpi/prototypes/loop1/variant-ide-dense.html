@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIG App Studio — Build Spectator (IDE-dense)</title>
+<style>
+  /* ============================================================
+     RIG App Studio — IDE-dense build spectator
+     Single-file mock. No external assets. 1440px desktop / Tauri.
+     ============================================================ */
+  :root {
+    /* Surfaces — layered near-black, blue-cool, like a tuned IDE */
+    --bg-0: #0b0d11;      /* app chrome / deepest */
+    --bg-1: #0f1218;      /* rails */
+    --bg-2: #12161e;      /* panels */
+    --bg-3: #161b25;      /* raised cards / inputs */
+    --bg-4: #1d2430;      /* hover */
+    --bg-editor: #0d1016; /* code surface */
+
+    --line: #1f2733;      /* hairline borders */
+    --line-soft: #19202b;
+    --line-strong: #2b3543;
+
+    /* Text */
+    --tx-0: #e6edf6;      /* primary */
+    --tx-1: #aab6c6;      /* secondary */
+    --tx-2: #6f7d90;      /* tertiary / labels */
+    --tx-3: #4b5566;      /* faint / gutter */
+
+    /* Accents */
+    --acc: #4d8dff;       /* RIG blue — primary action / current */
+    --acc-dim: #2a4a7a;
+    --green: #46c98b;     /* pass / determinism */
+    --green-dim: #1f6f4d;
+    --green-bg: rgba(70,201,139,.10);
+    --amber: #e7b450;     /* AI-authored / caution */
+    --amber-bg: rgba(231,180,80,.10);
+    --violet: #b18cff;    /* vetted-OSS */
+    --violet-bg: rgba(177,140,255,.10);
+    --red: #ff6a78;       /* fail / removed */
+    --red-bg: rgba(255,106,120,.10);
+    --teal: #3fd0d6;
+
+    /* Diff gutters */
+    --diff-add-bg: rgba(70,201,139,.09);
+    --diff-add-gutter: rgba(70,201,139,.55);
+    --diff-del-bg: rgba(255,106,120,.08);
+    --diff-del-gutter: rgba(255,106,120,.5);
+
+    /* Syntax */
+    --syn-kw: #ff8fb3;    /* keywords */
+    --syn-fn: #6cb6ff;    /* functions */
+    --syn-cls: #f0c674;   /* classes/types */
+    --syn-str: #9fe0a0;   /* strings */
+    --syn-num: #d8a0ff;   /* numbers */
+    --syn-com: #5a6675;   /* comments */
+    --syn-dec: #c8a4ff;   /* decorators */
+    --syn-pun: #8a99ad;   /* punctuation */
+
+    --mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+    --r-sm: 5px;
+    --r-md: 8px;
+    --r-lg: 11px;
+
+    --rail-l: 248px;
+    --rail-r: 396px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg-0);
+    color: var(--tx-0);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #232c39; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #2e3a4a; background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .mono { font-family: var(--mono); font-feature-settings: "liga" 0; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ============================ APP SHELL ============================ */
+  .app {
+    display: grid;
+    grid-template-rows: 40px 1fr 26px;
+    grid-template-columns: var(--rail-l) 1fr var(--rail-r);
+    grid-template-areas:
+      "top   top   top"
+      "left  main  right"
+      "status status status";
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ---------- TITLE BAR ---------- */
+  .titlebar {
+    grid-area: top;
+    background: linear-gradient(180deg, #0e1117, #0b0d11);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 12px 0 14px;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .traffic { display: flex; gap: 8px; align-items: center; padding-right: 4px; }
+  .traffic i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .traffic i:nth-child(1){ background:#ff5f57; }
+  .traffic i:nth-child(2){ background:#febc2e; }
+  .traffic i:nth-child(3){ background:#28c840; }
+  .brand { display:flex; align-items:center; gap: 9px; }
+  .brand .glyph {
+    width: 19px; height: 19px; border-radius: 5px;
+    background: conic-gradient(from 210deg, var(--acc), var(--violet), var(--teal), var(--acc));
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset, 0 2px 8px rgba(77,141,255,.4);
+    position: relative;
+  }
+  .brand .glyph::after{
+    content:""; position:absolute; inset:5px; border-radius:2px; background: var(--bg-0);
+  }
+  .brand b { font-size: 12.5px; font-weight: 640; letter-spacing: .2px; }
+  .brand .sub { color: var(--tx-2); font-size: 11px; font-weight: 500; }
+  .runchip {
+    margin-left: 4px;
+    display:flex; align-items:center; gap:7px;
+    background: var(--bg-3); border: 1px solid var(--line-strong);
+    border-radius: 999px; padding: 3px 10px 3px 8px;
+    font-size: 11px; color: var(--tx-1);
+  }
+  .runchip .dot { width:6px; height:6px; border-radius:50%; background: var(--acc); box-shadow: 0 0 8px var(--acc); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{ opacity:1; transform: scale(1);} 50%{ opacity:.45; transform: scale(.82);} }
+  .runchip code { color: var(--tx-0); font-family: var(--mono); font-size: 10.5px; }
+
+  .top-spacer { flex: 1; }
+
+  .mode-toggle {
+    display:flex; background: var(--bg-2); border:1px solid var(--line); border-radius: 7px; padding: 2px; gap:2px;
+  }
+  .mode-toggle button {
+    font-family: var(--sans); font-size: 11px; color: var(--tx-2);
+    background: transparent; border: none; padding: 4px 11px; border-radius: 5px; cursor: pointer;
+    display:flex; align-items:center; gap:6px; font-weight: 550;
+  }
+  .mode-toggle button.on { background: var(--bg-4); color: var(--tx-0); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .mode-toggle button:not(.on):hover { color: var(--tx-1); }
+  .mode-toggle button .ico { width:13px; height:13px; opacity:.85; }
+
+  .replay {
+    display:flex; align-items:center; gap:8px;
+    background: var(--bg-2); border:1px solid var(--line); border-radius:7px; padding: 3px 4px 3px 9px;
+  }
+  .replay .scrub { width: 132px; height: 4px; background: var(--line-strong); border-radius: 3px; position: relative; }
+  .replay .scrub .fill { position:absolute; left:0; top:0; bottom:0; width: 61%; background: linear-gradient(90deg, var(--acc-dim), var(--acc)); border-radius:3px; }
+  .replay .scrub .knob { position:absolute; left: 61%; top:50%; transform: translate(-50%,-50%); width:11px; height:11px; border-radius:50%; background:#dfe8f3; box-shadow: 0 0 0 3px rgba(77,141,255,.25); }
+  .replay .tc { color: var(--tx-2); font-size: 10.5px; font-family: var(--mono); }
+  .iconbtn {
+    width: 26px; height: 24px; border-radius: 5px; border:1px solid transparent; background: transparent;
+    color: var(--tx-1); cursor:pointer; display:grid; place-items:center;
+  }
+  .iconbtn:hover { background: var(--bg-4); color: var(--tx-0); }
+  .iconbtn svg { width: 13px; height: 13px; }
+
+  .btn-stop {
+    display:flex; align-items:center; gap:7px;
+    background: linear-gradient(180deg, #2a1418, #20100f);
+    border: 1px solid #5a2730;
+    color: #ff8a93; font-weight: 600; font-size: 11.5px;
+    padding: 6px 13px; border-radius: 7px; cursor: pointer;
+    box-shadow: 0 1px 0 rgba(255,106,120,.08) inset;
+  }
+  .btn-stop:hover { background: linear-gradient(180deg, #361a1f, #281312); border-color: #7a3540; color:#ffb3b9; }
+  .btn-stop .sq { width: 9px; height: 9px; border-radius: 2px; background: var(--red); box-shadow: 0 0 8px rgba(255,106,120,.6); }
+
+  /* ============================ LEFT RAIL — STEP GRAPH ============================ */
+  .rail-l {
+    grid-area: left;
+    background: var(--bg-1);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .rail-head {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 11px 14px 9px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .rail-head h2 { font-size: 10.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--tx-2); font-weight: 650; }
+  .rail-head .count { font-size: 10px; color: var(--tx-3); font-family: var(--mono); }
+
+  .archetype-card {
+    margin: 12px 12px 6px; padding: 10px 11px;
+    background: var(--bg-3); border: 1px solid var(--line);
+    border-radius: var(--r-md);
+  }
+  .archetype-card .row1 { display:flex; align-items:center; gap:8px; margin-bottom: 6px; }
+  .archetype-card .tag {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--acc); background: rgba(77,141,255,.12);
+    border: 1px solid var(--acc-dim); border-radius: 4px; padding: 1px 6px;
+  }
+  .archetype-card .name { font-size: 12px; font-weight: 600; color: var(--tx-0); }
+  .archetype-card .desc { font-size: 11px; color: var(--tx-2); line-height: 1.4; }
+  .archetype-card .spine { margin-top: 8px; display:flex; align-items:center; gap:6px; font-size: 10.5px; color: var(--tx-2); }
+  .archetype-card .spine .bar { flex:1; height:4px; background: var(--line-strong); border-radius:3px; overflow:hidden; }
+  .archetype-card .spine .bar i { display:block; height:100%; width: 78%; background: linear-gradient(90deg, var(--violet), var(--acc)); }
+  .archetype-card .spine b { color: var(--violet); font-family: var(--mono); font-weight:700; }
+
+  .steps { flex:1; overflow-y:auto; padding: 8px 0 14px; }
+  .step {
+    position: relative;
+    display: grid; grid-template-columns: 30px 1fr; align-items: start;
+    padding: 2px 14px 2px 12px;
+    cursor: default;
+  }
+  /* connector spine */
+  .step::before {
+    content:""; position:absolute; left: 24px; top: 0; bottom: 0; width: 2px; background: var(--line-strong);
+  }
+  .step:first-child::before { top: 16px; }
+  .step:last-child::before { bottom: calc(100% - 16px); }
+  .step .node {
+    position: relative; z-index: 1;
+    width: 16px; height: 16px; margin-top: 6px; margin-left: 8px;
+    border-radius: 50%; display:grid; place-items:center;
+    background: var(--bg-1); border: 2px solid var(--line-strong);
+  }
+  .step .node svg { width: 9px; height: 9px; }
+  .step.done .node { border-color: var(--green); background: rgba(70,201,139,.12); }
+  .step.done .node svg { color: var(--green); }
+  .step.current .node {
+    border-color: var(--acc); background: rgba(77,141,255,.16);
+    box-shadow: 0 0 0 4px rgba(77,141,255,.14), 0 0 14px rgba(77,141,255,.5);
+    animation: nodepulse 1.8s ease-in-out infinite;
+  }
+  @keyframes nodepulse { 0%,100%{ box-shadow: 0 0 0 4px rgba(77,141,255,.14), 0 0 14px rgba(77,141,255,.45);} 50%{ box-shadow: 0 0 0 6px rgba(77,141,255,.05), 0 0 6px rgba(77,141,255,.25);} }
+  .step.current .node .spin {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 2px solid rgba(77,141,255,.3); border-top-color: var(--acc);
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .step.pending .node { border-color: var(--line-strong); }
+  .step.pending .node i { width:4px; height:4px; border-radius:50%; background: var(--tx-3); }
+
+  .step .body { padding: 4px 0 8px 8px; }
+  .step .ttl { font-size: 12px; font-weight: 550; color: var(--tx-1); display:flex; align-items:center; gap:7px; }
+  .step.done .ttl { color: var(--tx-1); }
+  .step.current .ttl { color: var(--tx-0); font-weight: 640; }
+  .step.pending .ttl { color: var(--tx-3); }
+  .step .meta { font-size: 10px; color: var(--tx-3); font-family: var(--mono); margin-top: 2px; display:flex; gap: 8px; }
+  .step .meta .ok { color: var(--green); }
+  .step.current .meta { color: var(--acc); }
+  .step .kind {
+    font-size: 9px; font-weight: 700; letter-spacing:.4px; text-transform: uppercase;
+    padding: 1px 5px; border-radius: 3px; font-family: var(--mono);
+  }
+  .kind.det { color: var(--green); background: var(--green-bg); border:1px solid var(--green-dim); }
+  .kind.ai  { color: var(--amber); background: var(--amber-bg); border:1px solid rgba(231,180,80,.3); }
+  .kind.oss { color: var(--violet); background: var(--violet-bg); border:1px solid rgba(177,140,255,.3); }
+
+  .step.current .body {
+    background: linear-gradient(90deg, rgba(77,141,255,.07), transparent);
+    border-radius: 6px; margin-right: 6px;
+  }
+
+  /* ============================ MAIN — CODE EDITOR ============================ */
+  .main { grid-area: main; background: var(--bg-editor); display:flex; flex-direction: column; overflow:hidden; }
+
+  .tabs { display:flex; align-items:stretch; background: var(--bg-0); border-bottom: 1px solid var(--line); height: 35px; }
+  .tab {
+    display:flex; align-items:center; gap:8px; padding: 0 14px;
+    font-size: 12px; color: var(--tx-2); border-right: 1px solid var(--line-soft);
+    cursor: pointer; position: relative; max-width: 240px;
+  }
+  .tab .fi { width: 13px; height: 13px; }
+  .tab.active { background: var(--bg-editor); color: var(--tx-0); }
+  .tab.active::after { content:""; position:absolute; top:0; left:0; right:0; height:2px; background: var(--acc); }
+  .tab.dirty .fi-dot { width:7px; height:7px; border-radius:50%; background: var(--amber); }
+  .tab .x { width:14px; height:14px; opacity:0; border-radius:3px; display:grid; place-items:center; color: var(--tx-2); }
+  .tab:hover .x { opacity:.7; }
+  .tab.active .x { opacity:.5; }
+  .tab .badge-w { margin-left:2px; }
+
+  .breadcrumb {
+    display:flex; align-items:center; gap:6px; padding: 5px 14px;
+    background: var(--bg-editor); border-bottom: 1px solid var(--line-soft);
+    font-size: 11px; color: var(--tx-2); font-family: var(--mono);
+  }
+  .breadcrumb .sep { color: var(--tx-3); }
+  .breadcrumb .cur { color: var(--tx-1); }
+  .breadcrumb .right { margin-left:auto; display:flex; gap:12px; align-items:center; }
+  .breadcrumb .right .stat { display:flex; align-items:center; gap:5px; font-size:10.5px; }
+  .breadcrumb .right .add { color: var(--green); }
+  .breadcrumb .right .del { color: var(--red); }
+  .breadcrumb .writing { color: var(--acc); display:flex; align-items:center; gap:6px; }
+  .breadcrumb .writing .lc { width:6px; height:6px; border-radius:50%; background: var(--acc); animation: pulse 1s ease-in-out infinite; }
+
+  /* code surface */
+  .editor { flex:1; overflow:auto; position: relative; }
+  .code {
+    font-family: var(--mono); font-size: 12.5px; line-height: 20px;
+    color: var(--tx-0); width: 100%; min-width: max-content;
+  }
+  .ln {
+    display: grid; grid-template-columns: 52px 14px 1fr; align-items: stretch;
+    white-space: pre;
+  }
+  .ln .g {
+    text-align: right; padding-right: 14px; color: var(--tx-3);
+    -webkit-user-select: none; user-select: none; font-size: 11.5px;
+    border-right: 1px solid transparent;
+  }
+  .ln .marker { text-align:center; color: transparent; -webkit-user-select:none; user-select:none; font-weight:700; }
+  .ln .c { padding-left: 12px; padding-right: 24px; }
+  .ln.add { background: var(--diff-add-bg); }
+  .ln.add .g { color: rgba(70,201,139,.7); border-right: 2px solid var(--diff-add-gutter); }
+  .ln.add .marker { color: var(--diff-add-gutter); }
+  .ln.del { background: var(--diff-del-bg); }
+  .ln.del .g { color: rgba(255,106,120,.65); border-right: 2px solid var(--diff-del-gutter); }
+  .ln.del .marker { color: var(--diff-del-gutter); }
+  .ln.cur { background: rgba(77,141,255,.06); }
+  .ln.cur .g { color: var(--acc); }
+
+  /* the "writing" caret line */
+  .ln.writing .c::after {
+    content:""; display:inline-block; width: 7px; height: 15px; vertical-align: -2px;
+    background: var(--acc); margin-left: 1px; animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* syntax */
+  .kw { color: var(--syn-kw); } .fn { color: var(--syn-fn); } .cls { color: var(--syn-cls); }
+  .str { color: var(--syn-str); } .num { color: var(--syn-num); } .com { color: var(--syn-com); font-style: italic; }
+  .dec { color: var(--syn-dec); } .pun { color: var(--syn-pun); } .self { color: #e58fc6; font-style: italic; }
+
+  /* inline hunk label */
+  .hunk-label {
+    display:grid; grid-template-columns: 66px 1fr; align-items:center;
+    background: rgba(77,141,255,.05); border-top:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);
+    font-family: var(--mono); font-size: 10.5px; color: var(--tx-2);
+  }
+  .hunk-label .gg { text-align:right; padding-right:14px; color: var(--tx-3); }
+  .hunk-label .ll { padding-left: 12px; color: var(--acc); }
+  .hunk-label .pill {
+    margin-left: 10px; font-size: 9px; color: var(--amber); background: var(--amber-bg);
+    border:1px solid rgba(231,180,80,.3); border-radius:3px; padding: 0 5px; letter-spacing:.3px;
+  }
+
+  /* per-hunk accept/reject (spectator-disabled, shows trust model) */
+  .hunk-actions { display:inline-flex; gap:4px; margin-left: 12px; }
+  .hunk-actions button {
+    font-family: var(--mono); font-size: 9.5px; padding: 1px 7px; border-radius: 4px; cursor: not-allowed;
+    border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--tx-3);
+  }
+
+  /* minimap-ish right edge inside editor */
+  .editor-foot {
+    display:flex; align-items:center; gap:14px; padding: 6px 16px;
+    background: var(--bg-0); border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10.5px; color: var(--tx-2);
+  }
+  .editor-foot .hash { color: var(--green); display:flex; align-items:center; gap:5px; }
+  .editor-foot .spacer { flex:1; }
+  .editor-foot .pos { color: var(--tx-2); }
+
+  /* ============================ RIGHT RAIL — PROVENANCE INSPECTOR ============================ */
+  .rail-r { grid-area: right; background: var(--bg-1); border-left: 1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; }
+
+  .insp-tabs { display:flex; border-bottom:1px solid var(--line); background: var(--bg-0); }
+  .insp-tabs button {
+    flex:1; font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--tx-2);
+    background: transparent; border:none; padding: 10px 4px; cursor:pointer; position:relative; letter-spacing:.2px;
+  }
+  .insp-tabs button.on { color: var(--tx-0); }
+  .insp-tabs button.on::after { content:""; position:absolute; bottom:-1px; left:14px; right:14px; height:2px; background: var(--acc); }
+  .insp-tabs button:not(.on):hover { color: var(--tx-1); }
+
+  .insp-scroll { flex:1; overflow-y:auto; }
+
+  /* the moat header */
+  .moat-head { padding: 13px 16px 11px; border-bottom: 1px solid var(--line-soft); background: linear-gradient(180deg, rgba(77,141,255,.04), transparent); }
+  .moat-head .k { font-size: 10px; letter-spacing:1px; text-transform:uppercase; color: var(--acc); font-weight: 700; display:flex; align-items:center; gap:7px; }
+  .moat-head .k svg { width: 13px; height:13px; }
+  .moat-head h3 { font-size: 13px; font-weight: 640; color: var(--tx-0); margin-top: 5px; }
+  .moat-head p { font-size: 11px; color: var(--tx-2); margin-top: 4px; line-height: 1.45; }
+
+  /* decision cards */
+  .decisions { padding: 10px 12px 4px; display:flex; flex-direction: column; gap: 9px; }
+  .dcard {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  .dcard.focus { border-color: var(--acc-dim); box-shadow: 0 0 0 1px rgba(77,141,255,.2), 0 6px 18px rgba(0,0,0,.35); }
+  .dcard-top { padding: 9px 11px 8px; display:flex; flex-direction: column; gap: 7px; }
+  .dcard-row { display:flex; align-items:center; gap: 8px; }
+  .dcard .target { font-family: var(--mono); font-size: 11px; color: var(--tx-0); font-weight: 600; }
+  .dcard .target .dir { color: var(--tx-3); }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:5px;
+    font-size: 9.5px; font-weight: 700; letter-spacing:.35px; text-transform: uppercase;
+    padding: 2px 7px 2px 6px; border-radius: 5px; font-family: var(--mono); white-space: nowrap;
+  }
+  .badge .b-dot { width:5px; height:5px; border-radius:50%; }
+  .badge.det { color: var(--green); background: var(--green-bg); border:1px solid var(--green-dim); }
+  .badge.det .b-dot { background: var(--green); }
+  .badge.ai  { color: var(--amber); background: var(--amber-bg); border:1px solid rgba(231,180,80,.35); }
+  .badge.ai .b-dot { background: var(--amber); }
+  .badge.oss { color: var(--violet); background: var(--violet-bg); border:1px solid rgba(177,140,255,.35); }
+  .badge.oss .b-dot { background: var(--violet); }
+  .badge.cached { color: var(--teal); background: rgba(63,208,214,.1); border:1px solid rgba(63,208,214,.3); }
+
+  .dcard .src {
+    font-family: var(--mono); font-size: 10px; color: var(--tx-2);
+    display:flex; align-items:center; gap:6px;
+  }
+  .dcard .src a, .dcard .src span.lnk { color: var(--acc); text-decoration: none; border-bottom: 1px dotted rgba(77,141,255,.4); cursor: pointer; }
+  .dcard .src .lic { color: var(--tx-3); }
+  .dcard .why {
+    font-size: 11px; color: var(--tx-1); line-height: 1.45;
+    padding: 8px 11px 9px; background: var(--bg-1); border-top: 1px solid var(--line-soft);
+  }
+  .dcard .why b { color: var(--tx-0); font-weight: 600; }
+  .dcard .why code { font-family: var(--mono); font-size: 10.5px; color: var(--teal); background: rgba(63,208,214,.08); padding: 0 4px; border-radius:3px; }
+
+  /* checklist */
+  .checklist { padding: 7px 11px 10px; border-top: 1px dashed var(--line-soft); background: rgba(0,0,0,.12); }
+  .checklist .cl-head { display:flex; align-items:center; justify-content:space-between; margin-bottom: 7px; }
+  .checklist .cl-name { font-family: var(--mono); font-size: 10.5px; color: var(--tx-1); font-weight: 600; }
+  .checklist .cl-score { font-family: var(--mono); font-size: 10.5px; font-weight: 700; }
+  .cl-score.pass { color: var(--green); }
+  .cl-score.warn { color: var(--amber); }
+  .cl-bar { height: 5px; background: var(--line-strong); border-radius: 3px; overflow:hidden; margin-bottom: 8px; display:flex; }
+  .cl-bar i { display:block; height:100%; }
+  .cl-bar i.ok { background: var(--green); }
+  .cl-bar i.no { background: rgba(255,106,120,.5); }
+  .cl-items { display:flex; flex-direction:column; gap: 4px; }
+  .cl-item { display:flex; align-items:flex-start; gap:7px; font-family: var(--mono); font-size: 10px; color: var(--tx-2); }
+  .cl-item .ci { width: 12px; height:12px; flex-shrink:0; margin-top:1px; }
+  .cl-item.ok .ci { color: var(--green); }
+  .cl-item.no .ci { color: var(--red); }
+  .cl-item.no { color: var(--tx-1); }
+  .cl-item .grow { flex:1; }
+  .cl-item .gate { color: var(--tx-3); font-size: 9px; }
+
+  /* asymmetry note */
+  .asym {
+    margin: 4px 12px 12px; padding: 9px 11px;
+    background: rgba(231,180,80,.06); border:1px solid rgba(231,180,80,.25); border-radius: var(--r-md);
+    font-size: 10.5px; color: var(--tx-1); line-height: 1.45; display:flex; gap:9px;
+  }
+  .asym svg { width: 15px; height:15px; color: var(--amber); flex-shrink:0; margin-top:1px; }
+  .asym b { color: var(--amber); }
+
+  /* ============================ STATUS BAR (ProofPacket) ============================ */
+  .statusbar {
+    grid-area: status;
+    background: var(--bg-0); border-top: 1px solid var(--line);
+    display:flex; align-items:center; gap: 0; font-size: 11px; color: var(--tx-2);
+    font-family: var(--mono);
+  }
+  .sb-seg { display:flex; align-items:center; gap:7px; padding: 0 12px; height:26px; border-right:1px solid var(--line-soft); }
+  .sb-seg.lead { background: var(--acc); color: #061226; font-weight:700; }
+  .sb-seg.lead svg { width: 12px; height:12px; }
+  .sb-check { display:flex; align-items:center; gap:6px; }
+  .sb-check .gp { display:grid; place-items:center; width:14px; height:14px; border-radius:3px; }
+  .sb-check.pass .gp { color: var(--green); }
+  .sb-check.run .gp { color: var(--acc); }
+  .sb-check.pend .gp { color: var(--tx-3); }
+  .sb-check .nm { color: var(--tx-1); }
+  .sb-check.pend .nm { color: var(--tx-3); }
+  .sb-check .ec { color: var(--tx-3); font-size: 10px; }
+  .sb-check.pass .ec { color: var(--green-dim); }
+  .sb-spacer { flex:1; }
+  .sb-right { padding: 0 14px; color: var(--tx-3); }
+  .sb-prov { display:flex; align-items:center; gap:7px; padding: 0 12px; color: var(--green); }
+  .sb-prov .h { color: var(--tx-2); }
+
+  /* tiny spinner for status */
+  .mini-spin { width: 9px; height:9px; border-radius:50%; border:1.5px solid rgba(77,141,255,.3); border-top-color: var(--acc); animation: spin .7s linear infinite; }
+
+  /* tooltip */
+  [data-tip]{ position: relative; }
+  [data-tip]:hover::after{
+    content: attr(data-tip);
+    position:absolute; bottom: calc(100% + 8px); left:50%; transform: translateX(-50%);
+    background: #05070b; color: var(--tx-0); border:1px solid var(--line-strong);
+    padding: 5px 9px; border-radius:6px; font-size: 10.5px; font-family: var(--sans); white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 50; pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= TITLE BAR ================= -->
+  <header class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="brand">
+      <span class="glyph"></span>
+      <b>RIG App Studio</b>
+      <span class="sub">Build Spectator</span>
+    </div>
+    <div class="runchip">
+      <span class="dot"></span>
+      <code>run a2-0c7f19 · v3</code>
+    </div>
+
+    <div class="top-spacer"></div>
+
+    <!-- spectator + replay affordance (V1: watch + replay, NOT steer) -->
+    <div class="mode-toggle" role="tablist" aria-label="View mode">
+      <button class="on" aria-selected="true" data-tip="Watch this run live — read-only">
+        <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z"/><circle cx="8" cy="8" r="2"/></svg>
+        Spectate
+      </button>
+      <button data-tip="Scrub a frozen deterministic recording">
+        <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8a6 6 0 1 0 6-6"/><path d="M2 3v3h3"/></svg>
+        Replay
+      </button>
+    </div>
+
+    <div class="replay" data-tip="Deterministic replay — event 412 / 671">
+      <button class="iconbtn" aria-label="Step back"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11 3 5 8l6 5V3Z"/><rect x="3" y="3" width="1.6" height="10"/></svg></button>
+      <button class="iconbtn" aria-label="Play"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3l9 5-9 5V3Z"/></svg></button>
+      <div class="scrub"><div class="fill"></div><div class="knob"></div></div>
+      <span class="tc tnum">412 / 671</span>
+    </div>
+
+    <button class="btn-stop" id="stopBtn"><span class="sq"></span>Stop</button>
+  </header>
+
+  <!-- ================= LEFT RAIL — STEP GRAPH ================= -->
+  <aside class="rail-l">
+    <div class="rail-head">
+      <h2>Build Graph</h2>
+      <span class="count tnum">04 / 08</span>
+    </div>
+
+    <div class="archetype-card">
+      <div class="row1">
+        <span class="tag">A2</span>
+        <span class="name">Typed API backend</span>
+      </div>
+      <div class="desc">FastAPI · Postgres · Alembic · the load-bearing substrate.</div>
+      <div class="spine">
+        <span>spine</span>
+        <span class="bar"><i></i></span>
+        <b>78% OSS</b>
+      </div>
+    </div>
+
+    <div class="steps">
+      <!-- DONE -->
+      <div class="step done">
+        <div class="node"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4"/></svg></div>
+        <div class="body">
+          <div class="ttl">spec-parse <span class="kind det">det</span></div>
+          <div class="meta"><span class="ok">✓ 9 entities</span><span>1.2s</span></div>
+        </div>
+      </div>
+      <!-- DONE -->
+      <div class="step done">
+        <div class="node"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4"/></svg></div>
+        <div class="body">
+          <div class="ttl">schema &amp; models <span class="kind det">det</span></div>
+          <div class="meta"><span class="ok">✓ 9 tables</span><span>3.4s</span></div>
+        </div>
+      </div>
+      <!-- DONE -->
+      <div class="step done">
+        <div class="node"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4"/></svg></div>
+        <div class="body">
+          <div class="ttl">migrations <span class="kind det">det</span></div>
+          <div class="meta"><span class="ok">✓ rev 0001</span><span>2.1s</span></div>
+        </div>
+      </div>
+      <!-- CURRENT -->
+      <div class="step current">
+        <div class="node"><span class="spin"></span></div>
+        <div class="body">
+          <div class="ttl">API routes <span class="kind ai">ai+det</span></div>
+          <div class="meta"><span>writing app/api/routes/users.py</span></div>
+          <div class="meta"><span class="ok">5/6 routes</span><span>handler slot 4</span></div>
+        </div>
+      </div>
+      <!-- PENDING -->
+      <div class="step pending">
+        <div class="node"><i></i></div>
+        <div class="body">
+          <div class="ttl">tests <span class="kind det">det</span></div>
+          <div class="meta"><span>pytest + mutation gate</span></div>
+        </div>
+      </div>
+      <div class="step pending">
+        <div class="node"><i></i></div>
+        <div class="body">
+          <div class="ttl">deploy manifest <span class="kind det">det</span></div>
+          <div class="meta"><span>12-factor · golden path</span></div>
+        </div>
+      </div>
+      <div class="step pending">
+        <div class="node"><i></i></div>
+        <div class="body">
+          <div class="ttl">ephemeral boot <span class="kind det">det</span></div>
+          <div class="meta"><span>migrate→seed→/health 200</span></div>
+        </div>
+      </div>
+      <div class="step pending">
+        <div class="node"><i></i></div>
+        <div class="body">
+          <div class="ttl">load + ProofPacket <span class="kind det">det</span></div>
+          <div class="meta"><span>k6 p95 · hash-bound</span></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN — CODE EDITOR ================= -->
+  <main class="main">
+    <!-- file tabs -->
+    <div class="tabs">
+      <div class="tab"><svg class="fi" viewBox="0 0 16 16" fill="#6cb6ff"><path d="M4 1h5l3 3v11H4z" opacity=".25"/><path d="M9 1l3 3H9z"/></svg>user.py</div>
+      <div class="tab"><svg class="fi" viewBox="0 0 16 16" fill="#9fe0a0"><rect x="3" y="2" width="10" height="12" rx="1" opacity=".25"/></svg>0001_init.py</div>
+      <div class="tab active dirty">
+        <svg class="fi" viewBox="0 0 16 16" fill="#6cb6ff"><path d="M4 1h5l3 3v11H4z" opacity=".3"/><path d="M9 1l3 3H9z"/></svg>
+        users.py
+        <span class="badge-w"><span class="fi-dot"></span></span>
+        <span class="x">×</span>
+      </div>
+      <div class="tab"><svg class="fi" viewBox="0 0 16 16" fill="#f0c674"><circle cx="8" cy="8" r="6" opacity=".25"/></svg>schemas.py</div>
+    </div>
+
+    <!-- breadcrumb + diff stats -->
+    <div class="breadcrumb mono">
+      <span>app</span><span class="sep">/</span><span>api</span><span class="sep">/</span><span>routes</span><span class="sep">/</span><span class="cur">users.py</span>
+      <div class="right">
+        <span class="stat add tnum">+38</span>
+        <span class="stat del tnum">−6</span>
+        <span class="writing">writing <span class="lc"></span> handler slot 4/6</span>
+      </div>
+    </div>
+
+    <!-- the code -->
+    <div class="editor">
+      <div class="code mono">
+<div class="ln"><span class="g">1</span><span class="marker"></span><span class="c"><span class="kw">from</span> fastapi <span class="kw">import</span> APIRouter, Depends, HTTPException, status</span></div>
+<div class="ln"><span class="g">2</span><span class="marker"></span><span class="c"><span class="kw">from</span> sqlalchemy.ext.asyncio <span class="kw">import</span> AsyncSession</span></div>
+<div class="ln"><span class="g">3</span><span class="marker"></span><span class="c"><span class="com"># vetted-OSS spine — full-stack-fastapi-template (MIT)</span></span></div>
+<div class="ln"><span class="g">4</span><span class="marker"></span><span class="c"><span class="kw">from</span> app.api.deps <span class="kw">import</span> get_db, <span class="fn">get_current_active_user</span>, <span class="fn">require_scope</span></span></div>
+<div class="ln"><span class="g">5</span><span class="marker"></span><span class="c"><span class="kw">from</span> app.models.user <span class="kw">import</span> User</span></div>
+<div class="ln"><span class="g">6</span><span class="marker"></span><span class="c"><span class="kw">from</span> app.schemas.user <span class="kw">import</span> UserRead, UserCreate, UserUpdate</span></div>
+<div class="ln"><span class="g">7</span><span class="marker"></span><span class="c"><span class="kw">from</span> app.crud <span class="kw">import</span> users <span class="kw">as</span> crud_users</span></div>
+<div class="ln"><span class="g">8</span><span class="marker"></span><span class="c"></span></div>
+<div class="ln"><span class="g">9</span><span class="marker"></span><span class="c">router = <span class="fn">APIRouter</span>(<span class="pun">prefix=</span><span class="str">"/users"</span>, <span class="pun">tags=</span>[<span class="str">"users"</span>])</span></div>
+<div class="ln"><span class="g">10</span><span class="marker"></span><span class="c"></span></div>
+
+<!-- DELETE hunk: scaffolded permissive stub removed -->
+<div class="hunk-label"><span class="gg">@@</span><span class="ll">@@ -11,6 +11,8 — replace permissive scaffold <span class="pill">structural authz</span>
+  <span class="hunk-actions"><button data-tip="Spectator mode — accept/reject is replay-only">✓ accept</button><button data-tip="Spectator mode — accept/reject is replay-only">✕ reject</button></span></span></div>
+
+<div class="ln del"><span class="g">11</span><span class="marker">−</span><span class="c"><span class="dec">@router.get</span>(<span class="str">"/{user_id}"</span>, <span class="pun">response_model=</span>UserRead)</span></div>
+<div class="ln del"><span class="g">12</span><span class="marker">−</span><span class="c"><span class="kw">async def</span> <span class="fn">read_user</span>(user_id: <span class="cls">int</span>, db: AsyncSession = <span class="fn">Depends</span>(get_db)):</span></div>
+<div class="ln del"><span class="g">13</span><span class="marker">−</span><span class="c">    <span class="com"># TODO scaffold: no authz — any caller can read any user</span></span></div>
+<div class="ln del"><span class="g">14</span><span class="marker">−</span><span class="c">    user = <span class="kw">await</span> crud_users.<span class="fn">get</span>(db, user_id)</span></div>
+<div class="ln del"><span class="g">15</span><span class="marker">−</span><span class="c">    <span class="kw">return</span> user</span></div>
+<div class="ln del"><span class="g">16</span><span class="marker">−</span><span class="c"></span></div>
+
+<div class="ln add"><span class="g">11</span><span class="marker">+</span><span class="c"><span class="dec">@router.get</span>(<span class="str">"/{user_id}"</span>, <span class="pun">response_model=</span>UserRead)</span></div>
+<div class="ln add"><span class="g">12</span><span class="marker">+</span><span class="c"><span class="kw">async def</span> <span class="fn">read_user</span>(</span></div>
+<div class="ln add"><span class="g">13</span><span class="marker">+</span><span class="c">    user_id: <span class="cls">int</span>,</span></div>
+<div class="ln add"><span class="g">14</span><span class="marker">+</span><span class="c">    db: AsyncSession = <span class="fn">Depends</span>(get_db),</span></div>
+<div class="ln add"><span class="g">15</span><span class="marker">+</span><span class="c">    caller: User = <span class="fn">Depends</span>(<span class="fn">require_scope</span>(<span class="str">"users:read"</span>)),</span></div>
+<div class="ln add"><span class="g">16</span><span class="marker">+</span><span class="c">) -&gt; UserRead:</span></div>
+<div class="ln add"><span class="g">17</span><span class="marker">+</span><span class="c">    <span class="com"># det: ownership guard injected by ZenStack-style policy compiler</span></span></div>
+<div class="ln add"><span class="g">18</span><span class="marker">+</span><span class="c">    user = <span class="kw">await</span> crud_users.<span class="fn">get</span>(db, user_id)</span></div>
+<div class="ln add"><span class="g">19</span><span class="marker">+</span><span class="c">    <span class="kw">if</span> user <span class="kw">is</span> <span class="kw">None</span>:</span></div>
+<div class="ln add"><span class="g">20</span><span class="marker">+</span><span class="c">        <span class="kw">raise</span> <span class="fn">HTTPException</span>(status.HTTP_404_NOT_FOUND, <span class="str">"User not found"</span>)</span></div>
+<div class="ln add"><span class="g">21</span><span class="marker">+</span><span class="c">    <span class="kw">if</span> user.id != caller.id <span class="kw">and</span> <span class="kw">not</span> caller.is_superuser:</span></div>
+<div class="ln add"><span class="g">22</span><span class="marker">+</span><span class="c">        <span class="kw">raise</span> <span class="fn">HTTPException</span>(status.HTTP_403_FORBIDDEN)</span></div>
+<div class="ln add"><span class="g">23</span><span class="marker">+</span><span class="c">    <span class="kw">return</span> user</span></div>
+<div class="ln"><span class="g">24</span><span class="marker"></span><span class="c"></span></div>
+
+<!-- AI slot being written now -->
+<div class="hunk-label"><span class="gg">@@</span><span class="ll">@@ +25 — AI-authored slot (cached) · handler 4/6 <span class="pill">narrow business logic</span></span></div>
+<div class="ln add"><span class="g">25</span><span class="marker">+</span><span class="c"><span class="dec">@router.patch</span>(<span class="str">"/{user_id}/preferences"</span>, <span class="pun">response_model=</span>UserRead)</span></div>
+<div class="ln add"><span class="g">26</span><span class="marker">+</span><span class="c"><span class="kw">async def</span> <span class="fn">update_preferences</span>(</span></div>
+<div class="ln add"><span class="g">27</span><span class="marker">+</span><span class="c">    user_id: <span class="cls">int</span>,</span></div>
+<div class="ln add"><span class="g">28</span><span class="marker">+</span><span class="c">    payload: UserUpdate,</span></div>
+<div class="ln add"><span class="g">29</span><span class="marker">+</span><span class="c">    db: AsyncSession = <span class="fn">Depends</span>(get_db),</span></div>
+<div class="ln add"><span class="g">30</span><span class="marker">+</span><span class="c">    caller: User = <span class="fn">Depends</span>(<span class="fn">require_scope</span>(<span class="str">"users:write"</span>)),</span></div>
+<div class="ln add"><span class="g">31</span><span class="marker">+</span><span class="c">) -&gt; UserRead:</span></div>
+<div class="ln add"><span class="g">32</span><span class="marker">+</span><span class="c">    <span class="com"># AI slot: merge partial preferences, drop unknown keys</span></span></div>
+<div class="ln add cur writing"><span class="g">33</span><span class="marker">+</span><span class="c">    prefs = {<span class="fn">k</span>: v <span class="kw">for</span> k, v <span class="kw">in</span> payload.preferences.<span class="fn">items</span>() <span class="kw">if</span> k <span class="kw">in</span> ALLOWED_</span></div>
+      </div>
+    </div>
+
+    <!-- editor footer: hash anchor + cursor -->
+    <div class="editor-foot mono">
+      <span class="hash" data-tip="Displayed bytes hash-matched to disk (W3C PROV / OTel anchor)">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+        disk-verified · sha256:9e2c…41af
+      </span>
+      <span class="spacer"></span>
+      <span>Python 3.12</span>
+      <span>UTF-8</span>
+      <span>LF</span>
+      <span class="pos tnum">Ln 33, Col 64</span>
+    </div>
+  </main>
+
+  <!-- ================= RIGHT RAIL — PROVENANCE INSPECTOR (THE MOAT) ================= -->
+  <aside class="rail-r">
+    <div class="insp-tabs">
+      <button class="on">Provenance</button>
+      <button>Events</button>
+      <button>Spec</button>
+    </div>
+
+    <div class="insp-scroll">
+      <div class="moat-head">
+        <div class="k">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2.5 4v4c0 3.4 2.4 5.6 5.5 6.5C11.1 13.6 13.5 11.4 13.5 8V4L8 1.5Z"/><path d="M5.5 8 7.2 9.7 10.5 6.4"/></svg>
+          Decision Provenance
+        </div>
+        <h3>Why every line exists</h3>
+        <p>Each decision in <code style="font-family:var(--mono);font-size:10.5px;color:var(--teal)">users.py</code> is tagged by origin and gated by a named checklist. Not vibe-coding — auditable expertise.</p>
+      </div>
+
+      <div class="decisions">
+
+        <!-- DECISION 1 — vetted OSS spine -->
+        <div class="dcard">
+          <div class="dcard-top">
+            <div class="dcard-row">
+              <span class="target">router scaffold <span class="dir">· line 9</span></span>
+            </div>
+            <div class="dcard-row">
+              <span class="badge oss"><span class="b-dot"></span>vetted OSS</span>
+            </div>
+            <div class="src">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M8 0a8 8 0 0 0-2.5 15.6c.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-3.9 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.5.8 1.2.8 2.1 0 3-1.8 3.7-3.6 3.9.3.3.6.8.6 1.6v2.4c0 .2.1.5.5.4A8 8 0 0 0 8 0Z"/></svg>
+              <span class="lnk">full-stack-fastapi-template</span>
+              <span class="lic">· MIT · pinned a1b9f3c</span>
+            </div>
+          </div>
+          <div class="why">Adopted upstream's <b>APIRouter</b> wiring verbatim. <b>No AI touched the route plumbing</b> — generation only fills handler bodies, never structure.</div>
+        </div>
+
+        <!-- DECISION 2 — deterministic authz (FOCUS) -->
+        <div class="dcard focus">
+          <div class="dcard-top">
+            <div class="dcard-row">
+              <span class="target">authz guard <span class="dir">· lines 15, 21–22</span></span>
+            </div>
+            <div class="dcard-row">
+              <span class="badge det"><span class="b-dot"></span>deterministic template</span>
+            </div>
+            <div class="src">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5h12M2 8h12M2 11h8"/></svg>
+              <span class="lnk">rig://templates/authz/ownership-guard@2.3</span>
+            </div>
+          </div>
+          <div class="why"><b>AI structurally cannot</b> emit an unauthenticated mutation — the policy compiler injects <code>require_scope</code> + ownership check into every route holes-first. Replaced the scaffold's permissive stub (lines 11–16, removed).</div>
+          <div class="checklist">
+            <div class="cl-head">
+              <span class="cl-name">auth-hardening</span>
+              <span class="cl-score pass">8 / 11</span>
+            </div>
+            <div class="cl-bar">
+              <i class="ok" style="width:72.7%"></i><i class="no" style="width:27.3%"></i>
+            </div>
+            <div class="cl-items">
+              <div class="cl-item ok"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="grow">scope enforced on every mutation</span></div>
+              <div class="cl-item ok"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="grow">ownership / IDOR guard present</span></div>
+              <div class="cl-item ok"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="grow">404 before 403 (no enumeration)</span></div>
+              <div class="cl-item no"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4l8 8M12 4l-8 8"/></svg><span class="grow">rate-limit decorator on write path</span><span class="gate">pending · step 5</span></div>
+              <div class="cl-item no"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4l8 8M12 4l-8 8"/></svg><span class="grow">audit-log emit on preference write</span><span class="gate">pending · step 5</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DECISION 3 — AI-authored cached -->
+        <div class="dcard">
+          <div class="dcard-top">
+            <div class="dcard-row">
+              <span class="target">preferences merge <span class="dir">· lines 32–33</span></span>
+            </div>
+            <div class="dcard-row">
+              <span class="badge ai"><span class="b-dot"></span>AI-authored</span>
+              <span class="badge cached"><span class="b-dot" style="background:var(--teal)"></span>cached</span>
+            </div>
+            <div class="src">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v3l2 1.5"/></svg>
+              <span class="lnk">qwen2.5-coder:14b</span>
+              <span class="lic">· key f70c…d2 · replay, not re-roll</span>
+            </div>
+          </div>
+          <div class="why">Narrow business-logic slot (~20 lines) in a pre-validated template hole. Completion is <b>cached by prompt+model+params</b> — this exact run replays byte-identical. Verifier may <b>only downgrade</b> a deterministic pass, never upgrade a fail.</div>
+          <div class="checklist">
+            <div class="cl-head">
+              <span class="cl-name">slot-contract:user-update</span>
+              <span class="cl-score warn">running</span>
+            </div>
+            <div class="cl-bar">
+              <i class="ok" style="width:50%"></i><i style="width:50%;background:var(--line-strong)"></i>
+            </div>
+            <div class="cl-items">
+              <div class="cl-item ok"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="grow">type-signature matches hole</span></div>
+              <div class="cl-item ok"><svg class="ci" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="grow">no new imports / no I/O outside db</span></div>
+              <div class="cl-item" style="color:var(--acc)"><span class="ci" style="display:grid;place-items:center"><span class="mini-spin"></span></span><span class="grow" style="color:var(--tx-1)">property contract: idempotent merge</span><span class="gate" style="color:var(--acc)">exec…</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- HARD ASYMMETRY note -->
+      <div class="asym">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v8M8 12v.5"/><path d="M2 14h12L8 2 2 14Z"/></svg>
+        <div><b>Verifier asymmetry:</b> the AI verifier may only <b>downgrade</b> a deterministic pass — it can never <b>upgrade</b> a deterministic fail to green. Determinism wins ties.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= STATUS BAR — PROOFPACKET GATE ================= -->
+  <footer class="statusbar mono">
+    <div class="sb-seg lead">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.5 2.5 4v4c0 3.4 2.4 5.6 5.5 6.5C11.1 13.6 13.5 11.4 13.5 8V4L8 1.5Z"/></svg>
+      ProofPacket
+    </div>
+
+    <div class="sb-seg">
+      <span class="sb-check pass" data-tip="exit 0 · mypy --strict · 0 errors">
+        <span class="gp"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4"/></svg></span>
+        <span class="nm">typecheck</span><span class="ec">exit 0</span>
+      </span>
+    </div>
+    <div class="sb-seg">
+      <span class="sb-check pass" data-tip="HTTP 200 from ephemeral env · migrate→seed→boot">
+        <span class="gp"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8.5 6.5 12 13 4"/></svg></span>
+        <span class="nm">boot /health</span><span class="ec">200</span>
+      </span>
+    </div>
+    <div class="sb-seg">
+      <span class="sb-check run" data-tip="pytest -q · running on writing slot">
+        <span class="gp"><span class="mini-spin"></span></span>
+        <span class="nm">e2e</span><span class="ec">14/17</span>
+      </span>
+    </div>
+    <div class="sb-seg">
+      <span class="sb-check pend" data-tip="k6 load gate — fails build if p95 > budget">
+        <span class="gp"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1"/></svg></span>
+        <span class="nm">load p95</span><span class="ec">queued</span>
+      </span>
+    </div>
+    <div class="sb-seg">
+      <span class="sb-check pend" data-tip="Mutation testing — guards against vacuously-green AI tests">
+        <span class="gp"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/></svg></span>
+        <span class="nm">mutation</span><span class="ec">queued</span>
+      </span>
+    </div>
+
+    <div class="sb-spacer"></div>
+
+    <div class="sb-prov" data-tip="ProofPacket seals only on hard AND of every gate">
+      <span class="h">packet</span> a2-0c7f19 · <span style="color:var(--tx-3)">unsealed — 2 gates pending</span>
+    </div>
+    <div class="sb-seg sb-right" style="border-right:none">elapsed 00:41 · 671 events</div>
+  </footer>
+</div>
+
+<script>
+  // Micro-interaction: confirm Stop is a real (spectator-safe) affordance.
+  // No steering — V1 only watches + replays. Stop just halts the live stream.
+  (function () {
+    var btn = document.getElementById('stopBtn');
+    if (!btn) return;
+    var stopped = false;
+    btn.addEventListener('click', function () {
+      stopped = !stopped;
+      var sq = btn.querySelector('.sq');
+      if (stopped) {
+        btn.innerHTML = '<span class="sq" style="background:var(--green);box-shadow:0 0 8px rgba(70,201,139,.6);border-radius:50%"></span>Resume';
+        btn.style.borderColor = '#2c5a44';
+        document.querySelectorAll('.runchip .dot').forEach(function(d){ d.style.animation='none'; d.style.background='var(--amber)'; });
+      } else {
+        btn.innerHTML = '<span class="sq"></span>Stop';
+        btn.style.borderColor = '';
+        document.querySelectorAll('.runchip .dot').forEach(function(d){ d.style.animation=''; d.style.background='var(--acc)'; });
+      }
+    });
+
+    // Replay/Spectate toggle — purely visual, reinforces "watch + replay, never steer"
+    var modeBtns = document.querySelectorAll('.mode-toggle button');
+    modeBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        modeBtns.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-selected','false'); });
+        b.classList.add('on'); b.setAttribute('aria-selected','true');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

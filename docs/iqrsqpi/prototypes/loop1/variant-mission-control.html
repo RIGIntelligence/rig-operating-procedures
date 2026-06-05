@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIG App Studio — Build Console · A2/users-api</title>
+<style>
+  /* ============================================================
+     RIG App Studio — Mission Control build console (Loop 1 mock)
+     Dark instrument-panel aesthetic. Tauri desktop, 1440px.
+     Every pane is a projection of a real build event stream.
+     ============================================================ */
+  :root {
+    /* surface stack — layered graphite, not flat */
+    --bg-0:   #07090d;          /* app void */
+    --bg-1:   #0b0e14;          /* panel base */
+    --bg-2:   #10141d;          /* raised panel */
+    --bg-3:   #161b26;          /* card / hover */
+    --bg-4:   #1d2430;          /* active inset */
+    --line:   #1f2733;          /* hairline */
+    --line-2: #2a3340;          /* stronger divide */
+
+    /* text */
+    --ink-0:  #e8edf4;          /* primary */
+    --ink-1:  #9aa7b8;          /* secondary */
+    --ink-2:  #5f6c7e;          /* muted */
+    --ink-3:  #3c4655;          /* faint */
+
+    /* telemetry palette */
+    --green:  #43d1a0;          /* pass / live */
+    --green-d:#0f2a23;
+    --amber:  #f0b24a;          /* running / warn */
+    --amber-d:#2c2310;
+    --red:    #f0584e;          /* fail / removed */
+    --red-d:  #2c1414;
+    --cyan:   #4fd6e8;          /* deterministic */
+    --violet: #9d7bf0;          /* AI-authored */
+    --blue:   #5b9bf0;          /* vetted OSS / info */
+    --blue-d: #11203a;
+
+    --mono: 'SF Mono','JetBrains Mono','Cascadia Code',ui-monospace,'Menlo',monospace;
+    --sans: -apple-system,BlinkMacSystemFont,'Inter','Segoe UI',system-ui,sans-serif;
+
+    --r-sm: 4px; --r: 7px; --r-lg: 11px;
+    --glow-green: 0 0 0 1px rgba(67,209,160,.35), 0 0 12px -2px rgba(67,209,160,.55);
+    --glow-amber: 0 0 0 1px rgba(240,178,74,.35), 0 0 12px -2px rgba(240,178,74,.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 75% -10%, #0d1320 0%, transparent 60%),
+      radial-gradient(900px 500px at 0% 110%, #0a1016 0%, transparent 55%),
+      var(--bg-0);
+    color: var(--ink-0);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    width: 1440px;
+    height: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: 46px 30px 1fr 26px;
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    box-shadow: 0 40px 120px -30px rgba(0,0,0,.8);
+    overflow: hidden;
+  }
+
+  /* ---------- TITLE BAR ---------- */
+  .titlebar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 0 14px;
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border-bottom: 1px solid var(--line);
+    -webkit-app-region: drag;
+  }
+  .traffic { display: flex; gap: 8px; }
+  .traffic i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .traffic i:nth-child(1){ background:#ff5f57; }
+  .traffic i:nth-child(2){ background:#febc2e; }
+  .traffic i:nth-child(3){ background:#28c840; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand .mark {
+    width: 22px; height: 22px; border-radius: var(--r-sm);
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 700; font-size: 12px; color: #04121a;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 2px 8px -2px var(--cyan);
+  }
+  .brand b { font-size: 13px; letter-spacing: .2px; font-weight: 650; }
+  .brand .sub { color: var(--ink-2); font-family: var(--mono); font-size: 11px; }
+  .titlebar .spacer { flex: 1; }
+  .run-chip {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-1);
+    background: var(--bg-3); border: 1px solid var(--line-2);
+    padding: 4px 10px; border-radius: 100px;
+  }
+  .run-chip .k { color: var(--ink-2); }
+  .run-chip .v { color: var(--ink-0); }
+
+  .mode-toggle {
+    display: flex; background: var(--bg-3); border: 1px solid var(--line-2);
+    border-radius: 100px; padding: 2px; font-family: var(--mono); font-size: 11px;
+  }
+  .mode-toggle button {
+    border: 0; background: transparent; color: var(--ink-2);
+    padding: 3px 11px; border-radius: 100px; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    -webkit-app-region: no-drag;
+  }
+  .mode-toggle button.on {
+    background: var(--bg-1); color: var(--cyan);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  .mode-toggle button:hover:not(.on){ color: var(--ink-0); }
+
+  .stop-btn {
+    -webkit-app-region: no-drag;
+    display: flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    color: #ffd9d6; background: linear-gradient(180deg, #3a1714, #2a0f0d);
+    border: 1px solid #5a201b; border-radius: var(--r);
+    padding: 6px 13px; cursor: pointer;
+    transition: all .14s ease;
+  }
+  .stop-btn:hover { border-color: var(--red); box-shadow: var(--glow-amber); color:#fff; }
+  .stop-btn .sq { width: 9px; height: 9px; background: var(--red); border-radius: 2px; box-shadow: 0 0 8px var(--red); }
+
+  /* ---------- STATUS STRIP ---------- */
+  .statusbar {
+    display: flex; align-items: center; gap: 0;
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px;
+    padding: 0 12px;
+  }
+  .stat { display: flex; align-items: center; gap: 7px; padding: 0 16px; height: 100%; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat .lbl { color: var(--ink-2); }
+  .stat .val { color: var(--ink-0); }
+  .stat .val.g { color: var(--green); }
+  .stat .val.a { color: var(--amber); }
+  .led { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .led.g { background: var(--green); box-shadow: 0 0 7px var(--green); animation: pulse 1.8s infinite; }
+  .led.a { background: var(--amber); box-shadow: 0 0 7px var(--amber); animation: pulse 1.1s infinite; }
+  .led.idle { background: var(--ink-3); }
+  @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
+  .statusbar .spacer { flex: 1; }
+  .progress-mini { display: flex; align-items: center; gap: 9px; color: var(--ink-2); }
+  .progress-mini .bar { width: 160px; height: 5px; background: var(--bg-3); border-radius: 100px; overflow: hidden; border: 1px solid var(--line); }
+  .progress-mini .bar i { display: block; height: 100%; width: 56%; background: linear-gradient(90deg, var(--cyan), var(--green)); border-radius: 100px; }
+
+  /* ---------- WORKSPACE GRID ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 432px;
+    grid-template-rows: 1fr 248px;
+    gap: 1px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .pane { background: var(--bg-1); display: flex; flex-direction: column; overflow: hidden; min-height: 0; min-width: 0; }
+  .pane-hd {
+    display: flex; align-items: center; gap: 9px;
+    height: 34px; padding: 0 13px; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border-bottom: 1px solid var(--line);
+  }
+  .pane-hd .ic { color: var(--ink-2); display: grid; place-items: center; }
+  .pane-hd h2 { font-size: 11px; font-weight: 650; letter-spacing: .8px; text-transform: uppercase; color: var(--ink-1); }
+  .pane-hd .meta { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+  .pane-hd .spacer { flex: 1; }
+  .pane-hd .tag {
+    font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 4px;
+    border: 1px solid var(--line-2); color: var(--ink-1); background: var(--bg-3);
+  }
+  .pane-body { flex: 1; overflow: auto; min-height: 0; }
+
+  /* scrollbars */
+  .pane-body::-webkit-scrollbar, .feed::-webkit-scrollbar { width: 9px; height: 9px; }
+  .pane-body::-webkit-scrollbar-thumb, .feed::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 100px; border: 2px solid var(--bg-1); }
+  .pane-body::-webkit-scrollbar-track { background: transparent; }
+
+  /* =========================================================
+     PANE 1 (top-left, large): STEP GRAPH — the centerpiece
+     ========================================================= */
+  .graph-pane { grid-row: 1; grid-column: 1; }
+  .graph-canvas {
+    position: relative;
+    padding: 26px 30px 18px;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 34px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 34px 100%,
+      var(--bg-1);
+    background-blend-mode: normal;
+    min-height: 100%;
+  }
+  .graph-canvas::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(700px 320px at 38% 40%, rgba(79,214,232,.05), transparent 70%);
+    pointer-events: none;
+  }
+  .lane-label {
+    position: absolute; left: 14px; font-family: var(--mono);
+    font-size: 9.5px; letter-spacing: 1px; color: var(--ink-3); text-transform: uppercase;
+  }
+
+  svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+  .nodes { position: relative; z-index: 2; }
+  .node {
+    position: absolute;
+    width: 138px;
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r);
+    padding: 9px 11px 10px;
+    box-shadow: 0 6px 18px -10px rgba(0,0,0,.7);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    cursor: default;
+  }
+  .node:hover { transform: translateY(-1px); border-color: var(--ink-3); }
+  .node .nh { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .node .step-no { font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+  .node .nt { font-size: 11px; font-weight: 600; color: var(--ink-0); letter-spacing: .1px; }
+  .node .nmeta { font-family: var(--mono); font-size: 9.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .node .ndot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .node.done { border-color: rgba(67,209,160,.3); }
+  .node.done .ndot { background: var(--green); }
+  .node.done .nt { color: var(--ink-0); }
+  .node.done::after {
+    content: "✓"; position: absolute; top: 8px; right: 9px;
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+  }
+  .node.active {
+    border-color: var(--amber);
+    background: linear-gradient(180deg, var(--amber-d), var(--bg-2));
+    box-shadow: var(--glow-amber), 0 10px 26px -12px rgba(240,178,74,.4);
+  }
+  .node.active .ndot { background: var(--amber); box-shadow: 0 0 7px var(--amber); animation: pulse 1.1s infinite; }
+  .node.active .nt { color: #ffe7bf; }
+  .node.active::after {
+    content: ""; position: absolute; top: 9px; right: 10px;
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 2px solid var(--amber); border-top-color: transparent;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .node.pending { opacity: .62; border-style: dashed; border-color: var(--line-2); background: var(--bg-1); }
+  .node.pending .ndot { background: var(--ink-3); }
+  .node.pending .nt { color: var(--ink-1); }
+  .node.gate { width: 150px; }
+  .node.gate .nt::before { content: "◈ "; color: var(--cyan); }
+
+  /* current-node aux readout floating beside active */
+  .node-readout {
+    position: absolute; z-index: 3;
+    background: var(--bg-3); border: 1px solid var(--amber);
+    border-radius: var(--r); padding: 9px 11px; width: 186px;
+    box-shadow: var(--glow-amber);
+    font-family: var(--mono); font-size: 10px; color: var(--ink-1);
+  }
+  .node-readout .r-t { font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
+  .node-readout .r-row { display: flex; justify-content: space-between; padding: 1.5px 0; }
+  .node-readout .r-row .rk { color: var(--ink-2); }
+  .node-readout .r-row .rv { color: var(--ink-0); }
+
+  /* =========================================================
+     PANE 2 (top-right): STREAMING CODE w/ diff
+     ========================================================= */
+  .code-pane { grid-row: 1; grid-column: 2; }
+  .tabstrip { display: flex; gap: 1px; background: var(--line); flex-shrink: 0; border-bottom: 1px solid var(--line); }
+  .tab {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 12px; background: var(--bg-1);
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-2);
+    border-top: 2px solid transparent; cursor: pointer; white-space: nowrap;
+  }
+  .tab .fdot { width: 6px; height: 6px; border-radius: 50%; }
+  .tab.on { background: var(--bg-2); color: var(--ink-0); border-top-color: var(--amber); }
+  .tab.on .fdot { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .tab .fdot.add { background: var(--green); }
+  .tab .closed .fdot { background: var(--ink-3); }
+  .tab.muted { color: var(--ink-3); }
+  .tab.muted .fdot { background: var(--green); }
+
+  .codewrap { flex: 1; overflow: auto; background: var(--bg-2); min-height: 0; }
+  .code-pathbar {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 13px; background: var(--bg-2);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10px; color: var(--ink-2);
+  }
+  .code-pathbar .seg { color: var(--ink-1); }
+  .code-pathbar .seg.cur { color: var(--cyan); }
+  .code-pathbar .spacer { flex: 1; }
+  .code-pathbar .badge-prov {
+    font-size: 9px; padding: 1.5px 7px; border-radius: 4px;
+    border: 1px solid var(--cyan); color: var(--cyan); background: rgba(79,214,232,.07);
+  }
+  pre.code { font-family: var(--mono); font-size: 11px; line-height: 1.62; padding: 6px 0 60px; }
+  .ln { display: grid; grid-template-columns: 38px 14px 1fr; align-items: baseline; padding: 0 12px 0 0; white-space: pre; }
+  .ln .gut { text-align: right; color: var(--ink-3); padding-right: 10px; font-size: 10px; -webkit-user-select: none; user-select: none; }
+  .ln .sign { text-align: center; color: var(--ink-3); }
+  .ln.add { background: rgba(67,209,160,.09); }
+  .ln.add .sign { color: var(--green); }
+  .ln.add .gut { color: rgba(67,209,160,.55); }
+  .ln.del { background: rgba(240,88,78,.09); }
+  .ln.del .sign { color: var(--red); }
+  .ln.del .gut { color: rgba(240,88,78,.5); }
+  .ln.del .src { color: #c98b86; }
+  /* token colors */
+  .kw { color: #c79bf0; } .fn { color: #6cc6e8; } .ty { color: #5bd1a8; }
+  .str { color: #d3a35a; } .num { color: #d3a35a; } .cm { color: var(--ink-3); font-style: italic; }
+  .dec { color: #e0a04a; } .self { color: #d36a8f; } .op { color: var(--ink-1); }
+  /* live cursor */
+  .caret { display: inline-block; width: 7px; height: 13px; background: var(--amber); vertical-align: -2px; box-shadow: 0 0 6px var(--amber); animation: blink .9s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .stream-status {
+    position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px;
+    padding: 5px 13px; background: linear-gradient(0deg, var(--bg-2), transparent);
+    font-family: var(--mono); font-size: 10px; color: var(--amber);
+  }
+
+  /* =========================================================
+     PANE 3 (bottom-left): EXPERTISE / DECISION PROVENANCE
+     ========================================================= */
+  .prov-pane { grid-row: 2; grid-column: 1; }
+  .prov-pane .pane-hd h2 { color: var(--cyan); }
+  .feed { flex: 1; overflow: auto; padding: 9px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .decision {
+    display: grid; grid-template-columns: 4px 1fr auto; gap: 11px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 9px 12px 9px 0;
+    overflow: hidden;
+  }
+  .decision .rail { width: 4px; height: 100%; }
+  .decision.det .rail { background: var(--cyan); }
+  .decision.ai .rail { background: var(--violet); }
+  .decision.oss .rail { background: var(--blue); }
+  .decision .body { min-width: 0; }
+  .dec-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .dec-title { font-size: 12px; font-weight: 600; color: var(--ink-0); }
+  .prov-badge {
+    font-family: var(--mono); font-size: 9px; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px; letter-spacing: .3px;
+    display: inline-flex; align-items: center; gap: 5px;
+    text-transform: uppercase;
+  }
+  .prov-badge .pb-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .prov-badge.det { color: var(--cyan); border: 1px solid rgba(79,214,232,.35); background: rgba(79,214,232,.07); }
+  .prov-badge.det .pb-dot { background: var(--cyan); }
+  .prov-badge.ai  { color: var(--violet); border: 1px solid rgba(157,123,240,.4); background: rgba(157,123,240,.08); }
+  .prov-badge.ai .pb-dot { background: var(--violet); }
+  .prov-badge.oss { color: var(--blue); border: 1px solid rgba(91,155,240,.4); background: rgba(91,155,240,.08); }
+  .prov-badge.oss .pb-dot { background: var(--blue); }
+  .dec-src { font-family: var(--mono); font-size: 10px; color: var(--ink-2); }
+  .dec-src b { color: var(--ink-1); font-weight: 500; }
+  .dec-why { font-size: 11px; color: var(--ink-1); margin-top: 5px; line-height: 1.5; }
+  .dec-why .em { color: var(--ink-0); }
+  /* checklist */
+  .checklist { margin-top: 7px; display: flex; flex-direction: column; gap: 3px; }
+  .check-hd { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 10px; }
+  .check-hd .cname { color: var(--ink-1); }
+  .check-hd .cscore { font-weight: 600; }
+  .check-hd .cscore.pass { color: var(--green); }
+  .check-hd .cscore.warn { color: var(--amber); }
+  .check-bar { display: flex; gap: 2px; margin-top: 2px; }
+  .check-bar i { height: 4px; flex: 1; border-radius: 2px; background: var(--bg-4); }
+  .check-bar i.ok { background: var(--green); }
+  .check-bar i.no { background: var(--red); }
+  .check-bar i.skip { background: var(--amber); }
+  .dec-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-top: 3px; }
+  .dec-ts { font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+  .dec-hash { font-family: var(--mono); font-size: 9px; color: var(--ink-2); background: var(--bg-3); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); }
+
+  /* =========================================================
+     PANE 4 (bottom-right): PROOFPACKET GATE
+     ========================================================= */
+  .proof-pane { grid-row: 2; grid-column: 2; }
+  .proof-pane .pane-hd h2 { color: var(--green); }
+  .proof-body { flex: 1; overflow: auto; padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+  .proof-summary {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px; border-radius: var(--r);
+    background: linear-gradient(135deg, var(--amber-d), var(--bg-2));
+    border: 1px solid rgba(240,178,74,.3);
+  }
+  .proof-summary .big {
+    font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--amber);
+    line-height: 1;
+  }
+  .proof-summary .lbls { line-height: 1.3; }
+  .proof-summary .lbls .t { font-size: 11px; color: var(--ink-0); font-weight: 600; }
+  .proof-summary .lbls .s { font-family: var(--mono); font-size: 9.5px; color: var(--ink-2); }
+  .proof-summary .seal { margin-left: auto; text-align: right; font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+  .proof-summary .seal .hh { color: var(--ink-1); display: block; }
+
+  .check {
+    display: grid; grid-template-columns: 18px 1fr auto; gap: 9px; align-items: center;
+    padding: 7px 10px; border-radius: var(--r-sm);
+    background: var(--bg-2); border: 1px solid var(--line);
+    font-size: 11.5px;
+  }
+  .check .cstat { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .check.pass { border-color: rgba(67,209,160,.22); }
+  .check.pass .cstat { background: var(--green-d); color: var(--green); box-shadow: inset 0 0 0 1px rgba(67,209,160,.4); }
+  .check.run { border-color: rgba(240,178,74,.3); background: linear-gradient(90deg, var(--amber-d), var(--bg-2)); }
+  .check.run .cstat { background: transparent; border: 2px solid var(--amber); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  .check.wait { opacity: .55; }
+  .check.wait .cstat { background: var(--bg-3); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .check .cname { color: var(--ink-0); font-weight: 500; }
+  .check .csub { font-family: var(--mono); font-size: 9.5px; color: var(--ink-2); margin-top: 1px; }
+  .check .cexit { font-family: var(--mono); font-size: 9.5px; text-align: right; }
+  .check .cexit .ec { color: var(--ink-2); }
+  .check .cexit .ec b { color: var(--green); }
+  .check .cexit .ec.fail b { color: var(--red); }
+  .check.run .cexit .ec { color: var(--amber); }
+
+  /* ---------- BOTTOM RAIL ---------- */
+  .botrail {
+    display: flex; align-items: center; gap: 0;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10.5px; color: var(--ink-2);
+    padding: 0 12px;
+  }
+  .botrail .seg { padding: 0 14px; height: 100%; display: flex; align-items: center; gap: 7px; border-right: 1px solid var(--line); }
+  .botrail .seg:last-child { border-right: 0; }
+  .botrail .spacer { flex: 1; }
+  .botrail b { color: var(--ink-0); font-weight: 600; }
+  .botrail .ok { color: var(--green); }
+  .scrub { display: flex; align-items: center; gap: 8px; }
+  .scrub .track { width: 220px; height: 4px; background: var(--bg-3); border-radius: 100px; position: relative; border: 1px solid var(--line); }
+  .scrub .track .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 56%; background: var(--ink-2); border-radius: 100px; }
+  .scrub .track .head { position: absolute; left: 56%; top: 50%; transform: translate(-50%,-50%); width: 9px; height: 9px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 8px var(--cyan); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TITLE BAR ============ -->
+  <header class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="brand">
+      <span class="mark">R</span>
+      <b>RIG App Studio</b>
+      <span class="sub">build console</span>
+    </div>
+    <div class="run-chip">
+      <span class="k">run</span><span class="v">a2-users-api · 7c41f9e</span>
+      <span class="k">archetype</span><span class="v">A2 · FastAPI typed backend</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="mode-toggle" title="V1 watches and replays a deterministic run — it does not free-form steer">
+      <button class="on">● SPECTATOR</button>
+      <button>↺ REPLAY</button>
+    </div>
+    <button class="stop-btn"><span class="sq"></span> STOP RUN</button>
+  </header>
+
+  <!-- ============ STATUS STRIP ============ -->
+  <div class="statusbar">
+    <div class="stat"><span class="led a"></span><span class="lbl">STATE</span><span class="val a">BUILDING</span></div>
+    <div class="stat"><span class="lbl">STEP</span><span class="val">9 / 16 · api-routes</span></div>
+    <div class="stat"><span class="lbl">DETERMINISTIC</span><span class="val g">94.2%</span></div>
+    <div class="stat"><span class="lbl">AI SLOTS</span><span class="val">3 filled · 0 open</span></div>
+    <div class="stat"><span class="lbl">CACHE</span><span class="val g">HIT 11/12</span></div>
+    <div class="stat"><span class="lbl">ELAPSED</span><span class="val">00:04:18</span></div>
+    <div class="spacer"></div>
+    <div class="progress-mini">
+      <span>PIPELINE</span>
+      <span class="bar"><i></i></span>
+      <span class="val a">56%</span>
+    </div>
+  </div>
+
+  <!-- ============ WORKSPACE ============ -->
+  <main class="workspace">
+
+    <!-- ---------- PANE 1 · STEP GRAPH (centerpiece) ---------- -->
+    <section class="pane graph-pane">
+      <div class="pane-hd">
+        <span class="ic">▣</span>
+        <h2>Build Pipeline</h2>
+        <span class="meta">AG-UI lifecycle · 16 events · LangGraph vocabulary</span>
+        <span class="spacer"></span>
+        <span class="tag">deterministic graph</span>
+        <span class="tag">time-travel ✓</span>
+      </div>
+      <div class="pane-body">
+        <div class="graph-canvas">
+          <div class="lane-label" style="top:34px">SPEC</div>
+          <div class="lane-label" style="top:152px">DATA LAYER</div>
+          <div class="lane-label" style="top:270px">SURFACE</div>
+          <div class="lane-label" style="top:388px">PROOF GATE</div>
+
+          <!-- edges -->
+          <svg class="edges" viewBox="0 0 980 470" preserveAspectRatio="none">
+            <defs>
+              <marker id="ah" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#2a3340"/>
+              </marker>
+              <marker id="ahg" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#43d1a0"/>
+              </marker>
+              <marker id="aha" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#f0b24a"/>
+              </marker>
+            </defs>
+            <!-- spec row -->
+            <path d="M152,58 H198" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <path d="M352,58 H398" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <!-- spec-validate down to schema -->
+            <path d="M470,76 V120 Q470,135 455,135 H172 Q157,135 157,150 V172" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <!-- data row -->
+            <path d="M152,176 H198" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <path d="M352,176 H398" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <path d="M552,176 H598" stroke="#43d1a0" stroke-width="1.6" fill="none" marker-end="url(#ahg)"/>
+            <!-- models down to surface (active) -->
+            <path d="M657,194 V238 Q657,253 642,253 H172 Q157,253 157,268 V290" stroke="#f0b24a" stroke-width="1.8" fill="none" marker-end="url(#aha)"/>
+            <!-- surface row -->
+            <path d="M152,294 H198" stroke="#f0b24a" stroke-width="1.8" fill="none" marker-end="url(#aha)"/>
+            <path d="M364,294 H398" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+            <path d="M552,294 H598" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+            <!-- surface down to proof -->
+            <path d="M657,312 V356 Q657,371 642,371 H172 Q157,371 157,386 V408" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+            <!-- proof row -->
+            <path d="M152,412 H198" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+            <path d="M376,412 H398" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+            <path d="M576,412 H598" stroke="#2a3340" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ah)"/>
+          </svg>
+
+          <div class="nodes">
+            <!-- SPEC lane -->
+            <div class="node done" style="top:40px; left:14px">
+              <div class="nh"><span class="step-no">01</span><span class="nt">spec-parse</span></div>
+              <div class="nmeta"><span class="ndot"></span>intent → IR · 0.4s</div>
+            </div>
+            <div class="node done" style="top:40px; left:214px">
+              <div class="nh"><span class="step-no">02</span><span class="nt">archetype-bind</span></div>
+              <div class="nmeta"><span class="ndot"></span>A2 locked · 0.1s</div>
+            </div>
+            <div class="node done" style="top:40px; left:414px">
+              <div class="nh"><span class="step-no">03</span><span class="nt">spec-validate</span></div>
+              <div class="nmeta"><span class="ndot"></span>schema OK · 0.3s</div>
+            </div>
+
+            <!-- DATA lane -->
+            <div class="node done" style="top:158px; left:14px">
+              <div class="nh"><span class="step-no">04</span><span class="nt">db-schema</span></div>
+              <div class="nmeta"><span class="ndot"></span>SQLModel · 1.1s</div>
+            </div>
+            <div class="node done" style="top:158px; left:214px">
+              <div class="nh"><span class="step-no">05</span><span class="nt">migrations</span></div>
+              <div class="nmeta"><span class="ndot"></span>alembic ·2 rev</div>
+            </div>
+            <div class="node done" style="top:158px; left:414px">
+              <div class="nh"><span class="step-no">06</span><span class="nt">models</span></div>
+              <div class="nmeta"><span class="ndot"></span>user.py +3 · 0.9s</div>
+            </div>
+
+            <!-- SURFACE lane -->
+            <div class="node done" style="top:276px; left:14px">
+              <div class="nh"><span class="step-no">07</span><span class="nt">schemas/dto</span></div>
+              <div class="nmeta"><span class="ndot"></span>pydantic · 0.7s</div>
+            </div>
+            <div class="node active" style="top:276px; left:214px">
+              <div class="nh"><span class="step-no">09</span><span class="nt">api-routes</span></div>
+              <div class="nmeta"><span class="ndot"></span>users.py · streaming</div>
+            </div>
+            <div class="node pending" style="top:276px; left:414px">
+              <div class="nh"><span class="step-no">10</span><span class="nt">deps/security</span></div>
+              <div class="nmeta"><span class="ndot"></span>JWT · pending</div>
+            </div>
+
+            <!-- floating readout next to active node -->
+            <div class="node-readout" style="top:262px; left:374px">
+              <div class="r-t">▸ node 09 · live</div>
+              <div class="r-row"><span class="rk">file</span><span class="rv">routes/users.py</span></div>
+              <div class="r-row"><span class="rk">writer</span><span class="rv">det-template</span></div>
+              <div class="r-row"><span class="rk">ai-slots</span><span class="rv">1 / 1 filled</span></div>
+              <div class="r-row"><span class="rk">tokens</span><span class="rv">412 ▸ cached</span></div>
+              <div class="r-row"><span class="rk">lines</span><span class="rv">+47 / −2</span></div>
+            </div>
+
+            <!-- PROOF lane -->
+            <div class="node pending gate" style="top:394px; left:14px">
+              <div class="nh"><span class="step-no">12</span><span class="nt">tests + mutation</span></div>
+              <div class="nmeta"><span class="ndot"></span>pytest · pending</div>
+            </div>
+            <div class="node pending gate" style="top:394px; left:214px">
+              <div class="nh"><span class="step-no">14</span><span class="nt">ephemeral boot</span></div>
+              <div class="nmeta"><span class="ndot"></span>/health · pending</div>
+            </div>
+            <div class="node pending gate" style="top:394px; left:414px">
+              <div class="nh"><span class="step-no">16</span><span class="nt">ProofPacket</span></div>
+              <div class="nmeta"><span class="ndot"></span>hash-bind · pending</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- PANE 2 · STREAMING CODE ---------- -->
+    <section class="pane code-pane">
+      <div class="pane-hd">
+        <span class="ic">⌖</span>
+        <h2>Streaming Code</h2>
+        <span class="spacer"></span>
+        <span class="tag">hash ✓ disk-anchored</span>
+      </div>
+      <div class="tabstrip">
+        <div class="tab muted closed"><span class="fdot"></span>user.py</div>
+        <div class="tab muted closed"><span class="fdot"></span>0002_users.py</div>
+        <div class="tab on"><span class="fdot"></span>routes/users.py</div>
+        <div class="tab"><span class="fdot add"></span>deps.py</div>
+      </div>
+      <div class="codewrap">
+        <div class="code-pathbar">
+          <span class="seg">app</span><span>/</span><span class="seg">api</span><span>/</span><span class="seg">routes</span><span>/</span><span class="seg cur">users.py</span>
+          <span class="spacer"></span>
+          <span class="badge-prov">DET-TEMPLATE</span>
+        </div>
+        <pre class="code"><span class="ln"><span class="gut">1</span><span class="sign"> </span><span class="src"><span class="kw">from</span> fastapi <span class="kw">import</span> APIRouter, Depends, HTTPException, status</span></span><span class="ln"><span class="gut">2</span><span class="sign"> </span><span class="src"><span class="kw">from</span> sqlmodel <span class="kw">import</span> Session, select</span></span><span class="ln"><span class="gut">3</span><span class="sign"> </span><span class="src"><span class="kw">from</span> app.api.deps <span class="kw">import</span> get_session, get_current_active_user</span></span><span class="ln"><span class="gut">4</span><span class="sign"> </span><span class="src"><span class="kw">from</span> app.models.user <span class="kw">import</span> <span class="ty">User</span></span></span><span class="ln del"><span class="gut">5</span><span class="sign">-</span><span class="src"><span class="kw">from</span> app.schemas.user <span class="kw">import</span> UserRead</span></span><span class="ln add"><span class="gut">5</span><span class="sign">+</span><span class="src"><span class="kw">from</span> app.schemas.user <span class="kw">import</span> UserRead, UserCreate, UserUpdate</span></span><span class="ln"><span class="gut">6</span><span class="sign"> </span><span class="src"><span class="kw">from</span> app.core.security <span class="kw">import</span> hash_password</span></span><span class="ln"><span class="gut">7</span><span class="sign"> </span><span class="src"></span></span><span class="ln"><span class="gut">8</span><span class="sign"> </span><span class="src">router = <span class="fn">APIRouter</span>(prefix=<span class="str">"/users"</span>, tags=[<span class="str">"users"</span>])</span></span><span class="ln"><span class="gut">9</span><span class="sign"> </span><span class="src"></span></span><span class="ln"><span class="gut">10</span><span class="sign"> </span><span class="src"></span></span><span class="ln add"><span class="gut">11</span><span class="sign">+</span><span class="src"><span class="dec">@router.<span class="fn">post</span>(<span class="str">"/"</span>, response_model=UserRead, status_code=<span class="num">201</span>)</span></span></span><span class="ln add"><span class="gut">12</span><span class="sign">+</span><span class="src"><span class="kw">def</span> <span class="fn">create_user</span>(</span></span><span class="ln add"><span class="gut">13</span><span class="sign">+</span><span class="src">    payload: UserCreate,</span></span><span class="ln add"><span class="gut">14</span><span class="sign">+</span><span class="src">    session: Session = <span class="fn">Depends</span>(get_session),</span></span><span class="ln add"><span class="gut">15</span><span class="sign">+</span><span class="src">) -> <span class="ty">User</span>:</span></span><span class="ln add"><span class="gut">16</span><span class="sign">+</span><span class="src">    <span class="cm"># AI-SLOT[uniqueness-check] · vetted · cached</span></span></span><span class="ln add"><span class="gut">17</span><span class="sign">+</span><span class="src">    existing = session.<span class="fn">exec</span>(</span></span><span class="ln add"><span class="gut">18</span><span class="sign">+</span><span class="src">        <span class="fn">select</span>(<span class="ty">User</span>).<span class="fn">where</span>(<span class="ty">User</span>.email == payload.email)</span></span><span class="ln add"><span class="gut">19</span><span class="sign">+</span><span class="src">    ).<span class="fn">first</span>()</span></span><span class="ln add"><span class="gut">20</span><span class="sign">+</span><span class="src">    <span class="kw">if</span> existing:</span></span><span class="ln add"><span class="gut">21</span><span class="sign">+</span><span class="src">        <span class="kw">raise</span> <span class="fn">HTTPException</span>(</span></span><span class="ln add"><span class="gut">22</span><span class="sign">+</span><span class="src">            status_code=status.HTTP_409_CONFLICT,</span></span><span class="ln add"><span class="gut">23</span><span class="sign">+</span><span class="src">            detail=<span class="str">"email already registered"</span>,</span></span><span class="ln add"><span class="gut">24</span><span class="sign">+</span><span class="src">        )</span></span><span class="ln add"><span class="gut">25</span><span class="sign">+</span><span class="src">    user = <span class="ty">User</span>(</span></span><span class="ln add"><span class="gut">26</span><span class="sign">+</span><span class="src">        email=payload.email,</span></span><span class="ln add"><span class="gut">27</span><span class="sign">+</span><span class="src">        hashed_password=<span class="fn">hash_password</span>(payload.password),<span class="caret"></span></span></span><span class="ln"><span class="gut">28</span><span class="sign"> </span><span class="src"></span></span></pre>
+        <div class="stream-status"><span class="led a"></span>streaming · det-template emitting · 1 AI-slot resolved from cache (key 9f2c…)</div>
+      </div>
+    </section>
+
+    <!-- ---------- PANE 3 · DECISION PROVENANCE (the moat) ---------- -->
+    <section class="pane prov-pane">
+      <div class="pane-hd">
+        <span class="ic">◈</span>
+        <h2>Decision Provenance</h2>
+        <span class="meta">PROV-O / W3C PROV · every decision sourced</span>
+        <span class="spacer"></span>
+        <span class="tag">live feed · 14 decisions</span>
+      </div>
+      <div class="feed">
+
+        <!-- DET decision w/ checklist -->
+        <div class="decision det">
+          <div class="rail"></div>
+          <div class="body">
+            <div class="dec-top">
+              <span class="dec-title">Route scaffold &amp; wiring</span>
+              <span class="prov-badge det"><span class="pb-dot"></span>deterministic template</span>
+            </div>
+            <div class="dec-src">source: <b>rig/templates/fastapi/router.py.j2</b> · pinned 4.2.1</div>
+            <div class="dec-why"><span class="em">Why:</span> CRUD router shape, status codes &amp; dependency injection are <span class="em">structurally fixed</span> — emitting them from a vetted template means the AI cannot author an unauthenticated mutation.</div>
+            <div class="checklist">
+              <div class="check-hd"><span class="cname">auth-hardening</span><span class="cscore pass">8 / 11</span></div>
+              <div class="check-bar">
+                <i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="skip"></i><i class="skip"></i><i class="skip"></i>
+              </div>
+            </div>
+          </div>
+          <div class="dec-right">
+            <span class="dec-ts">04:11.6</span>
+            <span class="dec-hash">sha:1a9f</span>
+          </div>
+        </div>
+
+        <!-- AI cached decision -->
+        <div class="decision ai">
+          <div class="rail"></div>
+          <div class="body">
+            <div class="dec-top">
+              <span class="dec-title">Email-uniqueness guard (slot)</span>
+              <span class="prov-badge ai"><span class="pb-dot"></span>AI-authored · cached</span>
+            </div>
+            <div class="dec-src">key: <b>9f2c4e…</b> prompt+model+params · qwen2.5-coder local · replay (not re-rolled)</div>
+            <div class="dec-why"><span class="em">Why:</span> business rule “no duplicate email” lives in a <span class="em">pre-validated template hole</span> (~6 lines). Completion is frozen, contract-tested, and replayed byte-identically on the pinned fleet.</div>
+            <div class="checklist">
+              <div class="check-hd"><span class="cname">slot-contract</span><span class="cscore pass">PASS</span><span class="cname">· property-fuzz</span><span class="cscore pass">120/120</span></div>
+            </div>
+          </div>
+          <div class="dec-right">
+            <span class="dec-ts">04:14.2</span>
+            <span class="dec-hash">sha:c4e7</span>
+          </div>
+        </div>
+
+        <!-- OSS decision -->
+        <div class="decision oss">
+          <div class="rail"></div>
+          <div class="body">
+            <div class="dec-top">
+              <span class="dec-title">Password hashing primitive</span>
+              <span class="prov-badge oss"><span class="pb-dot"></span>vetted OSS</span>
+            </div>
+            <div class="dec-src">source: <b>passlib[bcrypt] 1.7.4</b> via full-stack-fastapi-template (MIT) · SBOM-tracked</div>
+            <div class="dec-why"><span class="em">Why:</span> never hand-roll crypto. Adopted from the A2 spine; CVE-watched in RIG’s patch lane (AI-free CVE bumps).</div>
+          </div>
+          <div class="dec-right">
+            <span class="dec-ts">04:09.1</span>
+            <span class="dec-hash">sha:77b2</span>
+          </div>
+        </div>
+
+        <!-- DET migration decision -->
+        <div class="decision det">
+          <div class="rail"></div>
+          <div class="body">
+            <div class="dec-top">
+              <span class="dec-title">Migration safety: expand → backfill → contract</span>
+              <span class="prov-badge det"><span class="pb-dot"></span>deterministic template</span>
+            </div>
+            <div class="dec-src">source: <b>rig/migrations/safe-diff</b> · alembic rev 0002_users · autogenerate off</div>
+            <div class="dec-why"><span class="em">Why:</span> schema diff is computed from the model, never guessed. Decoupled image+schema rollback is enforced so a bad deploy reverts cleanly.</div>
+            <div class="checklist">
+              <div class="check-hd"><span class="cname">migration-lint</span><span class="cscore warn">6 / 7</span><span class="cname">· 1 advisory</span></div>
+              <div class="check-bar"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="skip"></i></div>
+            </div>
+          </div>
+          <div class="dec-right">
+            <span class="dec-ts">03:52.0</span>
+            <span class="dec-hash">sha:0d31</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- PANE 4 · PROOFPACKET GATE ---------- -->
+    <section class="pane proof-pane">
+      <div class="pane-hd">
+        <span class="ic">⛨</span>
+        <h2>ProofPacket Gate</h2>
+        <span class="spacer"></span>
+        <span class="tag">hard AND · exit-code bound</span>
+      </div>
+      <div class="proof-body">
+        <div class="proof-summary">
+          <span class="big">4/7</span>
+          <div class="lbls">
+            <div class="t">Gate: IN PROGRESS</div>
+            <div class="s">"done" = every check PASS, hash-bound</div>
+          </div>
+          <div class="seal">
+            <span class="hh">packet 7c41f9e</span>
+            <span>not yet sealed</span>
+          </div>
+        </div>
+
+        <div class="check pass">
+          <span class="cstat">✓</span>
+          <div><div class="cname">typecheck — mypy --strict</div><div class="csub">0 errors · 41 files</div></div>
+          <div class="cexit"><span class="ec">exit <b>0</b></span></div>
+        </div>
+
+        <div class="check pass">
+          <span class="cstat">✓</span>
+          <div><div class="cname">lint — ruff</div><div class="csub">all rules clean</div></div>
+          <div class="cexit"><span class="ec">exit <b>0</b></span></div>
+        </div>
+
+        <div class="check pass">
+          <span class="cstat">✓</span>
+          <div><div class="cname">migrate — expand/backfill/contract</div><div class="csub">rev 0002 applied + reverted clean</div></div>
+          <div class="cexit"><span class="ec">exit <b>0</b></span></div>
+        </div>
+
+        <div class="check pass">
+          <span class="cstat">✓</span>
+          <div><div class="cname">ephemeral boot — /health</div><div class="csub">spin db → migrate → seed → 200 OK · 1.9s</div></div>
+          <div class="cexit"><span class="ec">200 <b>✓</b></span></div>
+        </div>
+
+        <div class="check run">
+          <span class="cstat"></span>
+          <div><div class="cname">e2e — pytest + mutation</div><div class="csub">37 passed · mutation 0.81 · running…</div></div>
+          <div class="cexit"><span class="ec">exit —</span></div>
+        </div>
+
+        <div class="check wait">
+          <span class="cstat">·</span>
+          <div><div class="cname">load — k6 p95 &lt; 250ms</div><div class="csub">awaiting e2e · fails build if breached</div></div>
+          <div class="cexit"><span class="ec">queued</span></div>
+        </div>
+
+        <div class="check wait">
+          <span class="cstat">·</span>
+          <div><div class="cname">seal — hash-bind ProofPacket</div><div class="csub">SBOM + SLSA L2 + golden hashes</div></div>
+          <div class="cexit"><span class="ec">queued</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ BOTTOM RAIL ============ -->
+  <footer class="botrail">
+    <div class="seg"><span class="led a"></span>run <b>a2-users-api</b></div>
+    <div class="seg">det floor <b class="ok">94.2%</b></div>
+    <div class="seg">files <b>41</b> · <span class="ok">+312</span> / <span style="color:var(--red)">−18</span></div>
+    <div class="seg">cache <b class="ok">11/12 hit</b></div>
+    <div class="spacer"></div>
+    <div class="seg scrub" title="Spectator + deterministic replay — scrub the recorded run; no free-form steering">
+      <span>REPLAY</span>
+      <span class="track"><span class="fill"></span><span class="head"></span></span>
+      <span>09 / 16</span>
+    </div>
+    <div class="seg">local-first · Tauri</div>
+  </footer>
+
+</div>
+
+<script>
+  /* tiny micro-interaction: nudge the live caret + the active LED feel alive.
+     No external deps, no network. Pure cosmetic for the screenshot demo. */
+  (function () {
+    var caret = document.querySelector('.caret');
+    var elapsed = document.querySelector('.stat .val:last-of-type');
+    // mode toggle: spectator <-> replay (visual only; V1 does not steer)
+    document.querySelectorAll('.mode-toggle button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.mode-toggle button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+    // stop button feedback
+    var stop = document.querySelector('.stop-btn');
+    if (stop) stop.addEventListener('click', function () {
+      var led = document.querySelector('.statusbar .led');
+      var state = document.querySelector('.statusbar .val.a');
+      if (led) { led.className = 'led idle'; }
+      if (state) { state.textContent = 'HALTED'; state.classList.remove('a'); }
+    });
+  })();
+</script>
+</body>
+</html>

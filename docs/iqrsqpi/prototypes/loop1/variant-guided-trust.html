@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIG App Studio — Guided Trust</title>
+<style>
+  /* ============================================================
+     RIG App Studio — Loop 1 prototype · variant: guided-trust
+     Calm / expertise-led. The "why" + decision-provenance is the
+     protagonist; code and steps support it. Editorial type,
+     generous spacing, trust over density.
+     Self-contained: no external assets, opens offline.
+     ============================================================ */
+
+  :root {
+    /* --- Calm, editorial palette (warm paper + deep ink) --- */
+    --ink-900: #1a1d24;
+    --ink-800: #232733;
+    --ink-700: #2e3340;
+    --ink-600: #3a4150;
+    --paper-0: #fbfaf7;
+    --paper-1: #f4f2ec;
+    --paper-2: #ebe8df;
+    --paper-edge: #ddd9cd;
+
+    --surface-0: #ffffff;
+    --surface-sunk: #f7f5ef;
+
+    --text-strong: #1d2128;
+    --text: #3c4250;
+    --text-soft: #6b7180;
+    --text-faint: #969ba8;
+
+    /* Semantic accents — used sparingly, never decoratively */
+    --accent: #4a6b8a;        /* slate blue — the calm thread */
+    --accent-deep: #335073;
+    --accent-wash: #e8eef3;
+    --jade: #4f7a5e;          /* pass / deterministic */
+    --jade-wash: #e7f0e9;
+    --amber: #b5872f;         /* AI-authored, attention */
+    --amber-wash: #f6eed9;
+    --plum: #7a5a86;          /* vetted OSS */
+    --plum-wash: #efe9f2;
+    --rose: #a8523f;          /* fail / downgrade */
+    --rose-wash: #f6e6e0;
+
+    /* diff */
+    --diff-add-bg: #e9f2ec;
+    --diff-add-edge: #b7d6c2;
+    --diff-del-bg: #f7e7e2;
+    --diff-del-edge: #e3bdb1;
+
+    /* Type — editorial serif display + humanist sans + mono */
+    --font-display: "Iowan Old Style", "Palatino Linotype", "Hoefler Text", Georgia, serif;
+    --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    --font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", ui-monospace, Menlo, monospace;
+
+    --text-micro: 11px;
+    --text-tiny: 12px;
+    --text-sm: 13px;
+    --text-base: 14px;
+    --text-lg: 16px;
+    --text-xl: 20px;
+    --text-2xl: 27px;
+    --text-display: 34px;
+
+    /* Spacing rhythm — generous, deliberate */
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+    --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-lg: 16px;
+
+    --shadow-card: 0 1px 2px rgba(26,29,36,.04), 0 8px 24px rgba(26,29,36,.06);
+    --shadow-float: 0 2px 6px rgba(26,29,36,.08), 0 18px 48px rgba(26,29,36,.12);
+    --ring: 0 0 0 1px var(--paper-edge);
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #ffffff 0%, transparent 55%),
+      linear-gradient(160deg, var(--paper-0) 0%, var(--paper-1) 60%, var(--paper-2) 100%);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* subtle paper grain via tiled gradient — atmosphere, not noise */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(0,0,0,.012) 0 1px, transparent 1px 3px);
+    opacity: .5;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 1440px;
+    max-width: 100%;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ============================== TOP BAR ============================== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
+    padding: var(--s4) var(--s7);
+    border-bottom: 1px solid var(--paper-edge);
+    background: rgba(251,250,247,.82);
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: var(--s3); }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: linear-gradient(150deg, var(--accent) 0%, var(--accent-deep) 100%);
+    display: grid; place-items: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 6px rgba(51,80,115,.3);
+  }
+  .brand-mark svg { width: 17px; height: 17px; }
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--text-strong);
+    letter-spacing: .1px;
+  }
+  .brand-name b { color: var(--accent-deep); font-weight: 600; }
+  .brand-sub {
+    font-size: var(--text-micro);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-top: 1px;
+  }
+
+  .run-meta {
+    margin-left: var(--s4);
+    padding-left: var(--s5);
+    border-left: 1px solid var(--paper-edge);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .run-title {
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+  .run-arch {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--text-tiny); color: var(--text-soft);
+  }
+  .arch-pill {
+    font-family: var(--font-mono);
+    font-size: 10px; font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--accent-deep);
+    background: var(--accent-wash);
+    border: 1px solid #cfdce6;
+    padding: 1px 6px; border-radius: 5px;
+  }
+
+  .topbar-spacer { flex: 1; }
+
+  .mode-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: var(--text-tiny);
+    color: var(--text-soft);
+    background: var(--surface-0);
+    border: 1px solid var(--paper-edge);
+    border-radius: 999px;
+    padding: 6px 12px 6px 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .mode-chip .eye { width: 14px; height: 14px; color: var(--accent); }
+  .mode-chip b { color: var(--text-strong); font-weight: 600; }
+
+  .btn {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    border: 1px solid var(--paper-edge);
+    background: var(--surface-0);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: all .18s var(--ease);
+    box-shadow: var(--shadow-card);
+  }
+  .btn svg { width: 14px; height: 14px; }
+  .btn:hover { border-color: #c8c3b4; transform: translateY(-1px); box-shadow: var(--shadow-float); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-wash), var(--shadow-card); }
+  .btn-replay:hover { color: var(--accent-deep); border-color: #b9cbd8; }
+  .btn-stop {
+    color: var(--rose);
+    border-color: #e3c3ba;
+    background: linear-gradient(180deg, #fff 0%, var(--rose-wash) 220%);
+  }
+  .btn-stop:hover { background: var(--rose-wash); border-color: var(--rose); color: #8c3a2a; transform: translateY(-1px); }
+
+  /* ============================== PROGRESS RAIL ====================== */
+  .progress-rail {
+    display: flex; align-items: center; gap: var(--s4);
+    padding: var(--s3) var(--s7);
+    background: var(--surface-sunk);
+    border-bottom: 1px solid var(--paper-edge);
+  }
+  .timeline {
+    display: flex; align-items: center; flex: 1; gap: 0;
+  }
+  .tl-step {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    position: relative; flex: 1;
+  }
+  .tl-node {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700;
+    z-index: 2; transition: all .25s var(--ease);
+    background: var(--surface-0);
+    border: 1.5px solid var(--paper-edge);
+    color: var(--text-faint);
+  }
+  .tl-node svg { width: 12px; height: 12px; }
+  .tl-step.done .tl-node {
+    background: var(--jade); border-color: var(--jade); color: #fff;
+    box-shadow: 0 2px 6px rgba(79,122,94,.28);
+  }
+  .tl-step.active .tl-node {
+    background: var(--surface-0); border-color: var(--accent); color: var(--accent-deep);
+    box-shadow: 0 0 0 4px var(--accent-wash), 0 2px 8px rgba(74,107,138,.25);
+  }
+  .tl-step.active .tl-node::after {
+    content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    animation: pulse 2.2s var(--ease) infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: .6; }
+    100% { transform: scale(2.1); opacity: 0; }
+  }
+  .tl-label {
+    font-size: 10.5px; letter-spacing: .02em;
+    color: var(--text-faint); text-align: center; white-space: nowrap;
+    font-weight: 500;
+  }
+  .tl-step.done .tl-label { color: var(--text-soft); }
+  .tl-step.active .tl-label { color: var(--accent-deep); font-weight: 700; }
+  .tl-connector {
+    position: absolute; top: 11px; left: 50%; width: 100%; height: 1.5px;
+    background: var(--paper-edge); z-index: 1;
+  }
+  .tl-step.done .tl-connector { background: var(--jade); }
+  .tl-step:last-child .tl-connector { display: none; }
+
+  .rail-status {
+    display: flex; align-items: center; gap: var(--s3);
+    padding-left: var(--s5); border-left: 1px solid var(--paper-edge);
+    font-size: var(--text-tiny); color: var(--text-soft);
+    white-space: nowrap;
+  }
+  .rail-status .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .35; } }
+  .rail-status b { color: var(--text-strong); font-weight: 600; }
+
+  /* ============================== MAIN GRID ========================= */
+  .stage {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 460px 1fr 372px;
+    gap: var(--s5);
+    padding: var(--s6) var(--s7) var(--s7);
+    align-items: start;
+  }
+
+  .pane {
+    background: var(--surface-0);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; align-items: center; gap: var(--s3);
+    padding: var(--s4) var(--s5);
+    border-bottom: 1px solid var(--paper-1);
+  }
+  .pane-eyebrow {
+    font-size: var(--text-micro); letter-spacing: .16em; text-transform: uppercase;
+    color: var(--text-faint); font-weight: 600;
+  }
+  .pane-title {
+    font-family: var(--font-display);
+    font-size: var(--text-xl); color: var(--text-strong); font-weight: 600;
+    line-height: 1.15;
+  }
+  .pane-head .lead-tag {
+    margin-left: auto;
+    font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent-deep); background: var(--accent-wash);
+    border: 1px solid #cfdce6; border-radius: 999px;
+    padding: 3px 9px; font-weight: 700;
+  }
+
+  /* =================== COLUMN 1 — THE MOAT (protagonist) ============ */
+  .moat { position: relative; }
+  .moat::before {
+    /* a calm vertical accent thread on the protagonist column */
+    content: ""; position: absolute; left: 0; top: var(--s6); bottom: var(--s6);
+    width: 3px; border-radius: 3px;
+    background: linear-gradient(180deg, var(--accent) 0%, var(--jade) 60%, transparent 100%);
+    opacity: .5;
+  }
+
+  .narrative {
+    padding: var(--s5) var(--s5) var(--s4);
+    border-bottom: 1px solid var(--paper-1);
+    background: linear-gradient(180deg, var(--surface-sunk) 0%, var(--surface-0) 100%);
+  }
+  .narrative .lede {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    color: var(--text-strong);
+    font-weight: 500;
+  }
+  .narrative .lede em {
+    font-style: italic;
+    color: var(--accent-deep);
+  }
+  .narrative .sub {
+    margin-top: var(--s3);
+    font-size: var(--text-tiny);
+    color: var(--text-soft);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .narrative .sub svg { width: 13px; height: 13px; color: var(--jade); }
+
+  .decisions { padding: var(--s4) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+
+  .decision {
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius);
+    background: var(--surface-0);
+    padding: var(--s4);
+    transition: all .2s var(--ease);
+    position: relative;
+  }
+  .decision:hover {
+    border-color: #c8c3b4;
+    box-shadow: var(--shadow-float);
+    transform: translateY(-2px);
+  }
+  .decision.is-current {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 10px 28px rgba(74,107,138,.14);
+  }
+  .decision.is-current::after {
+    content: "deciding now";
+    position: absolute; top: -9px; right: var(--s4);
+    font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+    color: #fff; background: var(--accent);
+    padding: 2px 8px; border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(74,107,138,.35);
+  }
+
+  .dec-head { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s3); }
+  .dec-q {
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 600; color: var(--text-strong);
+    line-height: 1.35; flex: 1;
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .02em;
+    padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .badge svg { width: 11px; height: 11px; }
+  .badge.det   { color: var(--jade);  background: var(--jade-wash);  border-color: #bcd6c4; }
+  .badge.ai    { color: #946a18;      background: var(--amber-wash); border-color: #e3cf9c; }
+  .badge.oss   { color: var(--plum);  background: var(--plum-wash);  border-color: #d3c3da; }
+
+  .dec-source {
+    font-size: var(--text-tiny); color: var(--text-soft);
+    margin-bottom: var(--s3);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dec-source code {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text); background: var(--surface-sunk);
+    border: 1px solid var(--paper-edge);
+    padding: 1px 6px; border-radius: 5px;
+  }
+  .dec-source .ver { color: var(--text-faint); }
+
+  .dec-why {
+    font-size: var(--text-sm); line-height: 1.55; color: var(--text);
+    padding: var(--s3); border-radius: var(--radius-sm);
+    background: var(--surface-sunk);
+    border-left: 2.5px solid var(--accent);
+  }
+  .dec-why .why-label {
+    font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent-deep); font-weight: 700; display: block; margin-bottom: 3px;
+  }
+  .dec-why strong { color: var(--text-strong); font-weight: 600; }
+
+  /* checklist */
+  .checklist { margin-top: var(--s3); }
+  .check-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: var(--s2);
+  }
+  .check-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-tiny); color: var(--text); font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .check-name .lock { width: 12px; height: 12px; color: var(--jade); }
+  .check-score {
+    font-family: var(--font-mono);
+    font-size: var(--text-tiny); font-weight: 700;
+  }
+  .check-score.pass { color: var(--jade); }
+  .check-score.partial { color: var(--amber); }
+  .check-bar {
+    height: 6px; border-radius: 4px; background: var(--paper-2);
+    overflow: hidden; display: flex;
+  }
+  .check-bar .fill { height: 100%; background: var(--jade); }
+  .check-bar .fill.partial { background: linear-gradient(90deg, var(--jade) 0%, var(--amber) 100%); }
+  .check-items {
+    margin-top: var(--s3);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+  }
+  .check-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: var(--text-micro); color: var(--text-soft);
+  }
+  .check-item svg { width: 11px; height: 11px; flex: none; }
+  .check-item.ok svg { color: var(--jade); }
+  .check-item.no { color: var(--text-faint); }
+  .check-item.no svg { color: var(--text-faint); }
+  .check-item.no .label { text-decoration: line-through; text-decoration-color: var(--paper-edge); }
+
+  /* =================== COLUMN 2 — STREAMING CODE =================== */
+  .codepane { min-height: 0; }
+  .editor-chrome {
+    display: flex; align-items: stretch;
+    background: var(--ink-900);
+    border-bottom: 1px solid #000;
+  }
+  .tabs { display: flex; flex: 1; overflow: hidden; }
+  .tab {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 16px;
+    font-family: var(--font-mono); font-size: var(--text-tiny);
+    color: #8b91a0; border-right: 1px solid rgba(255,255,255,.06);
+    cursor: pointer; white-space: nowrap;
+    transition: background .15s ease;
+  }
+  .tab:hover { background: rgba(255,255,255,.04); }
+  .tab .dot-mod { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .tab.active {
+    color: #e8eaef; background: var(--ink-800);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .tab.active .fname { color: #fff; }
+  .tab .ext { color: #5e6473; }
+  .editor-actions {
+    display: flex; align-items: center; gap: 8px; padding: 0 var(--s4);
+    background: var(--ink-900);
+  }
+  .diff-stat {
+    font-family: var(--font-mono); font-size: var(--text-micro);
+    display: flex; gap: 8px;
+  }
+  .diff-stat .add { color: #7fc89a; }
+  .diff-stat .del { color: #e0917f; }
+
+  .code-body {
+    background: var(--ink-800);
+    color: #c8cdd8;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.62;
+    padding: var(--s4) 0 var(--s5);
+    overflow: hidden;
+    position: relative;
+  }
+  .code-path {
+    font-family: var(--font-mono); font-size: var(--text-micro);
+    color: #6b7180; padding: 0 var(--s5) var(--s3);
+    display: flex; align-items: center; gap: 6px;
+    border-bottom: 1px solid rgba(255,255,255,.05);
+    margin-bottom: var(--s3);
+  }
+  .code-path .seg { color: #8b91a0; }
+  .code-path .cur { color: #c8cdd8; }
+  .code-path .hash {
+    margin-left: auto; color: #5b6473;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .code-path .hash svg { width: 11px; height: 11px; color: #7fc89a; }
+
+  pre.code { margin: 0; }
+  .ln {
+    display: grid; grid-template-columns: 44px 22px 1fr;
+    align-items: baseline;
+    padding: 0 var(--s5) 0 0;
+    white-space: pre;
+  }
+  .ln .num {
+    text-align: right; padding-right: 14px;
+    color: #515869; user-select: none;
+    font-size: 11px;
+  }
+  .ln .gutter { text-align: center; color: #6b7180; user-select: none; font-weight: 700; }
+  .ln.add { background: rgba(79,122,94,.14); }
+  .ln.add .num { color: #6ea584; }
+  .ln.add .gutter { color: #7fc89a; }
+  .ln.del { background: rgba(168,82,63,.15); }
+  .ln.del .num { color: #b0746a; }
+  .ln.del .gutter { color: #e0917f; }
+  .ln.del .src { opacity: .72; }
+  .ln.typing .src::after {
+    content: "▏"; color: var(--accent); margin-left: -2px;
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* python syntax */
+  .k  { color: #c98fd0; }   /* keyword */
+  .kc { color: #c98fd0; }
+  .dec{ color: #d8a657; }   /* decorator */
+  .cls{ color: #7fb5d6; }   /* class/type */
+  .fn { color: #88c0a6; }   /* function */
+  .str{ color: #c5926b; }   /* string */
+  .num2{ color: #d4a05e; }
+  .cm { color: #5f6a7d; font-style: italic; }
+  .sf { color: #9aa3b2; }   /* self */
+  .op { color: #9aa3b2; }
+  .at { color: #b0b6c2; }   /* attr */
+
+  .code-foot {
+    padding: var(--s3) var(--s5);
+    background: var(--ink-900);
+    border-top: 1px solid rgba(255,255,255,.06);
+    display: flex; align-items: center; gap: var(--s4);
+    font-size: var(--text-micro); color: #8b91a0;
+  }
+  .code-foot .src-trace { display: inline-flex; align-items: center; gap: 6px; }
+  .code-foot .src-trace .badge { font-size: 9.5px; padding: 2px 6px; }
+  .code-foot .hunk-actions { margin-left: auto; display: flex; gap: 8px; }
+  .hunk-btn {
+    font-family: var(--font-sans); font-size: var(--text-micro);
+    padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.12); background: transparent; color: #c8cdd8;
+    transition: all .15s ease;
+  }
+  .hunk-btn:hover { background: rgba(255,255,255,.07); }
+  .hunk-btn.accept { color: #7fc89a; border-color: rgba(127,200,154,.3); }
+  .hunk-btn.accept:hover { background: rgba(79,122,94,.16); }
+
+  /* =================== COLUMN 3 — PROOF =================== */
+  .proofcol { display: flex; flex-direction: column; gap: var(--s5); }
+
+  .proof-summary {
+    padding: var(--s5);
+    border-bottom: 1px solid var(--paper-1);
+    background: linear-gradient(180deg, var(--surface-sunk) 0%, var(--surface-0) 100%);
+  }
+  .proof-state {
+    display: flex; align-items: center; gap: var(--s3);
+  }
+  .proof-ring {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: grid; place-items: center; flex: none;
+    background: conic-gradient(var(--jade) 0 75%, var(--paper-2) 75% 100%);
+    position: relative;
+  }
+  .proof-ring::before {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface-0);
+  }
+  .proof-ring span {
+    position: relative; font-family: var(--font-mono); font-size: 12px;
+    font-weight: 700; color: var(--jade);
+  }
+  .proof-state .pt { display: flex; flex-direction: column; }
+  .proof-state .pt b { font-family: var(--font-display); font-size: var(--text-lg); color: var(--text-strong); }
+  .proof-state .pt small { font-size: var(--text-tiny); color: var(--text-soft); }
+
+  .proof-note {
+    margin-top: var(--s4); font-size: var(--text-tiny); color: var(--text-soft);
+    line-height: 1.5; display: flex; gap: 7px;
+  }
+  .proof-note svg { width: 13px; height: 13px; flex: none; color: var(--accent); margin-top: 1px; }
+
+  .gates { padding: var(--s4) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+  .gate {
+    display: flex; align-items: center; gap: var(--s3);
+    padding: var(--s3); border-radius: var(--radius-sm);
+    border: 1px solid var(--paper-edge);
+    transition: all .18s var(--ease);
+  }
+  .gate:hover { background: var(--surface-sunk); }
+  .gate-icon {
+    width: 26px; height: 26px; border-radius: 7px; flex: none;
+    display: grid; place-items: center;
+  }
+  .gate-icon svg { width: 14px; height: 14px; }
+  .gate.pass .gate-icon { background: var(--jade-wash); color: var(--jade); }
+  .gate.run  .gate-icon { background: var(--accent-wash); color: var(--accent-deep); }
+  .gate.pend .gate-icon { background: var(--paper-2); color: var(--text-faint); }
+  .gate-body { flex: 1; min-width: 0; }
+  .gate-name { font-size: var(--text-sm); color: var(--text-strong); font-weight: 600; }
+  .gate-detail { font-size: var(--text-micro); color: var(--text-soft); margin-top: 1px; }
+  .gate-detail code {
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--text); background: var(--surface-sunk);
+    padding: 0 5px; border-radius: 4px; border: 1px solid var(--paper-edge);
+  }
+  .gate-exit {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px; white-space: nowrap; flex: none;
+  }
+  .gate.pass .gate-exit { color: var(--jade); background: var(--jade-wash); }
+  .gate.run .gate-exit { color: var(--accent-deep); background: var(--accent-wash); }
+  .gate.pend .gate-exit { color: var(--text-faint); background: var(--paper-2); }
+  .gate.run .gate-exit::after {
+    content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); margin-left: 5px; vertical-align: middle;
+    animation: blink 1.2s infinite;
+  }
+
+  /* preview pane */
+  .preview-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5); border-bottom: 1px solid var(--paper-1); }
+  .preview-body { padding: var(--s5); }
+  .url-bar {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: var(--text-tiny);
+    color: var(--text-soft);
+    background: var(--surface-sunk);
+    border: 1px solid var(--paper-edge);
+    border-radius: 7px; padding: 7px 10px; margin-bottom: var(--s4);
+  }
+  .url-bar svg { width: 12px; height: 12px; color: var(--jade); }
+  .url-bar .meth { color: var(--accent-deep); font-weight: 700; }
+  .url-bar .ok { margin-left: auto; color: var(--jade); font-weight: 700; }
+  .resp {
+    background: var(--ink-800); border-radius: var(--radius-sm);
+    padding: var(--s4); font-family: var(--font-mono); font-size: 11.5px;
+    line-height: 1.6; color: #c8cdd8; overflow-x: auto;
+  }
+  .resp .key2 { color: #7fb5d6; }
+  .resp .str2 { color: #c5926b; }
+  .resp .num3 { color: #d4a05e; }
+  .resp .bool { color: #c98fd0; }
+
+  .pane-foot-note {
+    padding: var(--s4) var(--s5);
+    border-top: 1px solid var(--paper-1);
+    font-size: var(--text-micro); color: var(--text-faint);
+    display: flex; align-items: center; gap: 7px; line-height: 1.5;
+  }
+  .pane-foot-note svg { width: 13px; height: 13px; flex: none; }
+
+  /* footer ledger */
+  .ledger {
+    margin-top: auto;
+    display: flex; align-items: center; gap: var(--s5);
+    padding: var(--s4) var(--s7);
+    border-top: 1px solid var(--paper-edge);
+    background: rgba(244,242,236,.7);
+    font-size: var(--text-tiny); color: var(--text-soft);
+  }
+  .ledger .lg-item { display: inline-flex; align-items: center; gap: 7px; }
+  .ledger .lg-item svg { width: 13px; height: 13px; color: var(--text-faint); }
+  .ledger .lg-item b { color: var(--text-strong); font-weight: 600; font-family: var(--font-mono); }
+  .ledger-spacer { flex: 1; }
+  .ledger .det-key { display: inline-flex; align-items: center; gap: 14px; }
+  .ledger .ki { display: inline-flex; align-items: center; gap: 5px; }
+  .ledger .sw { width: 9px; height: 9px; border-radius: 3px; }
+  .sw.det { background: var(--jade); }
+  .sw.ai { background: var(--amber); }
+  .sw.oss { background: var(--plum); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================ TOP BAR ============================ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4v10l-8 4-8-4V7z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3v18M4 7l8 4 8-4" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" opacity=".55"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">RIG <b>App Studio</b></div>
+        <div class="brand-sub">Spec → Verified App</div>
+      </div>
+    </div>
+
+    <div class="run-meta">
+      <div class="run-title">Building: Membership API service</div>
+      <div class="run-arch">
+        <span class="arch-pill">A2 · FastAPI typed backend</span>
+        <span>run <code style="font-family:var(--font-mono);font-size:11px">a2-7f3c91</code> · deterministic replay #1</span>
+      </div>
+    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="mode-chip">
+      <svg class="eye" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span><b>Spectator</b> · you watch &amp; replay, the run drives itself</span>
+    </div>
+    <button class="btn btn-replay" id="replayBtn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Replay run
+    </button>
+    <button class="btn btn-stop" id="stopBtn">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/></svg>
+      Stop
+    </button>
+  </header>
+
+  <!-- ========================= PROGRESS RAIL ========================= -->
+  <div class="progress-rail">
+    <div class="timeline">
+      <div class="tl-step done">
+        <div class="tl-connector"></div>
+        <div class="tl-node"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Spec parse</div>
+      </div>
+      <div class="tl-step done">
+        <div class="tl-connector"></div>
+        <div class="tl-node"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Schema model</div>
+      </div>
+      <div class="tl-step active">
+        <div class="tl-connector"></div>
+        <div class="tl-node">3</div>
+        <div class="tl-label">Migrations &amp; routes</div>
+      </div>
+      <div class="tl-step">
+        <div class="tl-connector"></div>
+        <div class="tl-node">4</div>
+        <div class="tl-label">Tests</div>
+      </div>
+      <div class="tl-step">
+        <div class="tl-connector"></div>
+        <div class="tl-node">5</div>
+        <div class="tl-label">Deploy manifest</div>
+      </div>
+      <div class="tl-step">
+        <div class="tl-connector"></div>
+        <div class="tl-node">6</div>
+        <div class="tl-label">Ephemeral boot</div>
+      </div>
+      <div class="tl-step">
+        <div class="tl-node">7</div>
+        <div class="tl-label">Health &amp; load</div>
+      </div>
+    </div>
+    <div class="rail-status">
+      <span class="dot"></span>
+      <span>Step 3 of 7 · <b>app/api/routes/users.py</b> · 04:18 elapsed</span>
+    </div>
+  </div>
+
+  <!-- ============================== STAGE ============================== -->
+  <main class="stage">
+
+    <!-- ============ COLUMN 1 — THE MOAT: expertise / provenance ============ -->
+    <section class="pane moat">
+      <div class="pane-head">
+        <div>
+          <div class="pane-eyebrow">Decision provenance</div>
+          <div class="pane-title">What I decided &amp; why</div>
+        </div>
+        <span class="lead-tag">The moat</span>
+      </div>
+
+      <div class="narrative">
+        <p class="lede">Every line in this build traces to a <em>named source</em> and a checked rationale. Nothing here is vibe-coded — <em>deterministic where correctness is provable</em>, AI only in vetted slots.</p>
+        <p class="sub">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          14 decisions on this run · 11 deterministic · 1 AI-authored (cached) · 2 vetted OSS
+        </p>
+      </div>
+
+      <div class="decisions">
+
+        <!-- DECISION 1 — current -->
+        <article class="decision is-current">
+          <div class="dec-head">
+            <div class="dec-q">How are <code style="font-family:var(--font-mono);font-size:12px">/users</code> routes authorized?</div>
+            <span class="badge det"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Deterministic template</span>
+          </div>
+          <div class="dec-source">
+            from <code>rig/templates/a2/routes.authz.j2</code>
+            <span class="ver">· structural policy, not generated logic</span>
+          </div>
+          <div class="dec-why">
+            <span class="why-label">Why this way</span>
+            Authorization is emitted <strong>structurally</strong> from the schema's policy layer, so the AI slot <strong>physically cannot</strong> write an unauthenticated mutation. The route depends on <code style="font-family:var(--font-mono);font-size:11px;background:var(--surface-0);border:1px solid var(--paper-edge);padding:0 4px;border-radius:4px">require_scope("members:read")</code> — wiring, not judgment.
+          </div>
+          <div class="checklist">
+            <div class="check-head">
+              <span class="check-name"><svg class="lock" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7"/></svg>auth-hardening</span>
+              <span class="check-score partial">8 / 11 passed</span>
+            </div>
+            <div class="check-bar"><div class="fill partial" style="width:72.7%"></div></div>
+            <div class="check-items">
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">scope-gated routes</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">no raw SQL</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">IDOR guard</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">rate-limit dep</span></span>
+              <span class="check-item no"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="label">audit-log sink</span></span>
+              <span class="check-item no"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="label">CSRF on writes</span></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- DECISION 2 — AI authored -->
+        <article class="decision">
+          <div class="dec-head">
+            <div class="dec-q">Membership-tier eligibility rule</div>
+            <span class="badge ai"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7"/></svg>AI-authored · cached</span>
+          </div>
+          <div class="dec-source">
+            slot <code>logic/eligibility.fn</code>
+            <span class="ver">· 31 LOC · key <code style="font-family:var(--font-mono)">sha256:c14f…2e9</code> → replayed, not re-rolled</span>
+          </div>
+          <div class="dec-why">
+            <span class="why-label">Why this way</span>
+            Only the <strong>business rule</strong> is probabilistic — and it landed in a <strong>pre-validated template hole</strong> with a typed signature, property contracts, and golden fixtures around it. The completion is content-addressed: this exact rule will replay byte-identical on the pinned local fleet.
+          </div>
+          <div class="checklist">
+            <div class="check-head">
+              <span class="check-name"><svg class="lock" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>slot-contract</span>
+              <span class="check-score pass">6 / 6 passed</span>
+            </div>
+            <div class="check-bar"><div class="fill" style="width:100%"></div></div>
+            <div class="check-items">
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">typed signature</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">property invariants</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">no side effects</span></span>
+              <span class="check-item ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="label">golden fixtures</span></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- DECISION 3 — vetted OSS -->
+        <article class="decision">
+          <div class="dec-head">
+            <div class="dec-q">Project spine &amp; migration engine</div>
+            <span class="badge oss"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6L12 16.8 6.5 19.2l1-6L3 8.9 9 8l3-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Vetted OSS</span>
+          </div>
+          <div class="dec-source">
+            <code>fastapi/full-stack-fastapi-template</code>
+            <span class="ver">· MIT · pinned a1b2c3d · Alembic for migrations</span>
+          </div>
+          <div class="dec-why">
+            <span class="why-label">Why this way</span>
+            The load-bearing 70–85% is a <strong>battle-tested MIT spine</strong>, not net-new code. RIG owns the CVE/upgrade liability on the pin — flagged in the ledger — but ships <strong>structure with proof</strong>, not a from-scratch guess.
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ============ COLUMN 2 — STREAMING CODE ============ -->
+    <section class="pane codepane">
+      <div class="editor-chrome">
+        <div class="tabs">
+          <div class="tab"><span class="fname">user.py</span></div>
+          <div class="tab"><span class="dot-mod"></span><span class="fname">0003_add_users.py</span></div>
+          <div class="tab active"><span class="dot-mod"></span><span class="fname">users.py</span></div>
+        </div>
+        <div class="editor-actions">
+          <div class="diff-stat"><span class="add">+18</span><span class="del">−3</span></div>
+        </div>
+      </div>
+
+      <div class="code-body">
+        <div class="code-path">
+          <span class="seg">app</span> / <span class="seg">api</span> / <span class="seg">routes</span> / <span class="cur">users.py</span>
+          <span class="hash">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/></svg>
+            disk hash matches stream · sha256:9af0…41c
+          </span>
+        </div>
+
+        <pre class="code"><span class="ln"><span class="num">1</span><span class="gutter"></span><span class="src"><span class="k">from</span> fastapi <span class="k">import</span> <span class="cls">APIRouter</span>, <span class="cls">Depends</span>, <span class="cls">HTTPException</span>, <span class="cls">status</span></span></span><span class="ln"><span class="num">2</span><span class="gutter"></span><span class="src"><span class="k">from</span> sqlmodel <span class="k">import</span> <span class="cls">select</span></span></span><span class="ln"><span class="num">3</span><span class="gutter"></span><span class="src"></span></span><span class="ln"><span class="num">4</span><span class="gutter"></span><span class="src"><span class="k">from</span> app.api.deps <span class="k">import</span> <span class="cls">SessionDep</span>, <span class="cls">require_scope</span></span></span><span class="ln"><span class="num">5</span><span class="gutter"></span><span class="src"><span class="k">from</span> app.models.user <span class="k">import</span> <span class="cls">User</span>, <span class="cls">UserPublic</span>, <span class="cls">UserCreate</span></span></span><span class="ln"><span class="num">6</span><span class="gutter"></span><span class="src"></span></span><span class="ln"><span class="num">7</span><span class="gutter"></span><span class="src">router <span class="op">=</span> <span class="cls">APIRouter</span>(prefix<span class="op">=</span><span class="str">"/users"</span>, tags<span class="op">=</span>[<span class="str">"users"</span>])</span></span><span class="ln"><span class="num">8</span><span class="gutter"></span><span class="src"></span></span><span class="ln del"><span class="num">9</span><span class="gutter">−</span><span class="src"><span class="dec">@router.get</span>(<span class="str">"/"</span>)</span></span><span class="ln del"><span class="num">10</span><span class="gutter">−</span><span class="src"><span class="k">async def</span> <span class="fn">read_users</span>(session<span class="op">:</span> <span class="cls">SessionDep</span>):</span></span><span class="ln add"><span class="num">9</span><span class="gutter">+</span><span class="src"><span class="dec">@router.get</span>(<span class="str">"/"</span>, response_model<span class="op">=</span><span class="kc">list</span>[<span class="cls">UserPublic</span>])</span></span><span class="ln add"><span class="num">10</span><span class="gutter">+</span><span class="src"><span class="k">async def</span> <span class="fn">read_users</span>(</span></span><span class="ln add"><span class="num">11</span><span class="gutter">+</span><span class="src">    session<span class="op">:</span> <span class="cls">SessionDep</span>,</span></span><span class="ln add"><span class="num">12</span><span class="gutter">+</span><span class="src">    _<span class="op">:</span> <span class="kc">None</span> <span class="op">=</span> <span class="cls">Depends</span>(<span class="fn">require_scope</span>(<span class="str">"members:read"</span>)),</span></span><span class="ln add"><span class="num">13</span><span class="gutter">+</span><span class="src">    skip<span class="op">:</span> <span class="kc">int</span> <span class="op">=</span> <span class="num2">0</span>,</span></span><span class="ln add"><span class="num">14</span><span class="gutter">+</span><span class="src">    limit<span class="op">:</span> <span class="kc">int</span> <span class="op">=</span> <span class="num2">100</span>,</span></span><span class="ln add"><span class="num">15</span><span class="gutter">+</span><span class="src">) <span class="op">-></span> <span class="kc">list</span>[<span class="cls">UserPublic</span>]:</span></span><span class="ln add"><span class="num">16</span><span class="gutter">+</span><span class="src">    <span class="cm"># scope enforced structurally — not an AI choice</span></span></span><span class="ln add"><span class="num">17</span><span class="gutter">+</span><span class="src">    users <span class="op">=</span> session.<span class="fn">exec</span>(</span></span><span class="ln add typing"><span class="num">18</span><span class="gutter">+</span><span class="src">        <span class="fn">select</span>(<span class="cls">User</span>).<span class="fn">offset</span>(skip).<span class="fn">limit</span>(limit)</span></span><span class="ln"><span class="num">19</span><span class="gutter"></span><span class="src">    ).<span class="fn">all</span>()</span></span><span class="ln"><span class="num">20</span><span class="gutter"></span><span class="src">    <span class="k">return</span> users</span></span></pre>
+      </div>
+
+      <div class="code-foot">
+        <span class="src-trace">
+          <span class="badge det" style="font-size:9.5px;padding:2px 6px"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>this hunk: deterministic template</span>
+        </span>
+        <span>route scaffold + scope dep · authz is wiring</span>
+        <div class="hunk-actions">
+          <button class="hunk-btn">Reject</button>
+          <button class="hunk-btn accept">Accept hunk</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COLUMN 3 — PROOF ============ -->
+    <aside class="proofcol">
+
+      <!-- ProofPacket gate -->
+      <section class="pane">
+        <div class="pane-head">
+          <div>
+            <div class="pane-eyebrow">ProofPacket</div>
+            <div class="pane-title">The gate</div>
+          </div>
+        </div>
+
+        <div class="proof-summary">
+          <div class="proof-state">
+            <div class="proof-ring"><span>3/4</span></div>
+            <div class="pt">
+              <b>Provisional pass</b>
+              <small>4 checks · 3 green · 1 running · hash-bound</small>
+            </div>
+          </div>
+          <p class="proof-note">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            "Done" is a hard <b>AND</b> — every check below carries a real exit code and is hashed into the packet. Load gate must close before this run is sealed.
+          </p>
+        </div>
+
+        <div class="gates">
+          <div class="gate pass">
+            <div class="gate-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="gate-body">
+              <div class="gate-name">Typecheck &amp; lint</div>
+              <div class="gate-detail"><code>mypy --strict · ruff</code> · 0 errors</div>
+            </div>
+            <div class="gate-exit">exit 0</div>
+          </div>
+
+          <div class="gate pass">
+            <div class="gate-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="gate-body">
+              <div class="gate-name">Ephemeral boot · /health</div>
+              <div class="gate-detail">spin DB → migrate → seed → <code>GET /health</code> → <b style="color:var(--jade)">200</b></div>
+            </div>
+            <div class="gate-exit">exit 0</div>
+          </div>
+
+          <div class="gate pass">
+            <div class="gate-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="gate-body">
+              <div class="gate-name">E2E suite</div>
+              <div class="gate-detail"><code>pytest -m e2e</code> · 24 passed · 0 failed</div>
+            </div>
+            <div class="gate-exit">exit 0</div>
+          </div>
+
+          <div class="gate run">
+            <div class="gate-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg></div>
+            <div class="gate-body">
+              <div class="gate-name">Load gate · k6</div>
+              <div class="gate-detail">p95 target <code>&lt; 250ms</code> · 1.2k req so far · p95 <b style="color:var(--accent-deep)">194ms</b></div>
+            </div>
+            <div class="gate-exit">running</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live preview -->
+      <section class="pane">
+        <div class="preview-head">
+          <div>
+            <div class="pane-eyebrow">Live preview</div>
+            <div class="pane-title">Running app</div>
+          </div>
+        </div>
+        <div class="preview-body">
+          <div class="url-bar">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke="currentColor" stroke-width="1.3"/></svg>
+            <span class="meth">GET</span>
+            <span>localhost:8000/users?limit=2</span>
+            <span class="ok">200 OK</span>
+          </div>
+          <div class="resp"><span class="op">[</span>
+  <span class="op">{</span>
+    <span class="key2">"id"</span>: <span class="str2">"u_2f9c"</span>,
+    <span class="key2">"email"</span>: <span class="str2">"ada@rig.dev"</span>,
+    <span class="key2">"tier"</span>: <span class="str2">"founder"</span>,
+    <span class="key2">"is_active"</span>: <span class="bool">true</span>
+  <span class="op">}</span>,
+  <span class="op">{</span>
+    <span class="key2">"id"</span>: <span class="str2">"u_71a4"</span>,
+    <span class="key2">"email"</span>: <span class="str2">"ben@rig.dev"</span>,
+    <span class="key2">"tier"</span>: <span class="str2">"member"</span>,
+    <span class="key2">"is_active"</span>: <span class="bool">true</span>
+  <span class="op">}</span>
+<span class="op">]</span></div>
+        </div>
+        <div class="pane-foot-note">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="var(--jade)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="var(--jade)" stroke-width="1.5"/></svg>
+          Served from the same ephemeral env the boot gate validated — not a mock.
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- ============================ LEDGER FOOTER ============================ -->
+  <footer class="ledger">
+    <span class="lg-item">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Spec source: <b>membership-api.spec.yaml</b>
+    </span>
+    <span class="lg-item">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.6"/></svg>
+      Pinned spine CVE liability: <b>RIG-owned</b>
+    </span>
+    <span class="lg-item">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/></svg>
+      Run cost: <b>$0.04 · 9.1k tok</b>
+    </span>
+    <div class="ledger-spacer"></div>
+    <span class="det-key">
+      <span class="ki"><span class="sw det"></span>deterministic</span>
+      <span class="ki"><span class="sw ai"></span>AI-authored (cached)</span>
+      <span class="ki"><span class="sw oss"></span>vetted OSS</span>
+    </span>
+  </footer>
+
+</div>
+
+<script>
+  /* Micro-interaction only: the Stop button confirms the spectator model —
+     this run drives itself; you halt or replay, you do not free-form steer. */
+  (function () {
+    var stop = document.getElementById('stopBtn');
+    var replay = document.getElementById('replayBtn');
+    var dot = document.querySelector('.rail-status .dot');
+
+    if (stop) {
+      stop.addEventListener('click', function () {
+        var halted = stop.getAttribute('data-halted') === '1';
+        if (!halted) {
+          stop.setAttribute('data-halted', '1');
+          stop.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7-11-7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Resume';
+          if (dot) dot.style.animationPlayState = 'paused';
+          document.querySelectorAll('.tl-step.active .tl-node::after');
+        } else {
+          stop.setAttribute('data-halted', '0');
+          stop.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/></svg> Stop';
+          if (dot) dot.style.animationPlayState = 'running';
+        }
+      });
+    }
+
+    if (replay) {
+      replay.addEventListener('click', function () {
+        replay.style.transform = 'translateY(-1px)';
+        var svg = replay.querySelector('svg');
+        if (svg) {
+          svg.style.transition = 'transform .6s cubic-bezier(0.16,1,0.3,1)';
+          svg.style.transform = 'rotate(-360deg)';
+          setTimeout(function () { svg.style.transform = 'rotate(0deg)'; }, 620);
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>
