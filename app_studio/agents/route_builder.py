@@ -16,6 +16,9 @@ except ImportError:
     HAS_JINJA = False
 
 from .spec_parser import AppSpec, PageSpec
+# The component emitter writes domain-prefixed files (e.g. "TodoCard.tsx"), not generic
+# "Card.tsx". Pages must import the SAME resolved names or tsc fails with TS2307.
+from .component_emitter import _name_for_type, _COMP_TYPES
 
 _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
@@ -61,10 +64,18 @@ def _build_app_tsx(spec: AppSpec) -> str:
         non_auth = [r for r in routes if r not in ("/login", "/signup")]
         default_route = non_auth[0] if non_auth else routes[0]
 
+    # A standalone AuthPage.tsx is written ONLY when auth is on AND there is no
+    # /login|/signup page to double as it. App.tsx must import/route AuthPage on the
+    # SAME condition, else it imports a file that was never written.
+    has_standalone_auth = (
+        spec.has_auth and "/login" not in routes and "/signup" not in routes
+    )
+
     tpl = env.get_template("app.tsx.j2")
     return tpl.render(
         pages=pages_ctx,
         has_auth=spec.has_auth,
+        has_standalone_auth=has_standalone_auth,
         default_route=default_route,
     )
 
@@ -106,16 +117,23 @@ def _page_components_for(page: PageSpec, spec: AppSpec) -> list[str]:
 
 def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
     env = _get_env()
-    page_comps = _page_components_for(page, spec)
+    page_comps = _page_components_for(page, spec)            # generic types (Card/Form/Table/Modal)
     has_form = "Form" in page_comps or "Modal" in page_comps
+    # modal state (modalOpen/useState + "Add New" button) belongs to a MODAL, not a Form —
+    # tying it to has_form left modalOpen unused (TS6133) on form-only pages.
+    has_modal = "Modal" in page_comps
+    # map generic types → the ACTUAL emitted file/component names (e.g. Card → TodoCard),
+    # so the page's imports resolve to files component_emitter actually wrote.
+    emitted = [_name_for_type(_COMP_TYPES.get(t, "Card"), spec) for t in page_comps]
 
     tpl = env.get_template("route.tsx.j2")
     return tpl.render(
         page_name=page.component_name,
         page_title=page.title,
         page_description=page.description,
-        page_components=page_comps,
+        page_components=emitted,
         has_form_component=has_form,
+        has_modal=has_modal,
         app_name=spec.name,
     )
 
@@ -124,11 +142,11 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
 # Auth page fallback (rendered inline, not from template)
 # ---------------------------------------------------------------------------
 
-def _auth_page_tsx(spec: AppSpec) -> str:
+def _auth_page_tsx(spec: AppSpec, component_name: str = "Auth") -> str:
     return f"""\
 import React, {{ useState }} from 'react'
 
-export function AuthPage() {{
+export function {component_name}Page() {{
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -227,7 +245,9 @@ def build(spec: AppSpec, target_dir: Path) -> list[str]:
     # Per-page files
     for page in spec.pages:
         if page.route_path in ("/login", "/signup") and spec.has_auth:
-            w(f"src/pages/{page.component_name}Page.tsx", _auth_page_tsx(spec))
+            # the login/signup page IS the auth page — export name must match the file
+            # name and the App.tsx import ({component_name}Page), not a hardcoded AuthPage.
+            w(f"src/pages/{page.component_name}Page.tsx", _auth_page_tsx(spec, page.component_name))
         else:
             w(f"src/pages/{page.component_name}Page.tsx", _build_page_tsx(page, spec))
 
@@ -236,6 +256,6 @@ def build(spec: AppSpec, target_dir: Path) -> list[str]:
     if spec.has_auth and "/login" not in auth_pages and "/signup" not in auth_pages:
         from .spec_parser import PageSpec as PS
         auth_page = PS(name="auth", title="Login", component_name="Auth", route_path="/auth")
-        w("src/pages/AuthPage.tsx", _auth_page_tsx(spec))
+        w("src/pages/AuthPage.tsx", _auth_page_tsx(spec, "Auth"))
 
     return files_written

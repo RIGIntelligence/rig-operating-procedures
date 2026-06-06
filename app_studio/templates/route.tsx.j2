@@ -1,10 +1,11 @@
-import React{% if has_form_component %}, { useState }{% endif %} from 'react'
+{% if has_modal %}import { useState } from 'react'
+{% endif %}
 {% for comp in page_components %}
 import { {{ comp }} } from '../components/{{ comp }}'
 {% endfor %}
 
 export function {{ page_name }}Page() {
-{% if has_form_component %}
+{% if has_modal %}
   const [modalOpen, setModalOpen] = useState(false)
 {% endif %}
 
@@ -23,7 +24,7 @@ export function {{ page_name }}Page() {
             <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
             <p className="mt-1 text-sm text-muted">{{ page_description }}</p>
           </div>
-{% if has_form_component %}
+{% if has_modal %}
           <button
             onClick={() => setModalOpen(true)}
             className="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors"
@@ -49,15 +50,23 @@ export function {{ page_name }}Page() {
 {% elif comp.endswith('Card') %}
             title="{{ page_title }} Item"
             description="Placeholder content for this section."
+{% elif comp.endswith('Form') %}
+            fields={[
+              { name: 'title', label: 'Title', type: 'text', required: true },
+              { name: 'description', label: 'Description', type: 'textarea' },
+            ]}
+            onSubmit={() => {}}
 {% elif comp.endswith('Modal') %}
             open={modalOpen}
             onClose={() => setModalOpen(false)}
             title="Add New Item"
           >
             <p className="text-sm text-muted">Form content goes here.</p>
-          </{{ comp }}
+          </{{ comp }}>
 {% endif %}
+{% if not comp.endswith('Modal') %}
           />
+{% endif %}
 {% endfor %}
         </div>
       </main>
