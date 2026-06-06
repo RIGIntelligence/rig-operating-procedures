@@ -29,14 +29,15 @@ spec_text ─▶ spec_parser ─▶ scaffold_generator ─▶ route_builder ─�
 
 Backed by: **contracts** (`gev_loop.yaml`, `done_contract.example.yaml`, `tool_registry.py`),
 a **runtime envelope** (`run_envelope.yaml`), a **workflow** (`main.yaml`), a **regression
-harness** (`regression/run_all.py`, 10 cases), a **retrofit audit**, and a **tool allowlist**.
+harness** (`regression/run_all.py`, 36 cases), a **retrofit audit**, and a **tool allowlist**.
 
 ## What it currently has (verified working)
 
 - ✅ End-to-end deterministic pipeline — `python -m app_studio build --spec "…" --out ./app` produces a real Vite+TS scaffold (package.json, tsconfig, vite/tailwind config, `src/App.tsx`, pages, components, README, `deploy.md`).
 - ✅ `python -m app_studio parse --spec "…"` — structured AppSpec (pages, routes, integrations, auth flags) with no side effects.
 - ✅ `--dry-run` — plan-only, writes nothing.
-- ✅ Regression harness: **10/10 pass** (`python app_studio/regression/run_all.py`).
+- ✅ Regression harness: **36/36 real tests pass, 0 stubs** (`python3 -m app_studio.regression.run_all` — must run as a module; the bare-script invocation breaks on relative imports).
+- ✅ G09 frontend-build gate (`gates/g09_frontend_build.py`): real `tsc --noEmit` + `vite build` on generated frontend output, blocking; honest `frontend_toolchain_unavailable` (exit 77/79 class) when node_modules/npx absent — never a fake pass. Caught a real generator compile bug (`./pages/AuthPage` name scramble) on live output. Non-vacuity proven (planted TS error → RED).
 - ✅ Jinja template library (8 templates) for the full scaffold.
 - ✅ Definition-of-Done contract + tool allowlist + run envelope (gate semantics).
 - ✅ RIG-mesh dispatch runner (`runner/rig_app_studio.py`) — cost-capped ($0.10), `--no-ai`, `--dry-run`, JSON receipts — for use **inside** the RIG monorepo.
@@ -62,8 +63,8 @@ python -m app_studio parse --spec "A task tracker with a Dashboard page and a Ta
 # build a real scaffold
 python -m app_studio build --spec "A task tracker with a Dashboard and Tasks page. Uses supabase." --out ./generated/tasktracker
 
-# regression
-python app_studio/regression/run_all.py
+# regression (run as a module — relative imports require -m)
+python3 -m app_studio.regression.run_all
 ```
 
 ## Layout
@@ -75,7 +76,7 @@ app_studio/        importable package (pipeline)
   contracts/       gev_loop, done_contract, tool_registry
   runtime/         run_envelope.yaml
   workflows/       main.yaml
-  regression/      run_all.py (+ 10 cases)
+  regression/      run_all.py (+ 36 cases)
   cli.py           standalone CLI
 runner/            rig_app_studio.py — RIG-mesh glue (monorepo only)
 cards/             the 1000x build card

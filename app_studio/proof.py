@@ -41,12 +41,16 @@ STATUS_DOCKER_UNAVAILABLE = "docker_unavailable"
 # honest skip is NEVER a fake pass).
 STATUS_K6_UNAVAILABLE = "k6_unavailable"
 STATUS_MUTMUT_UNAVAILABLE = "mutmut_unavailable"
+# Frontend toolchain (node_modules + tsc/vite) absent → the executed frontend-build
+# gate (G09) could not RUN. A DISTINCT non-pass status: "couldn't run the real compile"
+# is never the same as "compiled clean". Never greens a blocking AND.
+STATUS_TSC_UNAVAILABLE = "frontend_toolchain_unavailable"
 
 # The non-pass statuses, for clarity at the call sites. A blocking gate in any of
 # these states makes the DoD AND false.
 NON_PASS = (
     STATUS_FAIL, STATUS_SKIP, STATUS_ERROR, STATUS_DOCKER_UNAVAILABLE,
-    STATUS_K6_UNAVAILABLE, STATUS_MUTMUT_UNAVAILABLE,
+    STATUS_K6_UNAVAILABLE, STATUS_MUTMUT_UNAVAILABLE, STATUS_TSC_UNAVAILABLE,
 )
 
 PROOFPACKET_SCHEMA_VERSION = "2.0.0"

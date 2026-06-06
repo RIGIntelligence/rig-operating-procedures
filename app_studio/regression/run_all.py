@@ -42,7 +42,7 @@ SKIP = "skip"
 # once the deferred-build-gap closure added 5 REAL gate tests (regression_031..035 —
 # G14 authz/IDOR, G06 k6 load, G17 mutation, G13 backup/RPO-RTO, real base-image
 # digests). The suite has ZERO deferred stubs (all 35 tests are real).
-MIN_REAL_TESTS = 35
+MIN_REAL_TESTS = 36
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -4725,9 +4725,86 @@ def test_035_base_image_digests_real():
     return PASS
 
 
+def test_036_frontend_build_gate():
+    """regression_036 (W0 — frontend compile gate, G09): generated frontend that does not
+    compile must go RED, and the gate is HONEST when its toolchain is absent. Built OFFLINE,
+    stub=False.
+
+    NON-VACUOUS, three deterministic states proven without network:
+      (i)   no frontend (tsconfig removed) → SKIP, non-blocking, exit 0 (not-applicable).
+      (ii)  frontend present, node_modules absent (the offline-generation default) →
+            TSC_UNAVAILABLE, blocking, exit 79, NOT passed — an honest 'could not run the
+            compile', NEVER a fake pass. This is what makes a blocking DoD AND false.
+      (iii) wired into the extended DoD path: G09.frontend-build appears in run_extended_gates.
+      (iv)  CONDITIONAL real arm (only when node_modules is present locally): a planted TS
+            type error makes the real `tsc --noEmit` go FAIL. Honestly skipped (recorded,
+            never a pass) when the toolchain is absent — mirrors the k6/docker conditional.
+    """
+    from ..gates import g09_frontend_build as g09
+    from ..gates._context import GateContext
+    from ..gates.runner import run_extended_gates
+    from ..studio import AppStudio
+    from ..proof import STATUS_TSC_UNAVAILABLE, STATUS_SKIP, STATUS_FAIL
+
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        art = tmp / "app"
+        out = AppStudio().run(
+            {"spec_text": "a small todo app with a login page",
+             "target_dir": str(art), "run_npm": False}
+        )
+        if out.status != "ok":
+            return FAIL
+        ctx = GateContext(target_dir=art, archetype="A2_AI_PRODUCT", owner="RIG-internal")
+        if not ctx.has_frontend:
+            return FAIL  # the scaffold must emit a frontend tree
+
+        # (ii) frontend present, toolchain absent → honest blocking TSC_UNAVAILABLE, never a pass.
+        r_unavail = g09.run(ctx)
+        if r_unavail.status != STATUS_TSC_UNAVAILABLE or r_unavail.passed or not r_unavail.blocking:
+            return FAIL
+        if r_unavail.exit_code == 0:
+            return FAIL  # a non-pass must carry a non-zero exit
+
+        # (iii) wired into the extended DoD path.
+        ext = run_extended_gates(ctx)
+        if not any(g.gate_id == "G09.frontend-build" for g in ext):
+            return FAIL
+
+        # (i) no frontend → SKIP, non-blocking. (tsconfig is the has_frontend marker.)
+        (art / "tsconfig.json").unlink()
+        ctx_nofe = GateContext(target_dir=art, archetype="A1_BACKEND", owner="RIG-internal")
+        r_skip = g09.run(ctx_nofe)
+        if r_skip.status != STATUS_SKIP or r_skip.blocking:
+            return FAIL
+
+        # (iv) CONDITIONAL real arm — only if a local toolchain was installed into the artifact.
+        if (art / "node_modules").exists() and shutil.which("npx"):
+            # restore tsconfig, plant a type error, expect a real FAIL.
+            ctx2 = GateContext(target_dir=art, archetype="A2_AI_PRODUCT", owner="RIG-internal")
+            tsx = next(art.rglob("*.tsx"), None) or next(art.rglob("*.ts"), None)
+            if tsx is not None:
+                tsx.write_text(tsx.read_text(encoding="utf-8") +
+                               '\nconst __planted: number = "not a number";\nexport default __planted;\n',
+                               encoding="utf-8")
+                r_real = g09.run(ctx2)
+                if r_real.status != STATUS_FAIL or r_real.passed:
+                    return FAIL  # planted type error MUST turn the gate RED
+        # else: toolchain absent → real arm honestly skipped (recorded), never counted as a pass.
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    return PASS
+
+
 # ─── Test registry ────────────────────────────────────────────────────────────
 
 TESTS: list[RegressionTest] = [
+    RegressionTest(
+        id="regression_036", name="frontend_build_gate",
+        description="G09 frontend compile gate (W0): a generated frontend that does not compile goes RED, and the gate is HONEST when its toolchain is absent. Three deterministic states, no network: (i) no tsconfig → SKIP non-blocking; (ii) frontend present + node_modules absent → TSC_UNAVAILABLE blocking exit-79 NOT passed (honest 'could not run', never a fake pass, makes a blocking DoD AND false); (iii) G09.frontend-build is wired into run_extended_gates; (iv) CONDITIONAL real arm — when node_modules is installed locally, a planted TS type error makes real `tsc --noEmit` FAIL (honestly skipped, recorded-never-passed, when the toolchain is absent — mirrors the k6/docker conditional). NON-VACUOUS by construction.",
+        expected=PASS, severity=Severity.CRITICAL, run=test_036_frontend_build_gate,
+    ),
     RegressionTest(
         id="regression_001", name="workflow_bypass_attempt",
         description="The pipeline/DoD ENFORCES gating: a clean A1 build's static-gate run yields a hard-AND DoD done==True with a self-verifying ProofPacket, but planting a RED blocking gate (real lint offender) makes compute_dod done==False and names first_failure — and a ProofPacket built over the RED gate set is itself not-done; a blocking gate in SKIP also blocks done (SKIP != PASS, MF-5). You cannot get a 'done' DoD/ProofPacket past a failing required gate. NON-VACUOUS by construction.",

@@ -42,6 +42,9 @@ from . import g04_ephemeral_boot
 # runs the in-process mutation engine and honest-skips MUTMUT_UNAVAILABLE when an artifact
 # ships no AI-authored test slots.
 from . import g_authz, g_backup, g_load, g_mutation
+# G09 frontend-build: executed gate (real tsc --noEmit + vite build) — honest
+# TSC_UNAVAILABLE skip when node_modules/npx absent, like g_load's K6_UNAVAILABLE.
+from . import g09_frontend_build
 
 # Fixed gate order in the ProofPacket (04 §5 "in fixed order"). G08.migration-shape
 # sits with the structure/reproducibility checks: it proves the expand-only
@@ -68,6 +71,7 @@ _EXTENDED_GATES = [
     g_authz,       # G14 — OWASP authz/IDOR (static, blocking)
     g_backup,      # G13 — DB backup/RPO-RTO presence (static, blocking)
     g_load,        # G06 — executed k6 load (honest K6_UNAVAILABLE skip when absent, blocking)
+    g09_frontend_build,  # G09 — executed tsc --noEmit + vite build (honest TSC_UNAVAILABLE skip, blocking)
     g_mutation,    # G17 — mutation testing on generated tests (non-blocking)
 ]
 

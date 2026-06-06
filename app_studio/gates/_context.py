@@ -31,6 +31,13 @@ class GateContext:
     def has_backend(self) -> bool:
         return (self.server_dir / "app" / "main.py").exists()
 
+    @property
+    def has_frontend(self) -> bool:
+        """A generated frontend tree is present iff its tsconfig.json exists at the
+        artifact root (the scaffold writes tsconfig.json + src/ there). Mirrors
+        has_backend; the frontend-build gate (G09) keys on this."""
+        return (self.target_dir / "tsconfig.json").exists()
+
     def artifact_sha256(self) -> str:
         """The canonical byte hash the gate binds to (bound_to)."""
         return artifact_tree_sha256(self.target_dir)

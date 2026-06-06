@@ -27,3 +27,6 @@ generated/
 # OS
 .DS_Store
 *.egg-info/
+
+.northstar/
+.g09-proof/
