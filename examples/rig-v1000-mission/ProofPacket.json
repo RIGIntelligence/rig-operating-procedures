@@ -1,0 +1,43 @@
+{
+  "packet": "ProofPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "status": "pass",
+  "commandOutputs": [
+    {
+      "command": "python3 -m app_studio.checks.rig_v1000_harness examples/rig-v1000-mission",
+      "exitCode": 0,
+      "stdoutSha256": "10e8f08bc4411f75e2a74da83e30c0804ba6953ab810fdf746173f38b7581883",
+      "notes": "Hash of a real local harness PASS run for this example mission."
+    }
+  ],
+  "artifactHashes": [
+    {
+      "path": "docs/process/RIG-APP-STUDIO-V1000-OPERATING-DOCTRINE.md",
+      "sha256": "28cd8bce7161f7322b784936e02ddeb3471e1d94ced05976da542c3d4db6d328"
+    }
+  ],
+  "hashChain": {
+    "previous": null,
+    "current": "4c23fe377b8df3399e40d32cde77964037f42295df0e026665c4d863ad2f70aa"
+  },
+  "criticalResults": [
+    {
+      "id": "harness-rejects-incomplete",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "fbbc399b92543359d2f99ed08d2d96ea36336d5d069186ebfa89f00bad8ded48"
+    },
+    {
+      "id": "hashchain-verified",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "f22e0134e694bd005c38fd87fc035fe6b559c7a91dd617030635302a5c536f13"
+    },
+    {
+      "id": "gate-d-blocks-unapproved",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "3bc5e5ddef2dffd2e319dd4e9551c9db450676b70340a0322a87ed0a1237f51f"
+    }
+  ]
+}

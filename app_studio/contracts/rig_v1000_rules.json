@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "rig-app-studio-v1000-process-enforcement",
+  "packetOrder": [
+    "IntentPacket.json",
+    "QuestionLedgerPacket.json",
+    "ResearchPacket.json",
+    "SpecPacket.json",
+    "UXWorkflowPacket.json",
+    "PlanPacket.json",
+    "TestPlanPacket.json",
+    "EvolveRoutePacket.json",
+    "ProofPacket.json",
+    "DoneContract.md"
+  ],
+  "routes": ["B1", "B2", "B3", "B4"],
+  "grillLoop": {
+    "minCycles": 3,
+    "openQuestionPolicy": "empty_or_escalated"
+  },
+  "requiredFields": {
+    "IntentPacket.json": ["missionId", "objective", "owner", "successCriteria"],
+    "ResearchPacket.json": ["claims"],
+    "SpecPacket.json": ["acceptanceCriteria", "deterministicBoundary", "criticalCapabilities"],
+    "UXWorkflowPacket.json": ["screens", "workflows"],
+    "PlanPacket.json": ["route", "chunks"],
+    "TestPlanPacket.json": ["checks"],
+    "EvolveRoutePacket.json": ["route", "reason"],
+    "ProofPacket.json": ["missionId", "status", "commandOutputs", "artifactHashes", "hashChain", "criticalResults"]
+  },
+  "hardBlocks": [
+    "No IntentPacket -> no mission",
+    "No QuestionLedgerPacket with three grill-loop rounds -> no spec",
+    "No ResearchPacket with sourced claims -> no claims",
+    "No SpecPacket acceptance criteria -> no plan",
+    "No UXWorkflowPacket -> no Plan/Build",
+    "No PlanPacket -> no EVOLVE execution",
+    "No TestPlanPacket -> no proof claim",
+    "No EvolveRoutePacket -> no route selection",
+    "No ProofPacket command output and artifact hashes -> no integration",
+    "No DoneContract -> no done claim",
+    "No 3-5 critical capabilities all verified GREEN -> no ProofPacket seal"
+  ],
+  "uxWorkflow": {
+    "screenRequires": ["id", "stateTransition"],
+    "noOrphanScreens": true
+  },
+  "plan": {
+    "chunkRequires": ["id", "acceptanceCheck", "proofCommand"],
+    "requiresIndependentlyVerifiable": true
+  },
+  "criticalSet": {
+    "min": 3,
+    "max": 5,
+    "declaredIn": "SpecPacket.json",
+    "verifiedIn": "ProofPacket.json",
+    "sealRequiresAllGreen": true
+  },
+  "proofPacket": {
+    "requiresCommandOutput": true,
+    "requiresArtifactHash": true,
+    "requiresHashChain": true
+  },
+  "gateD": {
+    "approvalFile": "GateDApproval.json",
+    "approvalPrefix": "APPROVE",
+    "outwardActions": [
+      "deploy",
+      "git_push",
+      "push",
+      "production_migration",
+      "migrate",
+      "external_api_write",
+      "send_email",
+      "send_sms",
+      "payment",
+      "production_write",
+      "delete_data",
+      "credential_move"
+    ]
+  },
+  "secretPatterns": [
+    "sk-",
+    "AKIA",
+    "ghp_",
+    "xoxb-",
+    "supabase_service_role",
+    "BEGIN PRIVATE KEY"
+  ],
+  "sourceDoctrine": [
+    "IQRSQPI Control Loop v2",
+    "JEPA and Energy-Based Foundation v2",
+    "Deterministic + LLM Workflow Math Spec v2",
+    "EVOLVE Pipeline V1-V4",
+    "RIG App Studio Process Enforcement Layer",
+    "RIG App Studio App Build Packet Chain and ProofPacket Evidence Standard",
+    "RIG App Studio Proprietary UXUI and Workflow Buildout Process",
+    "RIG Cross-Agent Operating Doctrine"
+  ]
+}

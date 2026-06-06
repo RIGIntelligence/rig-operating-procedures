@@ -1,0 +1,122 @@
+{
+  "cards": {
+    "40 Deviate Engines as Agentic Agents v2 \u2014 Mapped to the Energy Contract & Sigma Bands (supersedes v1).md": {
+      "bytes": 3301,
+      "sha256": "42e3f20ba3f27aaf5f494d19495c058dd6703ec47e35140fd124088d949f6d5b"
+    },
+    "Claude + Hermes Build & Coding Process v2 \u2014 Grill-Loop Spec Hardening + Lattice Gates (supersedes v1).md": {
+      "bytes": 2682,
+      "sha256": "1a19c99c18450adb14b902fec2d7b529ca4807ad583dbaa23ee217038f85617d"
+    },
+    "Deterministic + LLM Workflow Math Spec v2 \u2014 Energy = Robust-MAD-Z, Grill-Loop Convergence (supersedes v1) (1).md": {
+      "bytes": 2371,
+      "sha256": "f4c44ca5f200ffe05d6a24bca605aaab810911fd15f257947df353fd6d8af36f"
+    },
+    "Deterministic + LLM Workflow Math Spec v2 \u2014 Energy = Robust-MAD-Z, Grill-Loop Convergence (supersedes v1).md": {
+      "bytes": 2371,
+      "sha256": "f4c44ca5f200ffe05d6a24bca605aaab810911fd15f257947df353fd6d8af36f"
+    },
+    "EVOLVE Pipeline V1 \u2014 Greenfield Feature (B2) Additive New-Module Build.md": {
+      "bytes": 2946,
+      "sha256": "a8c2dee515c021c714a409f9aefa7c6088a3f29c83188e23797f80cab9436deb"
+    },
+    "EVOLVE Pipeline V2 \u2014 Brownfield Change (B3) Modifying Existing Code & Contracts.md": {
+      "bytes": 3217,
+      "sha256": "b958affa106236be4bc35a48bc958746b619b83aee2368dd28e00446ad1b8441"
+    },
+    "EVOLVE Pipeline V3 \u2014 Hotfix Compressed Loop for Production Incidents.md": {
+      "bytes": 3180,
+      "sha256": "93572df8f938b6c22cef0945156291adc9b211b16aa1dd066eb3b4a57e79c41c"
+    },
+    "EVOLVE Pipeline V4 \u2014 Migration  Refactor (B4) High-Blast Structural Change.md": {
+      "bytes": 3779,
+      "sha256": "8718a7adf28b001f8c7cbf0d99deb0f6752ec14c7ce1d8530396f8ba9d4dddea"
+    },
+    "IQRSQPI Control Loop v2 \u2014 Lattice-Native with the Triple QR Grill-Loop (supersedes v1).md": {
+      "bytes": 3808,
+      "sha256": "df1c91286a539bc2bc06346200568dee4a9a61013505a1d1db92281e16fec8d8"
+    },
+    "JEPA & Energy-Based Foundation v2 \u2014 Bound to Robust-MAD-Z & the 588-Cell Lattice (supersedes v1).md": {
+      "bytes": 2587,
+      "sha256": "31e3d2969fbc363c09b776e7d2ed9a8c0c0be566c1f19406dbee15a50374081d"
+    },
+    "RIG App Studio NORTH-STAR-LOCK.md": {
+      "bytes": 7766,
+      "sha256": "72d4ea4cfb4c7604cf8ddccd1bd55fa99f0ed09df69700d84bb61ac4d35a5dab"
+    },
+    "RIG App Studio \u2014 App Build Packet Chain and ProofPacket Evidence Standard.md": {
+      "bytes": 2528,
+      "sha256": "5650522081af9eb8f4feceedf8417891d7a988e5e9081dc43fa0a10fb5cc6312"
+    },
+    "RIG App Studio \u2014 Claude Code and Hermes Prime Directive for Build Discipline.md": {
+      "bytes": 2902,
+      "sha256": "c5bb60d205b4cebbb9948cc02009027bd006f40d6094e17e2bbeb77fc854b59e"
+    },
+    "RIG App Studio \u2014 EVOLVE Build Loop The Conservative Senior-Engineer  DevOps Process (with JEPA Energy Gating).md": {
+      "bytes": 6671,
+      "sha256": "a1a7b3cc7ad4408265293c22adfdf26643d4e801a4f00413beb99a972e459fcc"
+    },
+    "RIG App Studio \u2014 Full Production Build Blueprint (Scalable Architecture & DevOps Capabilities).md": {
+      "bytes": 10441,
+      "sha256": "9f4ffa0ac8b412204e29b947fb99205771576ca5cbf5d4d13ded5d5a0596ad5f"
+    },
+    "RIG App Studio \u2014 IQRSQPI v3 Idea Refinement Process Before Build.md": {
+      "bytes": 3169,
+      "sha256": "4a0e5980578b9579aff0abe130b5591209b6c141f54065f015cdbadc2cab6815"
+    },
+    "RIG App Studio \u2014 JEPA Energy Gate Calibration v2 Statistically-Honest Gates (supersedes v1 calibration).md": {
+      "bytes": 7272,
+      "sha256": "e1e7ada4b7e88bd177e6442431d2a86bacbfed346957fd1eb0e533678d8df087"
+    },
+    "RIG App Studio \u2014 JEPA Energy Integration v1000x The Unified Energy Layer Over Every Proprietary Process.md": {
+      "bytes": 8340,
+      "sha256": "a6b796c28f1dd9a29dcc58f568e48be0d1b6049255056ed554bb5f14b4738dee"
+    },
+    "RIG App Studio \u2014 Local Implementation Build Card for Claude Code + UltraCode.md": {
+      "bytes": 19199,
+      "sha256": "d0f37a49649edc573938905e0d331d85d24050e1e1b31146bfdfd5c2f92c43dd"
+    },
+    "RIG App Studio \u2014 Missing Proprietary Processes Map.md": {
+      "bytes": 3419,
+      "sha256": "626b87e5e7a646be6ca175d9fdb428f5201786f25daad1f14fca3dc52f460db3"
+    },
+    "RIG App Studio \u2014 Process Enforcement Layer Build Card Make the RIG Way the Only Executable Path.md": {
+      "bytes": 13380,
+      "sha256": "93b1c208f1ac79c928913aa0cd5a274d708f0bf110fe5815f1e55c22ac2e8cfc"
+    },
+    "RIG App Studio \u2014 Proprietary Plan Process Chunked Build Plan for Claude Code and Hermes.md": {
+      "bytes": 3422,
+      "sha256": "a33def77fb503b0cb07669cfc81ee56be2b661610c64606b8053569fce3e9f9c"
+    },
+    "RIG App Studio \u2014 Proprietary Question Process Grill-Ledger Interrogation Method.md": {
+      "bytes": 2601,
+      "sha256": "93d19dcbb7a76f0674b3e985c00ae6e5b7cccf8e2d32e07c13e3c4f660052b05"
+    },
+    "RIG App Studio \u2014 Proprietary Research Process Evidence-to-Spec Compiler.md": {
+      "bytes": 2378,
+      "sha256": "f0d2137aecb5d9d994cc726e1b33b58ab29937c082c88aa8eb386f1b1bb6e146"
+    },
+    "RIG App Studio \u2014 Proprietary Testing and User Testing Process.md": {
+      "bytes": 2609,
+      "sha256": "d01dfb0af0f087c33488fb4003741a10a79874775fabc3cd8f6b840384cbe42f"
+    },
+    "RIG App Studio \u2014 Proprietary UXUI and Workflow Buildout Process.md": {
+      "bytes": 2661,
+      "sha256": "3d5680299c5ff83ded487e86aa7d6fe13e068f1e6ffabdae46a102256b65e08d"
+    },
+    "RIG App Studio \u2014 QRSQPI Qualification Phase 50 Questions.md": {
+      "bytes": 5921,
+      "sha256": "afefc46acfe671baed62d6a8aedf8ee84b0d2ee2678e029a64147b0c7ff9f0f7"
+    },
+    "RIG Value Stream v2 \u2014 Energy Contract + Grill-Loop Across All Studios (supersedes v1).md": {
+      "bytes": 2488,
+      "sha256": "0a48a55dffa6164ddd8523c30c9011d1426bc7989de9506490db9383e8eb8c55"
+    },
+    "Swarm Agent Doctrine v2 \u2014 4-Agent Consensus on the RIG Roster with Grill-Loop (supersedes v1).md": {
+      "bytes": 2752,
+      "sha256": "cac3c97405dd36d020ccf73016a1daa1e75498c66d8edbbf9fe4a8511b8523ff"
+    }
+  },
+  "count": 29,
+  "schema": "rig-source-cards/1"
+}

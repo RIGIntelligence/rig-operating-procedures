@@ -1,0 +1,40 @@
+{
+  "packet": "SpecPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "acceptanceCriteria": [
+    "Harness exits 0 for a complete packet chain",
+    "Harness exits non-zero when ProofPacket is missing",
+    "Harness exits non-zero when a UX screen is orphaned",
+    "Workflow contains a smoke command tied to the harness"
+  ],
+  "deterministicBoundary": {
+    "deterministic": [
+      "packet file presence",
+      "JSON schema-like field checks",
+      "hash-chain verification",
+      "Gate-D approval file check"
+    ],
+    "agentic": [
+      "future critique lenses",
+      "future LLM-assisted spec refinement"
+    ]
+  },
+  "plannedOutwardActions": [],
+  "criticalCapabilities": [
+    {
+      "id": "harness-rejects-incomplete",
+      "statement": "Harness exits non-zero when a required packet is missing or a critical capability is unproven",
+      "verifyCommand": "python3 -m app_studio.checks.rig_v1000_harness examples/rig-v1000-mission"
+    },
+    {
+      "id": "hashchain-verified",
+      "statement": "ProofPacket hash chain validates (verified-not-counted)",
+      "verifyCommand": "python3 -m unittest tests.test_rig_v1000_harness"
+    },
+    {
+      "id": "gate-d-blocks-unapproved",
+      "statement": "Gate-D blocks unapproved outward actions",
+      "verifyCommand": "python3 -m unittest tests.test_rig_v1000_harness"
+    }
+  ]
+}

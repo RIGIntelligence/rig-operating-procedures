@@ -1,0 +1,43 @@
+{
+  "packet": "UXWorkflowPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "screens": [
+    {
+      "id": "intake",
+      "name": "Mission Intake",
+      "stateTransition": "draft -> questioned"
+    },
+    {
+      "id": "ledger",
+      "name": "Question Ledger",
+      "stateTransition": "questioned -> researched"
+    },
+    {
+      "id": "proof",
+      "name": "Proof Gate",
+      "stateTransition": "tested -> proven"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "process-pack",
+      "transitions": [
+        {
+          "from": "intake",
+          "to": "ledger",
+          "event": "intent accepted"
+        },
+        {
+          "from": "ledger",
+          "to": "proof",
+          "event": "research and plan packets complete"
+        },
+        {
+          "from": "proof",
+          "to": "intake",
+          "event": "next mission opened"
+        }
+      ]
+    }
+  ]
+}

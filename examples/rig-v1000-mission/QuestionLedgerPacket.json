@@ -1,0 +1,34 @@
+{
+  "packet": "QuestionLedgerPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "grillLoops": [
+    {
+      "cycle": 1,
+      "questions": [
+        "What is the minimum shippable slice?"
+      ],
+      "answers": [
+        "A local process pack with rules, harness, workflow, example packets, and tests."
+      ]
+    },
+    {
+      "cycle": 2,
+      "questions": [
+        "What would make the slice theater instead of enforcement?"
+      ],
+      "answers": [
+        "Only writing doctrine without a command that fails on missing proof or orphan workflows."
+      ]
+    },
+    {
+      "cycle": 3,
+      "questions": [
+        "What must block integration?"
+      ],
+      "answers": [
+        "Missing packet files, uncited research, orphan screens, unverifiable plan chunks, missing proof output, invalid hash chain, and unapproved outward actions."
+      ]
+    }
+  ],
+  "openQuestions": []
+}

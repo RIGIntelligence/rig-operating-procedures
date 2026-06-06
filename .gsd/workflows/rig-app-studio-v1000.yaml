@@ -1,0 +1,63 @@
+version: "1"
+name: rig-app-studio-v1000
+mode: yaml-step
+description: "RIG App Studio process path: packet chain -> energy gates -> proof -> done."
+
+params:
+  mission_dir:
+    default: "examples/rig-v1000-mission"
+    description: "Directory containing the mission packet chain."
+
+steps:
+  - id: recover_context
+    name: Recover Existing Context
+    run: |
+      test -d "{{ mission_dir }}"
+      test -f app_studio/contracts/rig_v1000_rules.json
+
+  - id: verify_packet_chain
+    name: Verify Required Packets
+    run: |
+      python3 -m app_studio.checks.rig_v1000_harness "{{ mission_dir }}"
+
+  - id: grill_loop_gate
+    name: Grill-Loop Gate
+    policy:
+      packet: QuestionLedgerPacket.json
+      min_cycles: 3
+      open_questions: empty_or_escalated
+
+  - id: ux_workflow_gate
+    name: UX Workflow Gate
+    policy:
+      packet: UXWorkflowPacket.json
+      rule: every_screen_traces_to_state_transition
+
+  - id: evolve_route_gate
+    name: EVOLVE Route Gate
+    policy:
+      packet: EvolveRoutePacket.json
+      allowed_routes: ["B1", "B2", "B3", "B4"]
+
+  - id: proof_gate
+    name: ProofPacket Gate
+    policy:
+      packet: ProofPacket.json
+      requires:
+        - command_outputs
+        - artifact_hashes
+        - valid_hash_chain
+
+  - id: done_contract_gate
+    name: DoneContract Gate
+    policy:
+      packet: DoneContract.md
+      rule: done_is_hard_and_bound_to_proofpacket
+
+verification:
+  smoke:
+    command: "python3 -m app_studio.checks.rig_v1000_harness examples/rig-v1000-mission"
+    expected_exit_code: 0
+  red_path:
+    command: "python3 -m unittest tests.test_rig_v1000_harness"
+    expected_exit_code: 0

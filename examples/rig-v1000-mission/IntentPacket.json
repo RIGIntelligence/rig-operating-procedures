@@ -1,0 +1,21 @@
+{
+  "packet": "IntentPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "owner": "RIG App Studio",
+  "objective": "Turn RIG App Studio doctrine into an executable local process enforcement pack.",
+  "nonGoals": [
+    "Deploy externally",
+    "Add agent orchestration",
+    "Connect live customer APIs"
+  ],
+  "successCriteria": [
+    "Doctrine summarized into a canonical local artifact",
+    "Packet chain is machine-checkable",
+    "Harness proves green and red paths",
+    "Workflow documents the only executable path"
+  ],
+  "routeNotes": {
+    "primary": "local filesystem",
+    "fallback": "none"
+  }
+}

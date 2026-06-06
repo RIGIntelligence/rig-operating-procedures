@@ -1,5 +1,11 @@
 # RIG Process Adoption — Triage (2026-06-06)
 
+> ⚠️ **SUPERSEDED (2026-06-06)** for the energy/engine/enforcement scope by
+> [`DECISION-2026-06-06-full-cathedral.md`](./DECISION-2026-06-06-full-cathedral.md). The operator
+> explicitly chose to build the full RIG Operating Procedures OS after new evidence: real engine code
+> in `rig-deviator`/`rig-deviate-engines` and the Calibration v2 honest-stats card. The anti-theater
+> discipline below is **retained**; the "do not build the cathedral" stance is **not**.
+
 Decision record for the 24 RIG process docs Mike handed over (EVOLVE pipelines, proprietary
 processes, JEPA/energy/lattice math). Adoption policy chosen: **minimal artifacts + doctrine**
 — do not build the process cathedral; keep building the app.

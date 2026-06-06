@@ -1,0 +1,16 @@
+{
+  "packet": "TestPlanPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "checks": [
+    {
+      "id": "green-path",
+      "command": "python3 -m app_studio.checks.rig_v1000_harness examples/rig-v1000-mission",
+      "expected": "exit 0 with status PASS"
+    },
+    {
+      "id": "red-path",
+      "command": "python3 -m unittest tests.test_rig_v1000_harness",
+      "expected": "missing proof, orphan screen, and missing Gate-D approval fixtures fail"
+    }
+  ]
+}
