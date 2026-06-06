@@ -308,6 +308,14 @@ class AppStudio(Studio):
             target_dir = _DEFAULT_OUTPUT_ROOT / job_id
         target_dir.mkdir(parents=True, exist_ok=True)
 
+        # Regenerate cleanly: src/ is fully generator-owned. On a regenerate-over-existing
+        # app, orphan pages/components from a PRIOR spec would otherwise linger and break the
+        # build (caught by G09). Clear ONLY src/; node_modules/.git/.env/dist are siblings and
+        # are preserved so the dogfood loop (re-run App Studio on an existing app) stays fast.
+        _src_dir = target_dir / "src"
+        if _src_dir.exists():
+            shutil.rmtree(_src_dir, ignore_errors=True)
+
         # ------------------------------------------------------------------ #
         # Step 1 — Parse spec
         # ------------------------------------------------------------------ #
