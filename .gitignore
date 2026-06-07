@@ -30,3 +30,6 @@ generated/
 
 .northstar/
 .g09-proof/
+
+# critical-process runtime visual proof (regenerable via `rigapp critical prove`)
+examples/**/proof/
