@@ -1,0 +1,63 @@
+{
+  "version": "energy-baseline/v1",
+  "provenance": "spec_parser replay over BASELINE_CORPUS (deterministic, offline)",
+  "n": 12,
+  "small_n_note": "n is small; per Calibration v2 \u00a75-6 the PRIMARY hard block is factor-k-over-max (robust at any n); tail-probability refines. Rolling-window recalibration deferred.",
+  "count_features": [
+    "pages",
+    "components",
+    "integrations"
+  ],
+  "dropped_constant_features": [
+    "components"
+  ],
+  "features": {
+    "pages": {
+      "samples": [
+        2,
+        1,
+        2,
+        1,
+        2,
+        2,
+        1,
+        3,
+        1,
+        3,
+        1,
+        1
+      ],
+      "n": 12,
+      "max": 3,
+      "model": "poisson",
+      "mean": 1.666667,
+      "var": 0.555556,
+      "r": null,
+      "p": null
+    },
+    "integrations": {
+      "samples": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "n": 12,
+      "max": 2,
+      "model": "poisson",
+      "mean": 0.666667,
+      "var": 0.388889,
+      "r": null,
+      "p": null
+    }
+  },
+  "content_sha256": "603d48394810cc7007d8e10d1625021e96c63e6b13d51bd576fe088416329313"
+}

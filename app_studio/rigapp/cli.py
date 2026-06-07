@@ -115,6 +115,41 @@ def _cmd_doctor(args) -> int:
     return 0 if result.ok else 1
 
 
+def _cmd_energy_score(args) -> int:
+    from ..energy import score_energy
+
+    counts = {}
+    for pair in args.count or []:
+        if "=" not in pair:
+            _emit({"ok": False, "error": f"bad --count {pair!r}; use feature=N"})
+            return 2
+        k, v = pair.split("=", 1)
+        try:
+            counts[k.strip()] = int(v)
+        except ValueError:
+            _emit({"ok": False, "error": f"bad count value in {pair!r}"})
+            return 2
+    report = score_energy(
+        counts, route=args.route, has_rollback=not args.no_rollback,
+        k_factor=args.k_factor, p_floor=args.p_floor,
+    )
+    _emit(report.to_dict())
+    return 0 if report.ok else 1
+
+
+def _cmd_energy_baseline(args) -> int:
+    from ..energy import load_baseline
+
+    b = load_baseline()
+    _emit({
+        "version": b["version"], "n": b["n"], "provenance": b["provenance"],
+        "dropped": b.get("dropped_constant_features", []),
+        "features": {f: {"max": m["max"], "model": m["model"], "mean": m["mean"]}
+                     for f, m in b.get("features", {}).items()},
+    })
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -160,6 +195,19 @@ def _build_parser() -> argparse.ArgumentParser:
     dr = sub.add_parser("doctor", help="enforcement-OS health check")
     dr.add_argument("--repo", default=None)
     dr.set_defaults(fn=_cmd_doctor)
+
+    en = sub.add_parser("energy", help="Calibration-v2 energy gate")
+    ensub = en.add_subparsers(dest="cmd", required=True)
+    es = ensub.add_parser("score", help="score observed counts against the frozen baseline")
+    es.add_argument("--count", action="append", metavar="feature=N",
+                    help="observed count, e.g. --count pages=4 --count integrations=2")
+    es.add_argument("--route", default=None, help="EVOLVE route (B1-B4) for boolean hard rules")
+    es.add_argument("--no-rollback", action="store_true", help="declare no rollback point")
+    es.add_argument("--k-factor", type=float, default=3.0)
+    es.add_argument("--p-floor", type=float, default=0.01)
+    es.set_defaults(fn=_cmd_energy_score)
+    eb = ensub.add_parser("baseline", help="show the frozen versioned baseline")
+    eb.set_defaults(fn=_cmd_energy_baseline)
     return p
 
 

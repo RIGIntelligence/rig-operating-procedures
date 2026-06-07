@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-06 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 3A (enforcement core) COMPLETE (not pushed)
+**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 4A (energy core) COMPLETE (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -83,6 +83,33 @@ g10_file_boundary + g11_self_verify gates (block sealing) · CI gate (`scripts/c
 mission `rig-rop-doctrine-linter` (run /ultraplan on it once Phase 6 lands). Lower load-bearing than the
 core; pick up before or alongside Phase 4 if desired.
 
+## DONE — Phase 4A (energy gates, REAL via Calibration v2 honest stats)
+Sliced (L5): honest energy CORE this pass; 40-engine registry + EVOLVE/compute_dod live wiring → 4B (logged).
+- `app_studio/energy/calibration.py` — Calibration v2 math (stdlib only): Poisson/NegBinom upper-tail
+  survival (exact for small counts), NB chosen on overdispersion (var>mean, MoM fit), Qn finite-sample
+  (Akinshin) robust scale as cross-check, MAD only as cross-check, `is_constant_feature` (MAD=0). NO MAD-Z,
+  NO sigma — v1 superseded per card.
+- `app_studio/energy/baseline.py` + `baseline_v1.json` — FROZEN versioned baseline (card §6), content-hashed
+  (tamper/loosen → raises). **Honest, replayable**: real counts from `spec_parser` replay over a fixed
+  corpus (n=12; `components` auto-dropped as constant per §4). No fabricated 22-commit history; small-n
+  caveat documented in the file.
+- `app_studio/energy/gate.py` — `score_energy`: two honest hard cutoffs (factor-k-over-max PRIMARY +
+  tail-prob<p_floor REFINING, no σ), booleans as HARD RULES (missing rollback on B3/B4 → BLOCK), max-score
+  equal-weight aggregate. `energy_gate_result` → `proof.GateResult` (blocking) for compute_dod.
+- `rigapp energy score|baseline` verbs + `/rig-energy`. pyproject: `energy/**/*` package-data.
+- Tests `tests/test_phase4_energy.py` (18): the card-mandated **adversarial red-prove** suite (plant
+  extreme → BLOCK → restore → GREEN, kept as standing regression), NB-on-overdispersion, Qn, constant-drop,
+  frozen-baseline tamper→raise, **no-sigma-theater** assertion. **LIVE dogfood:** `rigapp energy` baseline
+  shows; normal exit 0; extreme exit 1; B3-no-rollback exit 1.
+- `tests/` 63 → **81 green**. Generator regression 36/36 (confirm below). Repo doctor/lint still green.
+- Repos `rig-deviator`/`rig-deviate-engines` cloned read-only to `/tmp` (ephemeral) for the framework
+  port; v1 `robust_mad_z.py` is what v2 SUPERSEDES (not ported).
+
+## DEFERRED — Phase 4B (logged not dropped)
+Full 40-engine registry port (modes.py quick/standard/doctrine tiers) · EVOLVE router wiring (route→gate
+profile) · live `compute_dod` integration of `g_energy_calibration_v2` into a mission seal · PLANFORGE
+bridge (PlanPacket counts → energy inputs, once a real count source exists — avoided a fake mapping).
+
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
 Generator regression (`python3 -m app_studio.regression.run_all`) baseline 36, unaffected.
@@ -90,21 +117,21 @@ Commit gate: the global northstar hook misfires from the Downloads cwd; bypassed
 `NORTHSTAR_OVERRIDE=1` in `~/.claude/settings.json` env (operator-authorized this session — REMOVE later).
 **Always `northstar verify` to green before committing.**
 
-## NEXT — Phase 4 (energy gates, REAL via PORT + Calibration v2)  [or Phase 3B first]
-Port the engine framework (registry/runner/seeded tests) from `rodgemd1-lgtm/rig-deviator` +
-`rig-deviate-engines` into `app_studio/energy/`; REPLACE the v1 MAD-Z core with **Calibration v2**
-(card `artifacts/source-cards/`): counts → Poisson/NegBinom upper-tail probability (or log1p+Qn);
-booleans → hard rules; zero-MAD features dropped+flagged; thresholds → honest hard cutoffs (NO σ
-language); aggregate → equal weights + max-score; **frozen versioned baseline** from repo history.
-Wire as `GateResult`s into `compute_dod` + PLANFORGE (`E_plan=max` chunk, already in
-`planforge/energy.py`) + EVOLVE router. Ship `/rig-energy`, `/evolve`. DoD (adversarial red-prove):
-planted-extreme outlier per gate → tail-prob < p_floor → BLOCK → restore → keep as regression; baseline
-replayed from real history; cutoffs honestly labeled; LLM-scored engines degrade to a distinct non-pass
-(never silent green). GitHub API was rate-limited earlier — a local clone of the two repos speeds the port.
+## NEXT — Phase 5 (Critical Process Spotlight)  [or Phase 4B/3B first]
+Build the Critical Process Spotlight: `rigapp critical identify` (names 3-5 (2-5) make-or-break processes
+after SpecPacket → emits `CriticalProcessPacket` — ALREADY typed in `contracts/v1`). PLANFORGE gives each
+critical process its own chunk + a **tighter energy SLA** (lower `p_floor` via the Phase-4 `score_energy`).
+Visual-proof harness `process/visual_proof.py` drives the **Interceptor** skill to run each critical process
++ capture screenshot/trace, sealed into ProofPacket (`proof/screenshots`, `proof/traces`). `gates/
+g12_critical_visual.py`: a critical process can't seal without (1) dedicated tests green, (2) tighter energy
+SLA met, (3) hash-bound visual proof. Ship `/rig-critical`. DoD: sample mission declares 3-5 critical
+processes; each gets own chunk + tighter gate + captured hash-bound visual proof; break one → g12 BLOCK +
+visible RED; restore, keep as regression.
 
-Phase-3 reuse anchors: `app_studio.process` (lint/approval/doctor/guard/rules), `app_studio.mission.Mission`,
-`app_studio.proof.GateResult`/`compute_dod`, `app_studio.planforge.energy` (E_plan), `app_studio.rigapp.cli`
-(extend with `energy` verb). Energy gates feed D-rules + the critical-process tighter SLA (Phase 5).
+Phase-4 reuse anchors: `app_studio.energy.score_energy` (tighter p_floor per critical process),
+`energy_gate_result` → GateResult, `app_studio.contracts.v1.CriticalProcessPacket` (already built),
+`app_studio.critical` (critical_set_gate 3-5 bound), `app_studio.proof` (GateResult/compute_dod), the
+**Interceptor** skill (visual proof). Phase-5 critical visual proof + Phase-4 energy feed the g12 seal gate.
 
 ## DO-NOT-REDO / locked facts
 - REUSE: `app_studio/proof.py` (`_canonical_json`/`packet_sha256`/`compute_dod`/`GateResult`),

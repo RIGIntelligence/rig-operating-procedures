@@ -37,4 +37,5 @@ include = ["app_studio", "app_studio.*"]
     "contracts/**/*",
     "data/**/*",
     "policies/**/*",
+    "energy/**/*",
 ]
