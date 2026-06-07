@@ -150,6 +150,38 @@ def _cmd_energy_baseline(args) -> int:
     return 0
 
 
+def _cmd_critical_identify(args) -> int:
+    import json as _json
+
+    from ..process.critical_spotlight import identify_critical
+
+    spec_path = Path(args.dir) / "SpecPacket.json"
+    if not spec_path.exists():
+        _emit({"ok": False, "error": "no SpecPacket.json — identify runs after the spec stage"})
+        return 2
+    spec = _json.loads(spec_path.read_text(encoding="utf-8"))
+    result = identify_critical(spec)
+    if result.ok and args.write:
+        out = Path(args.dir) / "CriticalProcessPacket.json"
+        out.write_text(_json.dumps(result.packet, indent=2) + "\n", encoding="utf-8")
+    _emit(result.to_dict())
+    return 0 if result.ok else 1
+
+
+def _cmd_critical_prove(args) -> int:
+    # Prove runs the seal gate (tests + tighter energy + visual). Visual capture needs the
+    # Interceptor adapter + a running app; absent that, g12 honestly reports
+    # VISUAL_PROOF_UNAVAILABLE (a distinct non-pass), never a fake green. The CLI prove verb
+    # is the inspection entry; full automated capture is wired by the EVOLVE runner (Phase 6).
+    _emit({
+        "ok": False,
+        "note": "rigapp critical prove requires a visual-proof adapter (Interceptor) + running app; "
+                "run via the EVOLVE seal path. Use the library prove_critical() with a capture_fn "
+                "to drive it programmatically.",
+    })
+    return 2
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -208,6 +240,16 @@ def _build_parser() -> argparse.ArgumentParser:
     es.set_defaults(fn=_cmd_energy_score)
     eb = ensub.add_parser("baseline", help="show the frozen versioned baseline")
     eb.set_defaults(fn=_cmd_energy_baseline)
+
+    cr = sub.add_parser("critical", help="Critical Process Spotlight (identify / prove)")
+    crsub = cr.add_subparsers(dest="cmd", required=True)
+    ci = crsub.add_parser("identify", help="SpecPacket 3-5 critical capabilities -> CriticalProcessPacket")
+    ci.add_argument("--dir", required=True)
+    ci.add_argument("--write", action="store_true", help="write CriticalProcessPacket.json")
+    ci.set_defaults(fn=_cmd_critical_identify)
+    cp = crsub.add_parser("prove", help="run the critical seal gate (tests + tighter energy + visual)")
+    cp.add_argument("--dir", required=True)
+    cp.set_defaults(fn=_cmd_critical_prove)
     return p
 
 

@@ -45,12 +45,18 @@ STATUS_MUTMUT_UNAVAILABLE = "mutmut_unavailable"
 # gate (G09) could not RUN. A DISTINCT non-pass status: "couldn't run the real compile"
 # is never the same as "compiled clean". Never greens a blocking AND.
 STATUS_TSC_UNAVAILABLE = "frontend_toolchain_unavailable"
+# Visual-proof capture (Interceptor browser harness + a runnable app) absent → the
+# critical-process visual gate (G12) could not CAPTURE. A DISTINCT non-pass status:
+# "couldn't run the real browser capture" is never the same as "captured + verified".
+# Never greens a blocking AND — a critical process cannot seal on an un-captured proof.
+STATUS_VISUAL_PROOF_UNAVAILABLE = "visual_proof_unavailable"
 
 # The non-pass statuses, for clarity at the call sites. A blocking gate in any of
 # these states makes the DoD AND false.
 NON_PASS = (
     STATUS_FAIL, STATUS_SKIP, STATUS_ERROR, STATUS_DOCKER_UNAVAILABLE,
     STATUS_K6_UNAVAILABLE, STATUS_MUTMUT_UNAVAILABLE, STATUS_TSC_UNAVAILABLE,
+    STATUS_VISUAL_PROOF_UNAVAILABLE,
 )
 
 PROOFPACKET_SCHEMA_VERSION = "2.0.0"
@@ -304,6 +310,7 @@ __all__ = [
     "STATUS_DOCKER_UNAVAILABLE",
     "STATUS_K6_UNAVAILABLE",
     "STATUS_MUTMUT_UNAVAILABLE",
+    "STATUS_VISUAL_PROOF_UNAVAILABLE",
     "NON_PASS",
     "PROOFPACKET_REL_PATH",
     "PROOFPACKET_SCHEMA_VERSION",

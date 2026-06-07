@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 4A (energy core) COMPLETE (not pushed)
+**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 5 (Critical Process Spotlight) COMPLETE (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -110,6 +110,28 @@ Full 40-engine registry port (modes.py quick/standard/doctrine tiers) · EVOLVE 
 profile) · live `compute_dod` integration of `g_energy_calibration_v2` into a mission seal · PLANFORGE
 bridge (PlanPacket counts → energy inputs, once a real count source exists — avoided a fake mapping).
 
+## DONE — Phase 5 (Critical Process Spotlight + visual proof; energy now LOAD-BEARING)
+- `proof.py`: added `STATUS_VISUAL_PROOF_UNAVAILABLE` (additive, in NON_PASS) — the g09 honest-
+  unavailable convention extended to visual capture.
+- `process/visual_proof.py` — capture (via injected Interceptor `capture_fn` adapter) + verify
+  (hash-bound screenshot+trace under `proof/screenshots`+`proof/traces`). NEVER fabricates a
+  screenshot: no adapter → `available=False`; tamper → hash mismatch → RED.
+- `gates/g12_critical_visual.py` — the critical seal gate: per process, hard AND of (1) dedicated
+  tests GREEN, (2) **tighter energy SLA met**, (3) hash-bound visual proof. Honest: visual capture
+  absent → `VISUAL_PROOF_UNAVAILABLE` (exit 81, distinct non-pass), never fake green. → `GateResult`.
+- `process/critical_spotlight.py` — `identify_critical` (SpecPacket 3-5 caps → CriticalProcessPacket,
+  each p_floor=0.05 + visual_proof_required; 3-5 bound via critical_set gate) + `prove_critical`
+  (scores each process energy at its tighter p_floor → runs g12). **This makes the Calibration-v2
+  energy gate LOAD-BEARING** (closes 4B #1 in its natural home — the critical seal). Lazy g12 import
+  breaks the process↔gates cycle.
+- `rigapp critical identify [--write] | prove` verbs + `/rig-critical`.
+- Tests `tests/test_phase5_critical.py` (15): identify 3-5 bound, visual capture/verify/tamper/
+  unavailable, **tighter SLA proven** (pages=5 passes global 0.01 floor, BLOCKS at critical 0.05),
+  g12 all-green seals + each break arm RED (failed test / energy block / visual-unavailable-distinct /
+  tampered-visual / no-processes), end-to-end identify→prove green + break-one→BLOCK. **LIVE dogfood:**
+  `rigapp critical identify` on example mission → 3 processes p_floor=0.05, CriticalProcessPacket.json written.
+- `tests/` 81 → **96 green**. Generator regression 36/36 (confirm below). Doctor/lint green.
+
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
 Generator regression (`python3 -m app_studio.regression.run_all`) baseline 36, unaffected.
@@ -117,21 +139,27 @@ Commit gate: the global northstar hook misfires from the Downloads cwd; bypassed
 `NORTHSTAR_OVERRIDE=1` in `~/.claude/settings.json` env (operator-authorized this session — REMOVE later).
 **Always `northstar verify` to green before committing.**
 
-## NEXT — Phase 5 (Critical Process Spotlight)  [or Phase 4B/3B first]
-Build the Critical Process Spotlight: `rigapp critical identify` (names 3-5 (2-5) make-or-break processes
-after SpecPacket → emits `CriticalProcessPacket` — ALREADY typed in `contracts/v1`). PLANFORGE gives each
-critical process its own chunk + a **tighter energy SLA** (lower `p_floor` via the Phase-4 `score_energy`).
-Visual-proof harness `process/visual_proof.py` drives the **Interceptor** skill to run each critical process
-+ capture screenshot/trace, sealed into ProofPacket (`proof/screenshots`, `proof/traces`). `gates/
-g12_critical_visual.py`: a critical process can't seal without (1) dedicated tests green, (2) tighter energy
-SLA met, (3) hash-bound visual proof. Ship `/rig-critical`. DoD: sample mission declares 3-5 critical
-processes; each gets own chunk + tighter gate + captured hash-bound visual proof; break one → g12 BLOCK +
-visible RED; restore, keep as regression.
+## NEXT — Phase 6 (IQRSQPI v3 control loop + engines + dogfood the rest)  [or 4B/3B first]
+Build the IQRSQPI v3 runner: `workflow_runner` does I1→Q1→R→triple Q/R grill-loop(≥3, ledger-empty)→S→
+Critical Process Spotlight (Phase 5)→Q2(energy gate, Phase 4)→P→I2, each a hash-chained packet via
+`PacketStore`. `/ultraplan` runs it (do NOT repoint the GLOBAL /ultraplan — local repo command only).
+GLIM/ESC/SPECTRA/FLOWFRAME/PLANFORGE/VERIFY-UX stage engines; EVOLVE router + pipelines V1-V4 (with the
+CPS hook + the energy gate wired into the seal — this also discharges 4B). Each built as a governed
+`rigapp` mission (dogfood) shipping its slash command. DoD: `rigapp run full` idea→approved sealed
+PlanPacket; first end-to-end real mission reaches a sealed ProofPacket with its 3-5 critical processes
+visibly proven; every process command walks its stage.
 
-Phase-4 reuse anchors: `app_studio.energy.score_energy` (tighter p_floor per critical process),
-`energy_gate_result` → GateResult, `app_studio.contracts.v1.CriticalProcessPacket` (already built),
-`app_studio.critical` (critical_set_gate 3-5 bound), `app_studio.proof` (GateResult/compute_dod), the
-**Interceptor** skill (visual proof). Phase-5 critical visual proof + Phase-4 energy feed the g12 seal gate.
+Phase-5 reuse anchors: `app_studio.process.identify_critical`/`prove_critical` (spotlight), `gates.
+g12_critical_visual`, `app_studio.process.visual_proof` (Interceptor adapter goes here — supply a real
+`capture_fn` that drives the Interceptor skill over a running app), `app_studio.energy.score_energy`
+(Q2 energy stage + tighter critical SLA), `app_studio.mission.Mission` + `process.guard` (stage order),
+`PacketStore` (hash-chain each IQRSQPI packet). The IQRSQPI v3 doctrine is `docs/process/IQRSQPI-V3.md`.
+
+## STILL DEFERRED — 4B (energy ops surface) + 3B (enforcement ops surface)
+4B: full 40-engine registry port · EVOLVE router wiring · PLANFORGE bridge (real count source). NOTE:
+energy is now LOAD-BEARING via Phase-5 g12, so 4B #1 (compute_dod/seal wiring) is DISCHARGED — only the
+engine-registry breadth + EVOLVE/PLANFORGE plumbing remain. 3B: g10/g11 gates, CI gate, replay, registry,
+metrics. Both lower-rank than Phase 6; pick up alongside it.
 
 ## DO-NOT-REDO / locked facts
 - REUSE: `app_studio/proof.py` (`_canonical_json`/`packet_sha256`/`compute_dod`/`GateResult`),

@@ -11,6 +11,13 @@ from .approval import (
     planned_outward, resolve_mission_id,
 )
 from .doctor import doctor, DoctorResult
+from .visual_proof import (
+    VisualProofRequest, VisualProof, capture_visual_proof, verify_visual_proof,
+)
+from .critical_spotlight import (
+    CRITICAL_P_FLOOR, identify_critical, prove_critical,
+    CriticalIdentifyResult, CriticalProveResult,
+)
 
 __all__ = [
     "Guard", "GuardDecision",
@@ -20,4 +27,7 @@ __all__ = [
     "ApprovalDecision", "verify_approval", "grant_approval", "required_phrase",
     "planned_outward", "resolve_mission_id",
     "doctor", "DoctorResult",
+    "VisualProofRequest", "VisualProof", "capture_visual_proof", "verify_visual_proof",
+    "CRITICAL_P_FLOOR", "identify_critical", "prove_critical",
+    "CriticalIdentifyResult", "CriticalProveResult",
 ]
