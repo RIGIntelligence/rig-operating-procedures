@@ -168,6 +168,34 @@ def _cmd_critical_identify(args) -> int:
     return 0 if result.ok else 1
 
 
+def _cmd_deviate_score(args) -> int:
+    import json as _json
+
+    from ..deviate import run_des
+
+    features: dict = {}
+    if args.features:
+        features = _json.loads(Path(args.features).read_text(encoding="utf-8"))
+    res = run_des(features, mission_id=args.mission_id, tier=args.tier, mode=args.mode,
+                  patent_verdict=args.patent_verdict)
+    _emit(res.to_dict())
+    return 0 if res.ok else 1
+
+
+def _cmd_deviate_engines(args) -> int:
+    from ..deviate import ALL_ENGINES
+
+    _emit({
+        "count": len(ALL_ENGINES),
+        "layers": {
+            "cognitive": [e.name for e in ALL_ENGINES if e.layer == "cognitive"],
+            "nature": [e.name for e in ALL_ENGINES if e.layer == "nature"],
+            "physics": [e.name for e in ALL_ENGINES if e.layer == "physics"],
+        },
+    })
+    return 0
+
+
 def _cmd_run_full(args) -> int:
     """Drive a mission through the full IQRSQPI v3 loop, sealing every gate.
 
@@ -379,6 +407,20 @@ def _build_parser() -> argparse.ArgumentParser:
     rf.add_argument("--app-url", default=None,
                     help="point CPS-prove at this already-running URL instead of serving a dir")
     rf.set_defaults(fn=_cmd_run_full)
+
+    dv = sub.add_parser("deviate", help="Deviate Engine System (40-engine quality gate)")
+    dvsub = dv.add_subparsers(dest="cmd", required=True)
+    ds = dvsub.add_parser("score", help="score an artifact's features through the DES")
+    ds.add_argument("--features", default=None,
+                    help="path to a JSON map {engineName: {feature: 0-100}} (omit → all 0)")
+    ds.add_argument("--tier", default="client",
+                    choices=["internal_note", "internal_artifact", "client", "published", "doctrine", "civilization"])
+    ds.add_argument("--mode", default="doctrine", choices=["quick", "standard", "doctrine"])
+    ds.add_argument("--patent-verdict", default="not_required")
+    ds.add_argument("--mission-id", default=None)
+    ds.set_defaults(fn=_cmd_deviate_score)
+    de = dvsub.add_parser("engines", help="list the canonical 40-engine roster by layer")
+    de.set_defaults(fn=_cmd_deviate_engines)
     return p
 
 
