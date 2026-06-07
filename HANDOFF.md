@@ -1,6 +1,17 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 6B (content engines) COMPLETE — full generate→enforce loop (not pushed)
+**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 7A (Deviate Engine System) COMPLETE — PUSHED to private `rig-operating-procedures`
+
+## PUSHED (Gate-D, operator-authorized)
+Remote `rop` = `github.com/rodgemd1-lgtm/rig-operating-procedures` (PRIVATE), default branch
+`feat/rig-operating-procedures`. All commits through Phase 7A pushed. `origin` (rig-app-studio) untouched.
+
+## Cross-harness usage + quality/debt — DOCS WRITTEN
+- `docs/process/USING-RIG-OP-ACROSS-HARNESSES.md` — how Claude / Hermes / Codex each use the OS
+  (CLI + slash commands + library; Hermes hooks; Codex as independent reviewer).
+- `docs/process/QUALITY-AND-DEBT.md` — code is clean (0 TODO, no silent failures, 141 tests); the
+  real gaps are UNBUILT SCOPE (per-engine formulas from Spec [65], DES² amplifiers, real baselines,
+  Hermes hooks, g10/g11/CI/EVOLVE-router) — none load-bearing for the core thesis.
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
