@@ -18,6 +18,7 @@ from .critical_spotlight import (
     CRITICAL_P_FLOOR, identify_critical, prove_critical,
     CriticalIdentifyResult, CriticalProveResult,
 )
+from .iqrsqpi import run_loop, LoopReport, StageResult
 
 __all__ = [
     "Guard", "GuardDecision",
@@ -30,4 +31,5 @@ __all__ = [
     "VisualProofRequest", "VisualProof", "capture_visual_proof", "verify_visual_proof",
     "CRITICAL_P_FLOOR", "identify_critical", "prove_critical",
     "CriticalIdentifyResult", "CriticalProveResult",
+    "run_loop", "LoopReport", "StageResult",
 ]

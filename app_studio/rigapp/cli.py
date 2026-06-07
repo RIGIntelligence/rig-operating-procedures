@@ -168,18 +168,108 @@ def _cmd_critical_identify(args) -> int:
     return 0 if result.ok else 1
 
 
+def _cmd_run_full(args) -> int:
+    from ..process.iqrsqpi import run_loop
+
+    report = run_loop(args.dir)  # capture_fn=None → visual proof honestly unavailable here
+    _emit(report.to_dict())
+    # Exit 0 only on a fully verified seal. A loop that enforced every gate but could not capture
+    # visual proof exits 81 (distinct), never 0 — honest non-pass, never a fake green.
+    if report.sealed_and_verified:
+        return 0
+    cps_prove = report.gates.get("cps_prove", {})
+    if cps_prove.get("status") == "visual_proof_unavailable":
+        return 81
+    return 1
+
+
 def _cmd_critical_prove(args) -> int:
-    # Prove runs the seal gate (tests + tighter energy + visual). Visual capture needs the
-    # Interceptor adapter + a running app; absent that, g12 honestly reports
-    # VISUAL_PROOF_UNAVAILABLE (a distinct non-pass), never a fake green. The CLI prove verb
-    # is the inspection entry; full automated capture is wired by the EVOLVE runner (Phase 6).
-    _emit({
-        "ok": False,
-        "note": "rigapp critical prove requires a visual-proof adapter (Interceptor) + running app; "
-                "run via the EVOLVE seal path. Use the library prove_critical() with a capture_fn "
-                "to drive it programmatically.",
-    })
-    return 2
+    """Run the critical seal gate end-to-end: tests + tighter energy + REAL visual proof.
+
+    Visual proof is a real headless-Chromium screenshot of the running app — either an
+    already-running ``--app-url`` or a built dir served by ``--serve`` (e.g. a generated
+    app's ``dist/``). With neither, capture is honestly UNAVAILABLE → g12 reports
+    VISUAL_PROOF_UNAVAILABLE (exit 81), never a fake green. Tests come from
+    ProofPacket.criticalResults (verified-not-counted); a missing result blocks (False).
+    Exit: 0 sealed · 1 blocked · 2 bad input · 81 visual proof unavailable.
+    """
+    import json as _json
+
+    from ..gates.g12_critical_visual import g12_gate_result
+    from ..process.critical_spotlight import identify_critical, prove_critical
+    from ..process.visual_proof import VisualProofRequest, capture_visual_proof
+
+    mission = Path(args.dir)
+
+    # Critical packet: use a written CriticalProcessPacket if present, else derive from the spec.
+    cpp_path = mission / "CriticalProcessPacket.json"
+    if cpp_path.exists():
+        packet = _json.loads(cpp_path.read_text(encoding="utf-8"))
+    else:
+        spec_path = mission / "SpecPacket.json"
+        if not spec_path.exists():
+            _emit({"ok": False, "error": "no CriticalProcessPacket.json or SpecPacket.json in mission dir"})
+            return 2
+        idres = identify_critical(_json.loads(spec_path.read_text(encoding="utf-8")))
+        if not idres.ok:
+            _emit({"ok": False, "error": "identify failed", "failures": list(idres.failures)})
+            return 1
+        packet = idres.packet
+    processes = packet.get("processes", [])
+
+    # Tests: ProofPacket.criticalResults (verified-not-counted). Missing id → False (honest block).
+    results_by_id: dict[str, bool] = {}
+    pp_path = mission / "ProofPacket.json"
+    if pp_path.exists():
+        for r in _json.loads(pp_path.read_text(encoding="utf-8")).get("criticalResults", []):
+            results_by_id[r["id"]] = bool(r.get("passed"))
+
+    # Visual: drive a real browser. Resolve a target URL (already-running, or serve a built dir).
+    capture_fn = None
+    target_base = args.app_url
+    server_cm = None
+    if target_base is None and args.serve:
+        from ..process.playwright_capture import serve_dir
+
+        server_cm = serve_dir(args.serve)
+        target_base = server_cm.__enter__()
+    if target_base:
+        from ..process.playwright_capture import playwright_capture
+
+        capture_fn = playwright_capture
+
+    visual_by_id = {}
+    try:
+        for proc in processes:
+            pid = proc["id"]
+            req = VisualProofRequest(
+                process_id=pid,
+                target=target_base or "",
+                steps=(proc.get("why_critical", ""),),
+            )
+            visual_by_id[pid] = capture_visual_proof(req, mission, capture_fn)
+    finally:
+        if server_cm is not None:
+            server_cm.__exit__(None, None, None)
+
+    # Energy counts per process (tighter p_floor inside prove_critical). Honest default: {}.
+    observed_counts_by_id = {p["id"]: {} for p in processes}
+
+    res = prove_critical(
+        packet,
+        results_by_id=results_by_id,
+        observed_counts_by_id=observed_counts_by_id,
+        visual_by_id=visual_by_id,
+        mission_dir=mission,
+        route=packet.get("route"),
+        has_rollback=True,
+    )
+    gr = g12_gate_result(res.report, bound_to=str(mission))
+    out = res.to_dict()
+    out["exitCode"] = gr.exit_code
+    out["visual"] = {pid: v.to_dict() for pid, v in visual_by_id.items()}
+    _emit(out)
+    return gr.exit_code
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -249,7 +339,17 @@ def _build_parser() -> argparse.ArgumentParser:
     ci.set_defaults(fn=_cmd_critical_identify)
     cp = crsub.add_parser("prove", help="run the critical seal gate (tests + tighter energy + visual)")
     cp.add_argument("--dir", required=True)
+    cp.add_argument("--serve", default=None,
+                    help="serve this built dir (must contain index.html) and screenshot it")
+    cp.add_argument("--app-url", default=None,
+                    help="screenshot this already-running URL instead of serving a dir")
     cp.set_defaults(fn=_cmd_critical_prove)
+
+    rn = sub.add_parser("run", help="run the IQRSQPI v3 control loop")
+    rnsub = rn.add_subparsers(dest="cmd", required=True)
+    rf = rnsub.add_parser("full", help="drive a mission through I→Q⇄R→S→CPS→Q(energy)→P→I2")
+    rf.add_argument("--dir", required=True)
+    rf.set_defaults(fn=_cmd_run_full)
     return p
 
 

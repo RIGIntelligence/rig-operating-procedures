@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 5 (Critical Process Spotlight) COMPLETE (not pushed)
+**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 6A (IQRSQPI v3 loop) COMPLETE — all 6 phases shipped (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -132,6 +132,34 @@ bridge (PlanPacket counts → energy inputs, once a real count source exists —
   `rigapp critical identify` on example mission → 3 processes p_floor=0.05, CriticalProcessPacket.json written.
 - `tests/` 81 → **96 green**. Generator regression 36/36 (confirm below). Doctor/lint green.
 
+## DONE — Phase 6A (IQRSQPI v3 control-loop runner — the capstone)
+Sliced (L5): the LOOP RUNNER + end-to-end dogfood this pass; the 6 proprietary content-engines
+(GLIM/ESC/SPECTRA/FLOWFRAME/VERIFY-UX) + EVOLVE V1-V4 pipelines + cockpit → 6B (logged). The capstone
+proves "the packet chain is the only executable path" without needing novel content generators.
+- `process/iqrsqpi.py` — `run_loop`: drives a mission through I1→Q⇄R→S→CPS→Q(energy)→P→I2 by
+  ORCHESTRATING the built layers (DRY, no re-impl): Mission+Guard+PacketStore (order+hash-chain),
+  rig_v1000_harness (grill≥3 + full validity — the authority), identify_critical+g12 (3-5 critical +
+  seal), score_energy (residual-risk Q gate), visual_proof capture_fn (Interceptor adapter),
+  verify_approval (Gate-D). Real close = harness PASS + verifying chain. Lazy mission import breaks the
+  mission↔process cycle. Energy counts pulled from REAL sealed packets (UX screens → pages), not invented.
+- `rigapp run full --dir <m>` + `/ultraplan` updated (the loop is now real). Exit 0 = fully verified seal;
+  exit 81 = every gate green but visual proof uncaptured (no adapter) — honest non-pass, never fake green;
+  exit 1 = a gate failed.
+- Tests `tests/test_phase6_iqrsqpi.py` (6): full seal WITH adapter (all 10 stages in order, harness PASS,
+  chain GREEN, energy ok, cps_prove pass); honest-unavailable WITHOUT adapter (everything green but
+  sealed_and_verified=False, status visual_proof_unavailable — no fake green); break arms (missing packet
+  halts, broken critical test → cps_prove fail, tampered chain → not GREEN). **LIVE dogfood:** `rigapp run
+  full` over example mission → exit 81 honest (10/10 sealed, harness PASS, chain GREEN, energy ok, visual
+  unavailable); with fake capture_fn → full seal exit 0.
+- `tests/` 96 → **102 green**. Generator regression 36/36 (confirm below). Doctor/lint green.
+
+## DEFERRED — 6B + 4B + 3B (all logged, none dropped)
+6B: content-engines GLIM/ESC/SPECTRA/FLOWFRAME/VERIFY-UX (GENERATE packets; the runner ENFORCES given
+packets) · EVOLVE pipelines V1-V4 · cockpit/metrics surface. 4B: 40-engine registry breadth · EVOLVE
+router · PLANFORGE count-bridge (energy seal-wiring DONE via Phase 5 g12). 3B: g10/g11 gates · CI gate ·
+replay · prompt_registry · backup/restore. Production visual proof needs a real Interceptor `capture_fn`
+wired into `run_loop` (the adapter seam exists; the bridge is 6B).
+
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
 Generator regression (`python3 -m app_studio.regression.run_all`) baseline 36, unaffected.
@@ -139,27 +167,23 @@ Commit gate: the global northstar hook misfires from the Downloads cwd; bypassed
 `NORTHSTAR_OVERRIDE=1` in `~/.claude/settings.json` env (operator-authorized this session — REMOVE later).
 **Always `northstar verify` to green before committing.**
 
-## NEXT — Phase 6 (IQRSQPI v3 control loop + engines + dogfood the rest)  [or 4B/3B first]
-Build the IQRSQPI v3 runner: `workflow_runner` does I1→Q1→R→triple Q/R grill-loop(≥3, ledger-empty)→S→
-Critical Process Spotlight (Phase 5)→Q2(energy gate, Phase 4)→P→I2, each a hash-chained packet via
-`PacketStore`. `/ultraplan` runs it (do NOT repoint the GLOBAL /ultraplan — local repo command only).
-GLIM/ESC/SPECTRA/FLOWFRAME/PLANFORGE/VERIFY-UX stage engines; EVOLVE router + pipelines V1-V4 (with the
-CPS hook + the energy gate wired into the seal — this also discharges 4B). Each built as a governed
-`rigapp` mission (dogfood) shipping its slash command. DoD: `rigapp run full` idea→approved sealed
-PlanPacket; first end-to-end real mission reaches a sealed ProofPacket with its 3-5 critical processes
-visibly proven; every process command walks its stage.
+## NEXT — the 6-phase core is COMPLETE. Remaining = optional deferred surfaces (6B/4B/3B above).
+The RIG Operating Procedures OS is built end-to-end: typed packet spine → mission/guard → enforcement
+(linter/approval/doctor) → Calibration-v2 energy → Critical Process Spotlight + visual proof → IQRSQPI v3
+loop runner. `rigapp run full` enforces the whole chain and seals on real proof. No deferred item is
+load-bearing for the core thesis ("the packet chain is the only executable path") — all are breadth/ops.
 
-Phase-5 reuse anchors: `app_studio.process.identify_critical`/`prove_critical` (spotlight), `gates.
-g12_critical_visual`, `app_studio.process.visual_proof` (Interceptor adapter goes here — supply a real
-`capture_fn` that drives the Interceptor skill over a running app), `app_studio.energy.score_energy`
-(Q2 energy stage + tighter critical SLA), `app_studio.mission.Mission` + `process.guard` (stage order),
-`PacketStore` (hash-chain each IQRSQPI packet). The IQRSQPI v3 doctrine is `docs/process/IQRSQPI-V3.md`.
+Pick-up options, in rough priority:
+1. **6B content-engines** — the GENERATE side (GLIM/ESC/SPECTRA/FLOWFRAME/VERIFY-UX) so a mission's
+   packets are produced by the loop, not hand-supplied. Highest leverage if you want idea→app automation.
+2. **Real Interceptor `capture_fn`** wired into `run_loop` — makes visual proof actually capture (turns
+   exit-81 into a real seal on a running app). Small, high-signal.
+3. **4B** engine-registry breadth + EVOLVE router + PLANFORGE bridge. **3B** g10/g11 + CI gate + replay.
+4. **Cleanup:** remove `NORTHSTAR_OVERRIDE=1` from `~/.claude/settings.json`; decide push/PR (nothing
+   pushed all build — Gate-D dormant, awaiting your typed approval).
 
-## STILL DEFERRED — 4B (energy ops surface) + 3B (enforcement ops surface)
-4B: full 40-engine registry port · EVOLVE router wiring · PLANFORGE bridge (real count source). NOTE:
-energy is now LOAD-BEARING via Phase-5 g12, so 4B #1 (compute_dod/seal wiring) is DISCHARGED — only the
-engine-registry breadth + EVOLVE/PLANFORGE plumbing remain. 3B: g10/g11 gates, CI gate, replay, registry,
-metrics. Both lower-rank than Phase 6; pick up alongside it.
+Anchors: every layer is in `app_studio/{contracts/v1, process, energy, gates, mission, rigapp}`; the loop
+is `process/iqrsqpi.run_loop`; doctrine `docs/process/IQRSQPI-V3.md`; commands `.claude/commands/rig-*`.
 
 ## DO-NOT-REDO / locked facts
 - REUSE: `app_studio/proof.py` (`_canonical_json`/`packet_sha256`/`compute_dod`/`GateResult`),
