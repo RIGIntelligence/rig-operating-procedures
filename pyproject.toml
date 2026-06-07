@@ -20,6 +20,9 @@ dependencies = [
 # Console entrypoint — `app_studio build ...` / `app_studio arm ...` resolve to the
 # SAME callable as `python -m app_studio` (app_studio/__main__.py also calls cli:main).
 app_studio = "app_studio.cli:main"
+# RIG Operating Procedures mission-control CLI (Phase 2). Separate entrypoint; wraps the
+# Mission/Guard/PacketStore library — `rigapp mission|next|packet`.
+rigapp = "app_studio.rigapp.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["app_studio", "app_studio.*"]
@@ -33,4 +36,5 @@ include = ["app_studio", "app_studio.*"]
     "templates/**/*",
     "contracts/**/*",
     "data/**/*",
+    "policies/**/*",
 ]

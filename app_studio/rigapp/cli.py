@@ -1,0 +1,127 @@
+"""rigapp/cli.py — mission control CLI (Phase 2 MVS).
+
+A SECOND console entrypoint (`rigapp`), separate from the generator's `app_studio` CLI. It is a
+thin wrapper over the library — Mission + Guard + PacketStore + the harness — with no logic of
+its own, so the enforcement lives in one place.
+
+    rigapp mission new    --dir DIR --id ID --objective TEXT [--owner OWNER]
+    rigapp mission status --dir DIR
+    rigapp next           --dir DIR
+    rigapp packet seal    --dir DIR --file PACKET.json     # guard-checked, append-only
+    rigapp packet verify  --dir DIR                        # verify_chain + v1000 harness
+
+Exit codes: 0 ok · 1 verify failed · 2 refused (bad packet / guard denied).
+The slash commands (/rig-mission, /ultraplan, /evolve) wrap these verbs.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Optional
+
+from ..contracts.v1 import PACKET_BY_NAME
+from ..mission import GuardDenied, Mission
+
+
+def _emit(obj: object) -> None:
+    print(json.dumps(obj, indent=2, default=str))
+
+
+def _load_packet_from_file(path: Path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    name = data.get("packet")
+    model = PACKET_BY_NAME.get(name)
+    if model is None:
+        raise ValueError(f"unknown packet type {name!r} (expected one of {sorted(PACKET_BY_NAME)})")
+    return model.model_validate(data)
+
+
+def _cmd_mission_new(args) -> int:
+    Mission.new(args.dir, args.id, args.objective, owner=args.owner)
+    _emit({"ok": True, "mission": args.id, "dir": args.dir})
+    return 0
+
+
+def _cmd_mission_status(args) -> int:
+    _emit(Mission(args.dir).state())
+    return 0
+
+
+def _cmd_next(args) -> int:
+    _emit(Mission(args.dir).state()["nextAction"])
+    return 0
+
+
+def _cmd_packet_seal(args) -> int:
+    mission = Mission(args.dir)
+    try:
+        packet = _load_packet_from_file(Path(args.file))
+    except Exception as exc:  # invalid JSON / unknown type / shape rejected
+        _emit({"ok": False, "error": f"invalid packet: {exc}"})
+        return 2
+    try:
+        entry = mission.seal_packet(packet)
+    except GuardDenied as exc:
+        _emit({"ok": False, "denied": str(exc)})
+        return 2
+    _emit({"ok": True, "sealed": entry["packet"], "seq": entry["seq"], "next": mission.state()["next"]})
+    return 0
+
+
+def _cmd_packet_verify(args) -> int:
+    from ..checks.rig_v1000_harness import run_harness
+
+    mission = Mission(args.dir)
+    chain = mission.store.verify_chain()
+    harness = run_harness(mission.dir)
+    ok = chain == [] and harness.status == "PASS"
+    _emit({
+        "ok": ok,
+        "chain": "GREEN" if chain == [] else chain,
+        "harness": harness.status,
+        "harnessFailures": harness.failures,
+    })
+    return 0 if ok else 1
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
+    sub = p.add_subparsers(dest="group", required=True)
+
+    mp = sub.add_parser("mission", help="create / inspect a mission")
+    msub = mp.add_subparsers(dest="cmd", required=True)
+    n = msub.add_parser("new", help="create a new mission dir")
+    n.add_argument("--dir", required=True)
+    n.add_argument("--id", required=True)
+    n.add_argument("--objective", required=True)
+    n.add_argument("--owner", default="RIG")
+    n.set_defaults(fn=_cmd_mission_new)
+    st = msub.add_parser("status", help="derived mission state")
+    st.add_argument("--dir", required=True)
+    st.set_defaults(fn=_cmd_mission_status)
+
+    nx = sub.add_parser("next", help="next legal stage + command")
+    nx.add_argument("--dir", required=True)
+    nx.set_defaults(fn=_cmd_next)
+
+    pk = sub.add_parser("packet", help="seal / verify packets")
+    psub = pk.add_subparsers(dest="cmd", required=True)
+    sl = psub.add_parser("seal", help="guard-checked, append-only seal of one packet file")
+    sl.add_argument("--dir", required=True)
+    sl.add_argument("--file", required=True)
+    sl.set_defaults(fn=_cmd_packet_seal)
+    vf = psub.add_parser("verify", help="verify_chain + v1000 harness")
+    vf.add_argument("--dir", required=True)
+    vf.set_defaults(fn=_cmd_packet_verify)
+    return p
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    args = _build_parser().parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

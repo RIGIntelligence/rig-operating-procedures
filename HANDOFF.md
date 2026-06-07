@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-06 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 1 COMPLETE (not pushed)
+**Date:** 2026-06-06 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 2 COMPLETE (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -39,6 +39,24 @@ Full-cathedral decision (operator-authorized override of the same-day adoption t
   (nested extra rejected, frozen, gateSla bounds). All claims HELD.
 - `tests/` 21 → **34 green**. Generator regression **36/36** unaffected.
 
+## DONE — Phase 2 (mission state + guard + rigapp CLI) — SPINE COMPLETE, dogfooding unlocked
+- `app_studio/process/` — `rules.py` (the ONE loader for `rig_v1000_rules.json`: packetOrder +
+  outwardActions), `guard.py` (`Guard`: **fail-closed** stage order — unknown / re-seal / skip /
+  out-of-order all DENY; default-deny baseline), `next_action.py` (next legal stage + command hint).
+- `app_studio/mission/` — `Mission`: state DERIVED from the packet chain (not a mutable counter).
+  `new()` writes `mission.json` metadata; `seal_packet()` is guard-checked + append-only (raises
+  `GuardDenied`); `state()` = sealed stages + next + chainOk.
+- `app_studio/rigapp/cli.py` (+ `__main__.py`) — 2nd console script `rigapp`: `mission new|status`,
+  `next`, `packet seal|verify`. Thin wrapper over the library. Exit 0 ok / 1 verify-fail / 2 refused.
+- `app_studio/policies/command_permissions.yaml` — default-deny seed from `tool_allowlist.yaml`
+  (allow/forbidden prefixes + Gate-D approval_required list). Phase-3 linter/approval read it.
+- pyproject: added `rigapp` script + `policies/**/*` package-data. `/rig-mission` command filled.
+- Tests: `tests/test_phase2_guard.py` (11) + `tests/test_rigapp_cli.py` (5). Every guard refusal is a
+  RED test; full example walk → harness PASS. **LIVE dogfood:** `rigapp` sealed all 10 stages in order →
+  `next: null` → `packet verify` → `ok:true, chain GREEN, harness PASS`. Fail-closed probe: empty order
+  denies all.
+- `tests/` 34 → **50 green**. Generator regression **36/36** unaffected.
+
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
 Generator regression (`python3 -m app_studio.regression.run_all`) baseline 36, unaffected.
@@ -46,19 +64,20 @@ Commit gate: the global northstar hook misfires from the Downloads cwd; bypassed
 `NORTHSTAR_OVERRIDE=1` in `~/.claude/settings.json` env (operator-authorized this session — REMOVE later).
 **Always `northstar verify` to green before committing.**
 
-## NEXT — Phase 2 (mission state + Guard + `rigapp` CLI + command framework)
-Build `app_studio/mission/` (mission state), `process/guard.py` (fail-closed stage-order using
-`rules.json` packetOrder — REUSE `PacketStore` + `PACKET_BY_FILENAME`), `process/next_action.py`,
-`policies/command_permissions.yaml` (seed from `tool_allowlist.yaml`). Add `app_studio/rigapp/cli.py`
-as a **second** pyproject script (`rigapp mission new/status`, `rigapp next`, `rigapp packet
-seal/verify` → wraps `PacketStore`). Stub `/ultraplan`, `/evolve`, `/rig-mission` commands. DoD:
-default-deny guard test + per-stage-order-rule RED test; `rigapp next` + `/rig-mission` work; existing
-CLI + 34 tests untouched. **Spine done → dogfooding enabled.** Then Phases 3–6 per the plan.
+## NEXT — Phase 3 (enforcement layer + FIRST dogfood)
+Build the doctrine linter (8 rules, each with a RED fixture; R7 reuses `checks.scan_zone`) — built AS
+the first governed `rigapp` mission `rig-rop-doctrine-linter` (dogfood the spine). Then file-boundary +
+`gates/g10_file_boundary.py` + `gates/g11_self_verify.py` (block sealing); approval service
+(`ApprovalPacket` wrapping `operate/arm.py` Gate-D; reads `policies/command_permissions.yaml`
+approval_required — B3/B4 + outward actions fail-closed); agent boot (`prompts/` + AGENTS.md);
+CI gate (`scripts/ci_process_gate.py` + workflow) + replay/prompt_registry/doctor/metrics. Ship
+`/rig-approve`, `/rig-doctor`, `/rig-proof`. DoD: every check fail-closed with a planted-failure
+regression; `tests/` grows ~+20.
 
-Phase-1 reuse anchors for Phase 2: `app_studio.contracts.v1` (typed packets + `PACKET_BY_FILENAME`/
-`PACKET_BY_NAME`), `app_studio.contracts.packet_store.PacketStore` (append/verify_chain),
-`app_studio.checks.rig_v1000_harness.run_harness` (the stage-order authority — guard enforces the
-SAME `packetOrder` from `rules.json`, don't fork it).
+Phase-2 reuse anchors: `app_studio.mission.Mission` (seal/state), `app_studio.process.Guard` +
+`process.rules` (packetOrder/outwardActions — ONE source), `app_studio.rigapp.cli` (extend with new
+verbs), `policies/command_permissions.yaml` (the approval/forbidden lists), `operate/arm.py` (Gate-D
+typed APPROVE — wrap, don't fork), `checks/check_no_ai_in_deterministic_zone.py` (R7 scan reuse).
 
 ## DO-NOT-REDO / locked facts
 - REUSE: `app_studio/proof.py` (`_canonical_json`/`packet_sha256`/`compute_dod`/`GateResult`),

@@ -1,0 +1,51 @@
+# command_permissions.yaml — what a rigapp stage may execute (Phase 2 seed).
+#
+# Seeded from contracts/.. tool_allowlist.yaml. DEFAULT-DENY: a command not listed under
+# `allow_prefixes` is refused. `approval_required` actions are Gate-D actions (they map to
+# rules.json gateD.outwardActions) — they require a typed APPROVE and never run unattended.
+# The Phase-3 doctrine linter + approval service read this file; Phase 2 only establishes it.
+#
+# Lane: D3-RIG-APP-STUDIO-V1
+schema_version: "1.0.0"
+studio: app
+lane: D3-RIG-APP-STUDIO-V1
+default: deny
+
+# Read-only / build / test commands a stage may run without approval. Prefix match.
+allow_prefixes:
+  - "python3 -m app_studio"            # generator + harness + rigapp
+  - "python3 -m unittest"              # test execution (proof)
+  - "npm run dev"
+  - "npm run build"
+  - "npm run lint"
+  - "npm run type-check"
+  - "npm run test"
+  - "npm install"
+  - "npx vite build"
+  - "ls"
+  - "cat"
+  - "test "                            # `test <path>` existence checks in proofCommands
+
+# Forbidden outright (mirror tool_allowlist.forbidden) — never allowed by any stage.
+forbidden_prefixes:
+  - "rm "                              # no deletion
+  - "curl"                             # no raw external calls
+  - "wget"
+  - "env"                              # no credential reads
+  - "printenv"
+
+# Gate-D actions: allowed ONLY behind a typed APPROVE <mission_id> (rules.json gateD).
+# These are the outward / irreversible actions; default state is DENY + dormant.
+approval_required:
+  - deploy
+  - git_push          # "git push"
+  - production_migration
+  - migrate
+  - external_api_write
+  - send_email
+  - send_sms
+  - payment
+  - production_write
+  - delete_data
+  - credential_move
+  - npm_publish
