@@ -33,3 +33,6 @@ generated/
 
 # critical-process runtime visual proof (regenerable via `rigapp critical prove`)
 examples/**/proof/
+
+# mission runtime state written by `rigapp run`
+examples/**/.rig/

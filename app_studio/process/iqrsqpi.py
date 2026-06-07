@@ -100,10 +100,15 @@ def run_loop(
     *,
     capture_fn: Optional[CaptureFn] = None,
     critical_results: Optional[dict[str, bool]] = None,
+    target_base: Optional[str] = None,
     seal_from_files: bool = True,
 ) -> LoopReport:
     """Run IQRSQPI v3 over a mission whose packet files exist on disk. Seals each in packetOrder
-    (Guard enforces order), runs the energy + critical gates, finishes on harness PASS + chain verify."""
+    (Guard enforces order), runs the energy + critical gates, finishes on harness PASS + chain verify.
+
+    ``target_base`` (a real ``http://`` URL of the running app) + a real ``capture_fn`` let CPS-prove
+    capture a genuine screenshot so the loop can reach a verified seal. Without them, CPS visual proof
+    is honestly UNAVAILABLE (a distinct non-pass), never a fake green."""
     from ..checks.rig_v1000_harness import run_harness
     from ..energy import score_energy
     from ..mission import GuardDenied, Mission  # lazy: break mission<->process cycle
@@ -161,8 +166,10 @@ def run_loop(
         results = critical_results or {p["id"]: True for p in procs}
         proofs = {
             p["id"]: capture_visual_proof(
-                VisualProofRequest(p["id"], target=f"mission://{report.mission_id}/{p['id']}",
-                                   steps=(p["done_test"],)),
+                VisualProofRequest(
+                    p["id"],
+                    target=target_base or f"mission://{report.mission_id}/{p['id']}",
+                    steps=(p["done_test"],)),
                 mdir, capture_fn=capture_fn)
             for p in procs
         }

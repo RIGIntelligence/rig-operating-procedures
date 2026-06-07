@@ -169,9 +169,34 @@ def _cmd_critical_identify(args) -> int:
 
 
 def _cmd_run_full(args) -> int:
+    """Drive a mission through the full IQRSQPI v3 loop, sealing every gate.
+
+    With ``--serve DIR`` (a built app dir) or ``--app-url URL``, CPS-prove drives a real
+    headless browser to that URL and captures a genuine screenshot, so the loop can reach a
+    VERIFIED seal. Without a real app, visual proof is honestly UNAVAILABLE → exit 81 (a
+    distinct non-pass), never a fake 0.
+    """
     from ..process.iqrsqpi import run_loop
 
-    report = run_loop(args.dir)  # capture_fn=None → visual proof honestly unavailable here
+    capture_fn = None
+    target_base = args.app_url
+    server_cm = None
+    if target_base is None and args.serve:
+        from ..process.playwright_capture import serve_dir
+
+        server_cm = serve_dir(args.serve)
+        target_base = server_cm.__enter__()
+    if target_base:
+        from ..process.playwright_capture import playwright_capture
+
+        capture_fn = playwright_capture
+
+    try:
+        report = run_loop(args.dir, capture_fn=capture_fn, target_base=target_base)
+    finally:
+        if server_cm is not None:
+            server_cm.__exit__(None, None, None)
+
     _emit(report.to_dict())
     # Exit 0 only on a fully verified seal. A loop that enforced every gate but could not capture
     # visual proof exits 81 (distinct), never 0 — honest non-pass, never a fake green.
@@ -349,6 +374,10 @@ def _build_parser() -> argparse.ArgumentParser:
     rnsub = rn.add_subparsers(dest="cmd", required=True)
     rf = rnsub.add_parser("full", help="drive a mission through I→Q⇄R→S→CPS→Q(energy)→P→I2")
     rf.add_argument("--dir", required=True)
+    rf.add_argument("--serve", default=None,
+                    help="serve this built app dir (index.html) so CPS-prove screenshots it for real")
+    rf.add_argument("--app-url", default=None,
+                    help="point CPS-prove at this already-running URL instead of serving a dir")
     rf.set_defaults(fn=_cmd_run_full)
     return p
 

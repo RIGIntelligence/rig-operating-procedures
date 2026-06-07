@@ -98,5 +98,50 @@ class TestLoopBreakArms(unittest.TestCase):
             self.assertNotEqual(r.gates["chain"], "GREEN")
 
 
+def _browser_available() -> bool:
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return False
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True)
+            b.close()
+        return True
+    except Exception:
+        return False
+
+
+_REAL_INDEX = (
+    "<!doctype html><html><head><meta charset='utf-8'><title>app</title></head>"
+    "<body style='background:#0b0b0b;color:#c8a96e'><h1>governed app</h1></body></html>"
+)
+
+
+@unittest.skipUnless(_browser_available(), "Playwright chromium not installed")
+class TestRealVisualSeal(unittest.TestCase):
+    """The capstone closes for REAL: a served app + a real browser → a verified seal.
+
+    Before target_base wiring the loop hardcoded a `mission://` scheme, so CPS-prove could never
+    capture from a real URL and `run full` could only ever exit 81. This proves the real path seals.
+    """
+
+    def test_served_app_reaches_verified_seal(self) -> None:
+        from app_studio.process.playwright_capture import playwright_capture, serve_dir
+
+        with tempfile.TemporaryDirectory() as t:
+            m = _mission(Path(t))
+            app = Path(t) / "app"
+            app.mkdir()
+            (app / "index.html").write_text(_REAL_INDEX, encoding="utf-8")
+            with serve_dir(app) as url:
+                r = run_loop(m, capture_fn=playwright_capture, target_base=url)
+            self.assertTrue(r.sealed_and_verified, r.detail)
+            self.assertEqual(r.gates["cps_prove"]["status"], "pass")
+            for v in r.gates["cps_prove"]["verdicts"]:
+                self.assertTrue(v["visualAvailable"], v)
+                self.assertEqual(v["visualFailures"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
