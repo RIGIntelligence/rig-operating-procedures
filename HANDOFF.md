@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 6A (IQRSQPI v3 loop) COMPLETE — all 6 phases shipped (not pushed)
+**Date:** 2026-06-07 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 6B (content engines) COMPLETE — full generate→enforce loop (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -159,6 +159,23 @@ packets) · EVOLVE pipelines V1-V4 · cockpit/metrics surface. 4B: 40-engine reg
 router · PLANFORGE count-bridge (energy seal-wiring DONE via Phase 5 g12). 3B: g10/g11 gates · CI gate ·
 replay · prompt_registry · backup/restore. Production visual proof needs a real Interceptor `capture_fn`
 wired into `run_loop` (the adapter seam exists; the bridge is 6B).
+
+## DONE — Phase 6B (the 6 content-engines — GENERATE side of the loop)
+- `app_studio/process/engines/` — 6 deterministic, offline packet generators (input → typed packet
+  that passes the harness), reusing contracts/v1 (no model redefinition) + one shared `_base.EngineError`:
+  GLIM→QuestionLedgerPacket (≥3 grill cycles), ESC→ResearchPacket (sourced claims), SPECTRA→SpecPacket
+  (3-5 critical via shared critical_set_gate), FLOWFRAME→UXWorkflowPacket (no-orphan check), PLANFORGE→
+  PlanPacket (independently-verifiable chunks), VERIFY-UX→TestPlanPacket (checks). Each raises EngineError
+  on bad input (non-vacuity).
+- Tests `tests/test_phase6b_engines.py` (16): each engine valid→re-validates + non-vacuity arm raises;
+  **CAPSTONE — the 6 engines GENERATE the middle packets → assembled mission → v1000 harness PASS**
+  (generate side feeds enforce side end-to-end). Chain verifies, ProofPacket unmodified (cap ids aligned
+  so its hashChain self-verify holds).
+- Process note (honest): the schema-workflow fan-out (6 parallel agents) FAILED twice (agents returned 0
+  tokens, never called StructuredOutput — same harness issue as the Phase-1 adversarial workflow). L6
+  two-strike honored: stopped the workflow path, built all 6 engines directly (deterministic, contracts
+  known). No agent files were produced/committed.
+- `tests/` 105 → **121 green**. Generator regression 36/36 unaffected. Doctor/lint green.
 
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
