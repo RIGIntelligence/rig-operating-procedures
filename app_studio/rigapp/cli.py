@@ -86,6 +86,35 @@ def _cmd_packet_verify(args) -> int:
     return 0 if ok else 1
 
 
+def _cmd_doctrine_lint(args) -> int:
+    from pathlib import Path
+
+    from ..process.doctrine_linter import lint
+
+    report = lint(
+        repo_root=Path(args.repo) if args.repo else None,
+        mission_dir=Path(args.dir) if args.dir else None,
+    )
+    _emit(report.to_dict())
+    return 0 if report.ok else 1
+
+
+def _cmd_approve(args) -> int:
+    from ..process.approval import grant_approval
+
+    decision = grant_approval(args.dir, args.phrase)
+    _emit(decision.to_dict())
+    return 0 if decision.allowed else 2
+
+
+def _cmd_doctor(args) -> int:
+    from ..process.doctor import doctor
+
+    result = doctor(args.repo or ".")
+    _emit(result.to_dict())
+    return 0 if result.ok else 1
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -115,6 +144,22 @@ def _build_parser() -> argparse.ArgumentParser:
     vf = psub.add_parser("verify", help="verify_chain + v1000 harness")
     vf.add_argument("--dir", required=True)
     vf.set_defaults(fn=_cmd_packet_verify)
+
+    dl = sub.add_parser("doctrine", help="doctrine linter")
+    dlsub = dl.add_subparsers(dest="cmd", required=True)
+    ln = dlsub.add_parser("lint", help="lint a repo and/or mission against the RIG doctrine")
+    ln.add_argument("--repo", default=None, help="repo root to lint (repo rules D1-D4)")
+    ln.add_argument("--dir", default=None, help="mission dir to lint (mission rules D5-D8)")
+    ln.set_defaults(fn=_cmd_doctrine_lint)
+
+    ap = sub.add_parser("approve", help="grant a Gate-D approval (typed exact phrase, no bypass)")
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--phrase", required=True, help='exactly "APPROVE <missionId>"')
+    ap.set_defaults(fn=_cmd_approve)
+
+    dr = sub.add_parser("doctor", help="enforcement-OS health check")
+    dr.add_argument("--repo", default=None)
+    dr.set_defaults(fn=_cmd_doctor)
     return p
 
 

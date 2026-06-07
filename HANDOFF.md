@@ -1,6 +1,6 @@
 # Session Handoff — RIG Operating Procedures
 
-**Date:** 2026-06-06 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 2 COMPLETE (not pushed)
+**Date:** 2026-06-06 · **Branch:** `feat/rig-operating-procedures` · **Status:** Phase 3A (enforcement core) COMPLETE (not pushed)
 
 > Prior generator build (P0–P7, "RIG App Studio") is complete & historical — see git history and
 > `docs/iqrsqpi/decisions-log.md` (D1–D7). This handoff covers the new RIG Operating Procedures program.
@@ -57,6 +57,32 @@ Full-cathedral decision (operator-authorized override of the same-day adoption t
   denies all.
 - `tests/` 34 → **50 green**. Generator regression **36/36** unaffected.
 
+## DONE — Phase 3A (enforcement core + first dogfood)
+Sliced Phase 3 (L5): built the enforcement+safety CORE this pass; ops surface deferred to 3B (logged
+below), named not silently dropped.
+- `process/doctrine_linter.py` — 8 named rules, **orchestrates existing validators (DRY)**: repo
+  D1 cards-frozen, D2 contract↔types (packetOrder == PACKET_BY_FILENAME), D3 no-AI-in-det-zone (reuse
+  scan-zone), D4 no-secrets (high-specificity credential SHAPES — NOT bare "sk-" substrings, which
+  false-match task-/risk-/fixtures); mission D5 chain-order-legal, D6 chain-hash-verify, D7 harness-green,
+  D8 gate-d-dormant. Fail-closed (exception→FAIL); inapplicable→SKIP (never fake PASS).
+- `process/approval.py` — mission Gate-D (sibling of `operate/arm.py`): `APPROVE <missionId>` typed
+  exact phrase, no bypass; `verify_approval` fail-closed; `grant_approval` writes `GateDApproval.json`
+  ONLY on byte-exact phrase. Reads the SAME `rules.json` gateD the harness checks (one contract).
+- `process/doctor.py` — `rigapp doctor`: rules load + spine import + repo doctrine-lint; RED if broken.
+- `rigapp` verbs added: `doctrine lint [--repo][--dir]`, `approve --dir --phrase`, `doctor [--repo]`.
+  Commands: `/rig-doctor`, `/rig-approve`, `/rig-proof`.
+- Tests `tests/test_phase3_enforcement.py` (13): repo dogfood green (D1-D4 PASS), each rule RED-fixtured,
+  approval fail-closed (wrong phrase → no write), doctor RED on broken repo. **LIVE dogfood:** `rigapp
+  doctor` + `doctrine lint --repo .` green; Gate-D flow: D8 FAIL → wrong phrase exit 2 (no file) →
+  `APPROVE m1` grants → D8 PASS. (Dogfood caught + fixed a real D4 false-positive.)
+- `tests/` 50 → **63 green**. Generator regression **36/36** unaffected.
+
+## DEFERRED — Phase 3B (ops surface, logged not dropped)
+g10_file_boundary + g11_self_verify gates (block sealing) · CI gate (`scripts/ci_process_gate.py` +
+`.github/workflows/`) · replay · prompt_registry · metrics · backup/restore · ceremonial full dogfood
+mission `rig-rop-doctrine-linter` (run /ultraplan on it once Phase 6 lands). Lower load-bearing than the
+core; pick up before or alongside Phase 4 if desired.
+
 ## Verify (commit gate)
 `cd ~/rig-app-studio && northstar verify -- python3 -m unittest discover -s tests` → 21 green.
 Generator regression (`python3 -m app_studio.regression.run_all`) baseline 36, unaffected.
@@ -64,20 +90,21 @@ Commit gate: the global northstar hook misfires from the Downloads cwd; bypassed
 `NORTHSTAR_OVERRIDE=1` in `~/.claude/settings.json` env (operator-authorized this session — REMOVE later).
 **Always `northstar verify` to green before committing.**
 
-## NEXT — Phase 3 (enforcement layer + FIRST dogfood)
-Build the doctrine linter (8 rules, each with a RED fixture; R7 reuses `checks.scan_zone`) — built AS
-the first governed `rigapp` mission `rig-rop-doctrine-linter` (dogfood the spine). Then file-boundary +
-`gates/g10_file_boundary.py` + `gates/g11_self_verify.py` (block sealing); approval service
-(`ApprovalPacket` wrapping `operate/arm.py` Gate-D; reads `policies/command_permissions.yaml`
-approval_required — B3/B4 + outward actions fail-closed); agent boot (`prompts/` + AGENTS.md);
-CI gate (`scripts/ci_process_gate.py` + workflow) + replay/prompt_registry/doctor/metrics. Ship
-`/rig-approve`, `/rig-doctor`, `/rig-proof`. DoD: every check fail-closed with a planted-failure
-regression; `tests/` grows ~+20.
+## NEXT — Phase 4 (energy gates, REAL via PORT + Calibration v2)  [or Phase 3B first]
+Port the engine framework (registry/runner/seeded tests) from `rodgemd1-lgtm/rig-deviator` +
+`rig-deviate-engines` into `app_studio/energy/`; REPLACE the v1 MAD-Z core with **Calibration v2**
+(card `artifacts/source-cards/`): counts → Poisson/NegBinom upper-tail probability (or log1p+Qn);
+booleans → hard rules; zero-MAD features dropped+flagged; thresholds → honest hard cutoffs (NO σ
+language); aggregate → equal weights + max-score; **frozen versioned baseline** from repo history.
+Wire as `GateResult`s into `compute_dod` + PLANFORGE (`E_plan=max` chunk, already in
+`planforge/energy.py`) + EVOLVE router. Ship `/rig-energy`, `/evolve`. DoD (adversarial red-prove):
+planted-extreme outlier per gate → tail-prob < p_floor → BLOCK → restore → keep as regression; baseline
+replayed from real history; cutoffs honestly labeled; LLM-scored engines degrade to a distinct non-pass
+(never silent green). GitHub API was rate-limited earlier — a local clone of the two repos speeds the port.
 
-Phase-2 reuse anchors: `app_studio.mission.Mission` (seal/state), `app_studio.process.Guard` +
-`process.rules` (packetOrder/outwardActions — ONE source), `app_studio.rigapp.cli` (extend with new
-verbs), `policies/command_permissions.yaml` (the approval/forbidden lists), `operate/arm.py` (Gate-D
-typed APPROVE — wrap, don't fork), `checks/check_no_ai_in_deterministic_zone.py` (R7 scan reuse).
+Phase-3 reuse anchors: `app_studio.process` (lint/approval/doctor/guard/rules), `app_studio.mission.Mission`,
+`app_studio.proof.GateResult`/`compute_dod`, `app_studio.planforge.energy` (E_plan), `app_studio.rigapp.cli`
+(extend with `energy` verb). Energy gates feed D-rules + the critical-process tighter SLA (Phase 5).
 
 ## DO-NOT-REDO / locked facts
 - REUSE: `app_studio/proof.py` (`_canonical_json`/`packet_sha256`/`compute_dod`/`GateResult`),
