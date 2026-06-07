@@ -11,11 +11,16 @@ working proof, and **visual** proof.
    gets a TIGHTER energy SLA (`p_floor=0.05`, stricter than the global `0.01`) + a visual-proof
    requirement. The 3-5 bound is enforced by the critical-set gate. `--write` seals the packet.
 
-2. **Prove (EVOLVE / seal):** each critical process must pass `g12_critical_visual` — a hard AND of:
-   (1) its dedicated tests GREEN, (2) its tighter energy SLA met (`score_energy` at the lower
-   p_floor — this is where the Calibration-v2 energy gate becomes load-bearing), (3) a hash-bound
-   **visual proof** (screenshot + trace captured via the Interceptor harness and content-bound to
-   the ProofPacket).
+2. **Prove (EVOLVE / seal):**
+   `rigapp critical prove --dir <mission_dir> --serve <built_app_dir>`
+   (or `--app-url <url>` to point at an already-running app). Each critical process must pass
+   `g12_critical_visual` — a hard AND of: (1) its dedicated tests GREEN (read from
+   `ProofPacket.criticalResults`; a missing result blocks), (2) its tighter energy SLA met
+   (`score_energy` at the lower p_floor — this is where the Calibration-v2 energy gate becomes
+   load-bearing), (3) a hash-bound **visual proof** — a real headless-Chromium screenshot + trace
+   of the running app, captured by `process/playwright_capture.py` and content-bound to the
+   ProofPacket. The same capture runs inside the full loop: `rigapp run full --dir <m> --serve <dir>`.
+   Exit: 0 sealed · 1 blocked · 81 visual proof unavailable.
 
 Honest-by-construction: if the browser/app isn't available to capture, g12 reports
 `VISUAL_PROOF_UNAVAILABLE` — a DISTINCT non-pass (exit 81), never a fabricated screenshot-green.
