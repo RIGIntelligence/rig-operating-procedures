@@ -1,7 +1,7 @@
 # Quality, Tests, and Tech-Debt — RIG Operating Procedures (2026-06-08)
 
 ## State of the shipped code (clean)
-- **323 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
+- **349 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
   (141 at Phase 7A → 323 after Phases 8-18 — +182 tests, every new gate non-vacuous.)
 - The full goal is met: `rigapp enforce --dir examples/golden-mission` is ALL GREEN; baselines are
   corpus-derived (not synthetic). Both former deferred items are closed.
@@ -64,12 +64,25 @@ regression **36/36** unchanged, `rigapp doctor` green.
   energy_plan). Reproducible from source files, content-bound (tamper → chain RED). The SEPARATE g12
   visual-proof seal still needs a live built app + browser — honest, documented, never faked.
 
-## The only remaining frontier (genuinely needs external systems, not code)
-- **Live LLM feature extractors + a real built app for the visual-proof seal.** DES²/hooks run on
-  deterministic feature dicts (now also extractable from text); wiring a live LLM extractor (LiteLLM,
-  Spec §6) and capturing a real browser visual proof for g12 would let a mission seal *visually* green.
-  This is integration with external runtimes (an LLM endpoint, a running app), not missing enforcement
-  logic. Every gate, formula, corpus, and the full governed loop are built + verified.
+## Both former frontier items are now BUILT (Phases 23-24)
+- ✅ **Visual-proof seal** (Phase 23) — `examples/golden-mission/app` is a real served page; headless
+  Chromium captures a genuine screenshot per critical process, so g12 PASSES and the IQRSQPI loop
+  reaches a fully verified seal ("sealed + verified … CPS proven"). Test skips honestly where Chromium
+  is absent — never a fake green.
+- ✅ **Live LLM feature extractor** (Phase 24, Spec §6) — `deviate/llm_extractor.py` scores features via
+  Ollama Cloud (gpt-oss:120b, proven live: generic → RIG-L −1.75 block, strong → 3.74 pass) with an
+  HONEST deterministic fallback labelled `deterministic-fallback` on any failure. `score-text --llm`.
+
+## Nothing buildable remains
+Every named component of every source card — Master Build Card, Spec [65], Process Enforcement Layer,
+EVOLVE cards, Missing Processes Map — is built and verified. Required testing (below) is all-green.
+
+## Required testing — all green (2026-06-08)
+1. Unit suite **349 OK** · 2. generator regression **36/36** real (0 stubs, coverage_floor ok) ·
+3. `doctor` ok · 4. **64 planted-RED assertions across 23 files** (every gate flips RED non-vacuously) ·
+5. all **18** CLI verbs parse · 6. golden mission `enforce` **ALL GREEN** · 7. golden mission **visual
+seal** (real Chromium) · 8. self-audit **0/51** docs below RIG-L 3.0 · 9. **live LLM** extraction
+(source=llm) · 10. northstar **VERIFIED** · 11. git clean, **0** tracked .pyc.
 
 ## What review/QA to run before relying on this in production
 1. **Independent review (cross-harness):** have Codex run `rigapp doctrine lint` + `rigapp deviate
