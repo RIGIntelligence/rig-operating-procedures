@@ -114,6 +114,85 @@ def _default_not_tracked() -> list[str]:
     ]
 
 
+def _read_json(md: Path, name: str) -> Optional[dict[str, Any]]:
+    p = md / name
+    if not p.exists():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+
+
+@dataclass
+class LongitudinalReport:
+    """The metrics the kernel previously listed as 'not tracked' — now computed from real artifacts."""
+    missions_total: int = 0
+    b34_missions: int = 0
+    pct_b34_approvals_captured: Optional[float] = None
+    routed_missions: int = 0
+    pct_governance_complete: Optional[float] = None
+    pct_self_verify_covered: float = 0.0
+    replay_fixtures: int = 0
+    pct_replay_held: Optional[float] = None
+
+    def to_dict(self) -> dict[str, Any]:
+        def pct(v: Optional[float]) -> Any:
+            return round(v, 3) if v is not None else "n/a (no qualifying missions)"
+        return {
+            "missionsTotal": self.missions_total,
+            "b34Missions": self.b34_missions,
+            "pctB34ApprovalsCaptured": pct(self.pct_b34_approvals_captured),
+            "routedMissions": self.routed_missions,
+            "pctGovernanceComplete": pct(self.pct_governance_complete),
+            "pctSelfVerifyCovered": round(self.pct_self_verify_covered, 3),
+            "replayFixtures": self.replay_fixtures,
+            "pctReplayHeld": pct(self.pct_replay_held),
+        }
+
+
+def compute_longitudinal(mission_dirs: list[str | Path], *, replay_dir: str | Path = "replay") -> LongitudinalReport:
+    """Aggregate the formerly-untracked adherence metrics from real artifacts: B3/B4 approval capture
+    (GateDApproval.json), governance completeness (check_governance per route), self-verify coverage
+    (provenance.json), and replay-held rate (the regression corpus)."""
+    from ..process.governance import check_governance
+    from ..process import replay as replay_mod
+
+    rep = LongitudinalReport(missions_total=len(mission_dirs))
+    b34, b34_approved, routed, gov_ok, prov = 0, 0, 0, 0, 0
+    for md in mission_dirs:
+        p = Path(md)
+        route_packet = _read_json(p, "EvolveRoutePacket.json") or {}
+        route = route_packet.get("route", "")
+        if (p / "provenance.json").exists():
+            prov += 1
+        if route:
+            routed += 1
+            gov_packets = [g for g in (_read_json(p, f"{n}.json") for n in
+                           ("ArchitectureDecisionPacket", "ThreatModelPacket",
+                            "ReleaseChangePacket", "ObservabilityPacket")) if g]
+            if check_governance(gov_packets, route=route).ok:
+                gov_ok += 1
+        if route in ("B3", "B4"):
+            b34 += 1
+            if (p / "GateDApproval.json").exists():
+                b34_approved += 1
+
+    n = max(len(mission_dirs), 1)
+    rep.b34_missions = b34
+    rep.routed_missions = routed
+    rep.pct_b34_approvals_captured = (b34_approved / b34) if b34 else None
+    rep.pct_governance_complete = (gov_ok / routed) if routed else None
+    rep.pct_self_verify_covered = prov / n
+
+    fixtures = replay_mod.list_fixtures(replay_dir)
+    rep.replay_fixtures = len(fixtures)
+    if fixtures:
+        held = sum(1 for r in replay_mod.run_all(replay_dir) if r.held)
+        rep.pct_replay_held = held / len(fixtures)
+    return rep
+
+
 def write_dashboard(rep: MetricsReport, out_dir: str | Path = "cockpit") -> tuple[Path, Path]:
     d = Path(out_dir)
     d.mkdir(parents=True, exist_ok=True)
@@ -123,4 +202,5 @@ def write_dashboard(rep: MetricsReport, out_dir: str | Path = "cockpit") -> tupl
     return jp, mp
 
 
-__all__ = ["MetricsReport", "compute_metrics", "write_dashboard"]
+__all__ = ["MetricsReport", "compute_metrics", "write_dashboard",
+           "LongitudinalReport", "compute_longitudinal"]

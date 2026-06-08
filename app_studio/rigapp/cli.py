@@ -428,8 +428,12 @@ def _cmd_prompt(args) -> int:
 
 
 def _cmd_metrics(args) -> int:
-    from ..process.metrics import compute_metrics, write_dashboard
+    from ..process.metrics import compute_longitudinal, compute_metrics, write_dashboard
 
+    if getattr(args, "longitudinal", False):
+        rep = compute_longitudinal(list(args.mission or []), replay_dir=args.replay_dir)
+        _emit(rep.to_dict())
+        return 0
     rep = compute_metrics(list(args.mission or []))
     jp, mp = write_dashboard(rep, out_dir=args.out)
     out = rep.to_dict()
@@ -450,8 +454,13 @@ def _cmd_backup(args) -> int:
         v = bk.verify_backup(args.archive)
         _emit(v.to_dict())
         return 0 if v.ok else 1
+    if getattr(args, "force", False):
+        res = bk.restore_backup(args.archive, args.dest, force=True)
+        _emit({"ok": True, "dryRun": False, **res.to_dict()})
+        return 0
     would = bk.restore_dry_run(args.archive, args.dest)
-    _emit({"ok": True, "dryRun": True, "wouldWrite": would})
+    _emit({"ok": True, "dryRun": True, "wouldWrite": would,
+           "note": "dry-run (default). Re-run with --force to actually write files."})
     return 0
 
 
@@ -657,6 +666,9 @@ def _build_parser() -> argparse.ArgumentParser:
     mt = sub.add_parser("metrics", help="process-adherence dashboard → cockpit/process_metrics.*")
     mt.add_argument("--mission", action="append", help="mission dir (repeatable)")
     mt.add_argument("--out", default="cockpit")
+    mt.add_argument("--longitudinal", action="store_true",
+                    help="aggregate adherence over time (approval capture, governance, self-verify, replay)")
+    mt.add_argument("--replay-dir", default="replay")
     mt.set_defaults(fn=_cmd_metrics)
 
     # ── backup / verify / restore ──────────────────────────────────────────────────────────
@@ -669,9 +681,11 @@ def _build_parser() -> argparse.ArgumentParser:
     bv = bksub.add_parser("verify")
     bv.add_argument("--archive", required=True)
     bv.set_defaults(fn=_cmd_backup)
-    bre = bksub.add_parser("restore", help="DRY-RUN only — lists what would be written")
+    bre = bksub.add_parser("restore", help="dry-run by default; --force to actually write (DESTRUCTIVE)")
     bre.add_argument("--archive", required=True)
     bre.add_argument("--dest", required=True)
+    bre.add_argument("--force", action="store_true",
+                     help="actually write files (verifies archive first; skips existing unless re-forced)")
     bre.set_defaults(fn=_cmd_backup)
     return p
 

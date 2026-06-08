@@ -123,7 +123,52 @@ def restore_dry_run(archive: str | Path, dest: str | Path) -> list[str]:
         return [str(d / n) for n in tf.getnames() if n != MANIFEST_NAME]
 
 
+@dataclass(frozen=True)
+class RestoreResult:
+    written: tuple[str, ...]
+    skipped_existing: tuple[str, ...]
+    verified: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"written": list(self.written), "skippedExisting": list(self.skipped_existing),
+                "verified": self.verified, "count": len(self.written)}
+
+
+def restore_backup(archive: str | Path, dest: str | Path, *, force: bool = False,
+                   verify_first: bool = True) -> RestoreResult:
+    """REAL restore — extracts the archive under `dest`. DESTRUCTIVE: gated behind `force`.
+
+    Safety (RIG Gate-D discipline — a restore overwrites real files):
+      - verifies the archive's manifest first (a tampered archive is never restored);
+      - NEVER overwrites an existing file unless `force=True` — without force, existing paths are
+        skipped and reported, so a restore can't silently clobber newer work;
+      - the CLI keeps dry-run as the default; this function is only reached on an explicit --force.
+    """
+    arc, d = Path(archive), Path(dest)
+    if verify_first:
+        v = verify_backup(arc)
+        if not v.ok:
+            raise ValueError(f"refusing to restore a backup that fails verification: {v.detail}")
+    written: list[str] = []
+    skipped: list[str] = []
+    with tarfile.open(arc, "r:gz") as tf:
+        for member in tf.getmembers():
+            if member.name == MANIFEST_NAME or not member.isfile():
+                continue
+            target = d / member.name
+            if target.exists() and not force:
+                skipped.append(member.name)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            src = tf.extractfile(member)
+            if src is None:
+                continue
+            target.write_bytes(src.read())
+            written.append(member.name)
+    return RestoreResult(tuple(written), tuple(skipped), verified=verify_first)
+
+
 __all__ = [
-    "DEFAULT_DIRS", "MANIFEST_NAME", "BackupResult", "VerifyResult",
-    "build_manifest", "create_backup", "verify_backup", "restore_dry_run",
+    "DEFAULT_DIRS", "MANIFEST_NAME", "BackupResult", "VerifyResult", "RestoreResult",
+    "build_manifest", "create_backup", "verify_backup", "restore_dry_run", "restore_backup",
 ]
