@@ -55,6 +55,12 @@ class TestScoreText(unittest.TestCase):
         self.assertNotIn("FineTuning", by_engine)
         self.assertIn("MechanismFurnace", by_engine)
 
+    def test_completion_scorer_accepts_text(self):
+        from app_studio.deviate.hooks import completion_scorer
+        r = completion_scorer(text=GENERIC, mode="standard", tier="client")
+        self.assertEqual(r["hook"], "completion_scorer")
+        self.assertEqual(r["status"], "block")  # generic text blocks through the hook too
+
 
 if __name__ == "__main__":
     unittest.main()

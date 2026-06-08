@@ -27,11 +27,19 @@ TIER_RIG_L_MIN = {t: float(meta["minSigma"]) for t, meta in THRESHOLDS.items()}
 KANBAN_PROMOTE_FLOOR = 5.0
 
 
-def completion_scorer(features_by_engine: dict[str, dict[str, float]], *, mission_id: Optional[str] = None,
+def completion_scorer(features_by_engine: Optional[dict[str, dict[str, float]]] = None, *,
+                      text: Optional[str] = None, mission_id: Optional[str] = None,
                       tier: str = "client", mode: str = "doctrine",
                       amplifier_evidence: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """Run the full pass on a completed packet's artifact; attach the §6.1 scorecard (+DES² overlay)."""
-    res = run_des(features_by_engine, mission_id=mission_id, tier=tier, mode=mode).to_dict()
+    """Run the full pass on a completed packet's artifact; attach the §6.1 scorecard (+DES² overlay).
+
+    Accepts EITHER a `features_by_engine` map OR raw `text` (scored deterministically via
+    `score_text`). With text, the extracted features ride along as an audit trail."""
+    if text is not None:
+        from ..score_text import score_text
+        res = score_text(text, mission_id=mission_id, tier=tier, mode=mode)
+    else:
+        res = run_des(features_by_engine or {}, mission_id=mission_id, tier=tier, mode=mode).to_dict()
     if amplifier_evidence is not None:
         res = apply_des2(res, amplifier_evidence, tier=tier)
     res["hook"] = "completion_scorer"
