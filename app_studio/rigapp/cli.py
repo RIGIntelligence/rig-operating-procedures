@@ -137,6 +137,15 @@ def _cmd_energy_score(args) -> int:
     return 0 if report.ok else 1
 
 
+def _cmd_energy_plan(args) -> int:
+    from ..planforge.bridge import bridge_energy
+
+    plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+    res = bridge_energy(plan)
+    _emit(res.to_dict())
+    return 0 if res.ok else 1
+
+
 def _cmd_energy_baseline(args) -> int:
     from ..energy import load_baseline
 
@@ -495,6 +504,9 @@ def _build_parser() -> argparse.ArgumentParser:
     es.set_defaults(fn=_cmd_energy_score)
     eb = ensub.add_parser("baseline", help="show the frozen versioned baseline")
     eb.set_defaults(fn=_cmd_energy_baseline)
+    ep = ensub.add_parser("plan", help="PLANFORGE energy-bridge: score a real PlanPacket (structural + counts)")
+    ep.add_argument("--plan", required=True, help="path to a PlanPacket JSON")
+    ep.set_defaults(fn=_cmd_energy_plan)
 
     cr = sub.add_parser("critical", help="Critical Process Spotlight (identify / prove)")
     crsub = cr.add_subparsers(dest="cmd", required=True)
