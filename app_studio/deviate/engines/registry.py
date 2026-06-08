@@ -19,12 +19,37 @@ documented, never passed off as fitted history.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from ..core.base import (
     LAYER_COGNITIVE, LAYER_NATURE, LAYER_PHYSICS, DeviationEngine, weighted_blend,
 )
 
-# Generic-median anchor (0σ): default-LLM outputs cluster ~50/100 with modest spread (Spec §7).
+# Generic-median anchor (0σ) fallback: used only when an engine has no corpus baseline yet.
 GENERIC_BASELINE = (38.0, 44.0, 47.0, 50.0, 50.0, 52.0, 55.0, 58.0, 61.0, 64.0)
+
+# Real per-engine baseline corpus (deviate/baselines/corpus_v1.json) — generic exemplars scored
+# through each engine's raw formula (Spec §7). Loaded as raw JSON (NOT via baseline_corpus, which
+# imports this module) to avoid a cycle. Each soft engine uses ITS corpus distribution; physics
+# gates need none. Falls back to GENERIC_BASELINE if the corpus is absent (honest, flagged).
+_CORPUS_PATH = Path(__file__).resolve().parent.parent / "baselines" / "corpus_v1.json"
+
+
+def _load_corpus() -> dict[str, list]:
+    try:
+        return json.loads(_CORPUS_PATH.read_text(encoding="utf-8")).get("engines", {})
+    except (OSError, ValueError):
+        return {}
+
+
+_CORPUS = _load_corpus()
+
+
+def _baseline(name: str):
+    """The engine's REAL corpus baseline if frozen, else the synthetic generic anchor."""
+    s = _CORPUS.get(name)
+    return tuple(s) if s else GENERIC_BASELINE
 
 
 def _f(features: dict[str, float], key: str, default: float = 0.0) -> float:
@@ -351,6 +376,13 @@ _PHYSICS: list[DeviationEngine] = [
     DeviationEngine(39, "Entanglement", LAYER_PHYSICS, "state", hard_gate=_g_entanglement),
     DeviationEngine(40, "VacuumFluctuation", LAYER_PHYSICS, "state", hard_gate=_g_vacuum),
 ]
+
+import dataclasses
+
+# Bind each SOFT engine to its REAL corpus baseline (physics gates keep none). One rebuild step so the
+# verbatim formula definitions above stay readable; the baseline is the only thing swapped.
+_COGNITIVE = [dataclasses.replace(e, baseline=_baseline(e.name)) for e in _COGNITIVE]
+_NATURE = [dataclasses.replace(e, baseline=_baseline(e.name)) for e in _NATURE]
 
 ALL_ENGINES: list[DeviationEngine] = _COGNITIVE + _NATURE + _PHYSICS
 ENGINES_BY_ID: dict[int, DeviationEngine] = {e.id: e for e in ALL_ENGINES}

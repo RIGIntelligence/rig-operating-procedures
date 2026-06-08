@@ -83,11 +83,12 @@ class DeviationEngine:
 
 
 def weighted_blend(weights: dict[str, float]) -> RawFn:
-    """Build a raw_fn = Σ wᵢ·featureᵢ over a feature dict (missing feature → 0). Weights from the
-    card where given (e.g. MechanismFurnace 0.25·CausalLinkDensity + …), principled equal-weights
-    otherwise."""
+    """Build a raw_fn = Σ wᵢ·featureᵢ over a feature dict (missing feature → 0). Weights are the
+    Spec [65] verbatim values. The returned fn exposes `.feature_names` so the baseline corpus
+    builder can extract exactly the features this engine reads from real text."""
     def _fn(features: dict[str, float]) -> float:
         return sum(w * float(features.get(k, 0.0)) for k, w in weights.items())
+    _fn.feature_names = tuple(weights.keys())  # type: ignore[attr-defined]
     return _fn
 
 
