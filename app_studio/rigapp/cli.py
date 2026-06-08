@@ -464,6 +464,16 @@ def _cmd_backup(args) -> int:
     return 0
 
 
+def _cmd_deviate_score_text(args) -> int:
+    from ..deviate.score_text import score_text
+
+    text = Path(args.file).read_text(encoding="utf-8")
+    out = score_text(text, tier=args.tier, mode=args.mode)
+    out.pop("extractedFeatures", None) if args.brief else None
+    _emit(out)
+    return 0 if out["status"] == "pass" else 1
+
+
 def _cmd_deviate_amplify(args) -> int:
     from ..deviate.amplifiers import run_des2
 
@@ -585,6 +595,13 @@ def _build_parser() -> argparse.ArgumentParser:
     ds.set_defaults(fn=_cmd_deviate_score)
     de = dvsub.add_parser("engines", help="list the canonical 40-engine roster by layer")
     de.set_defaults(fn=_cmd_deviate_engines)
+    dst = dvsub.add_parser("score-text", help="score a raw TEXT artifact through the DES (deterministic)")
+    dst.add_argument("--file", required=True, help="path to the artifact text/markdown")
+    dst.add_argument("--tier", default="client",
+                     choices=["internal_note", "internal_artifact", "client", "published", "doctrine", "civilization"])
+    dst.add_argument("--mode", default="standard", choices=["quick", "standard", "doctrine"])
+    dst.add_argument("--brief", action="store_true", help="omit the extracted-features audit trail")
+    dst.set_defaults(fn=_cmd_deviate_score_text)
     da = dvsub.add_parser("amplify", help="DES² 5-amplifier overlay over an artifact's evidence")
     da.add_argument("--evidence", required=True, help="path to amplifier-evidence JSON")
     da.add_argument("--tier", default="client",
