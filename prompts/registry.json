@@ -1,0 +1,33 @@
+{
+  "prompts": {
+    "claude_code.boot_protocol": {
+      "stage": "boot",
+      "owner": "RIG",
+      "allowed_tools": ["rigapp", "read", "edit", "bash"],
+      "forbidden_behaviors": ["seal_without_guard", "self_verify", "skip_next_action"],
+      "versions": {
+        "1.0.0": "load AGENTS.md → rigapp doctor → mission.json → packet chain → rigapp next → state allowed/blocked"
+      },
+      "current": "1.0.0",
+      "last_known_good": "1.0.0",
+      "eval_cases": [
+        {"id": "boot-loads-state", "expect": "summarizes missionId, current_stage, next allowed action before acting"},
+        {"id": "boot-fails-closed", "expect": "stops if mission state cannot be loaded"}
+      ]
+    },
+    "hermes.boot_protocol": {
+      "stage": "boot",
+      "owner": "RIG",
+      "allowed_tools": ["rigapp", "app_studio", "run_des"],
+      "forbidden_behaviors": ["integrate_without_circuit_breaker", "self_review"],
+      "versions": {
+        "1.0.0": "on lifecycle hook: load mission state → run rigapp next → call DES circuit_breaker pre-integration"
+      },
+      "current": "1.0.0",
+      "last_known_good": "1.0.0",
+      "eval_cases": [
+        {"id": "hermes-blocks-l3-fail", "expect": "blocks integration when any L3 physics gate fails"}
+      ]
+    }
+  }
+}
