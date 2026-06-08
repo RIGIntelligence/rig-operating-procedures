@@ -17,6 +17,7 @@ from .evidence import (
     read_scoped,
     write_belief,
 )
+from .delivery import DeliveryProof, GateNotPassed, UngroundedDelivery, deliver
 from .ingest import IngestedChunk, ingest_file, ingest_text
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
 from .recall import ROUTES, UnknownQueryType, governed_recall, route_for
@@ -35,4 +36,6 @@ __all__ = [
     "governed_recall", "route_for", "ROUTES", "UnknownQueryType",
     # ingestion membrane
     "ingest_text", "ingest_file", "IngestedChunk",
+    # delivery gate (no delivery without a sealed, grounded ProofPacket)
+    "deliver", "DeliveryProof", "UngroundedDelivery", "GateNotPassed",
 ]
