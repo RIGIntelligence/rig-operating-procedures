@@ -325,6 +325,118 @@ def _cmd_critical_prove(args) -> int:
     return gr.exit_code
 
 
+def _cmd_evolve_route(args) -> int:
+    from ..evolve import ChangeSignals, resolve_route
+
+    raw = json.loads(Path(args.signals).read_text(encoding="utf-8")) if args.signals else {}
+    known = {f.name for f in __import__("dataclasses").fields(ChangeSignals)}
+    sig = ChangeSignals(**{k: v for k, v in raw.items() if k in known})
+    route = resolve_route(sig)
+    _emit(route.to_dict())
+    return 0 if route.ok else 2
+
+
+def _cmd_verify_boundaries(args) -> int:
+    from ..gates.g10_file_boundary import FileBoundary, check_file_boundary, g10_gate_result
+
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    rep = check_file_boundary(
+        spec.get("changedFiles", []),
+        FileBoundary(tuple(spec.get("allowed", [])), tuple(spec.get("forbidden", []))),
+        added_lines=spec.get("addedLines", []), chunk_map=spec.get("chunkMap"),
+    )
+    out = rep.to_dict()
+    out["exitCode"] = g10_gate_result(rep).exit_code
+    _emit(out)
+    return 0 if rep.ok else 1
+
+
+def _cmd_replay(args) -> int:
+    from ..process import replay
+
+    if args.cmd == "create":
+        inputs = json.loads(Path(args.inputs).read_text(encoding="utf-8")) if args.inputs else {}
+        fx = replay.create_fixture(args.failure_class, args.description or "", inputs=inputs,
+                                   replay_dir=args.dir)
+        _emit(fx.to_dict())
+        return 0
+    if args.cmd == "list":
+        _emit([fx.to_dict() for fx in replay.list_fixtures(args.dir)])
+        return 0
+    results = replay.run_all(args.dir)
+    _emit([r.to_dict() for r in results])
+    return 0 if all(r.held for r in results) else 1
+
+
+def _cmd_prompt(args) -> int:
+    from ..process import prompt_registry as pr
+
+    reg = pr.load_registry(args.registry)
+    if args.cmd == "validate":
+        rep = pr.validate(reg)
+        _emit(rep.to_dict())
+        return 0 if rep.ok else 1
+    if args.cmd == "promote":
+        pr.promote(reg, args.id, args.version)
+        pr.save_registry(reg, args.registry)
+        _emit({"ok": True, "promoted": args.id, "version": args.version})
+        return 0
+    pr.rollback(reg, args.id)
+    pr.save_registry(reg, args.registry)
+    _emit({"ok": True, "rolledBack": args.id, "to": reg["prompts"][args.id]["current"]})
+    return 0
+
+
+def _cmd_metrics(args) -> int:
+    from ..process.metrics import compute_metrics, write_dashboard
+
+    rep = compute_metrics(list(args.mission or []))
+    jp, mp = write_dashboard(rep, out_dir=args.out)
+    out = rep.to_dict()
+    out["wrote"] = [str(jp), str(mp)]
+    _emit(out)
+    return 0
+
+
+def _cmd_backup(args) -> int:
+    from ..process import backup as bk
+
+    if args.cmd == "create":
+        res = bk.create_backup(args.repo, args.out)
+        _emit({"ok": True, "archive": res.archive, "fileCount": res.file_count,
+               "manifestSha256": res.manifest_sha256})
+        return 0
+    if args.cmd == "verify":
+        v = bk.verify_backup(args.archive)
+        _emit(v.to_dict())
+        return 0 if v.ok else 1
+    would = bk.restore_dry_run(args.archive, args.dest)
+    _emit({"ok": True, "dryRun": True, "wouldWrite": would})
+    return 0
+
+
+def _cmd_deviate_amplify(args) -> int:
+    from ..deviate.amplifiers import run_des2
+
+    evidence = json.loads(Path(args.evidence).read_text(encoding="utf-8"))
+    res = run_des2(evidence, tier=args.tier)
+    _emit(res.to_dict())
+    return 0 if res.ok else 1
+
+
+def _cmd_deviate_hook(args) -> int:
+    from ..deviate import hooks
+
+    payload = json.loads(Path(args.payload).read_text(encoding="utf-8")) if args.payload else {}
+    if args.name == "cron":
+        out = hooks.cron()
+    else:
+        features = payload.pop("features", payload.pop("featuresByEngine", {}))
+        out = getattr(hooks, args.name)(features, **payload)
+    _emit(out)
+    return 0 if not out.get("block", False) else 1
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -421,6 +533,84 @@ def _build_parser() -> argparse.ArgumentParser:
     ds.set_defaults(fn=_cmd_deviate_score)
     de = dvsub.add_parser("engines", help="list the canonical 40-engine roster by layer")
     de.set_defaults(fn=_cmd_deviate_engines)
+    da = dvsub.add_parser("amplify", help="DES² 5-amplifier overlay over an artifact's evidence")
+    da.add_argument("--evidence", required=True, help="path to amplifier-evidence JSON")
+    da.add_argument("--tier", default="client",
+                    choices=["internal_note", "internal_artifact", "client", "published", "doctrine", "civilization"])
+    da.set_defaults(fn=_cmd_deviate_amplify)
+    dh = dvsub.add_parser("hook", help="run a Hermes hook (completion_scorer/circuit_breaker/...)")
+    dh.add_argument("name", choices=["completion_scorer", "circuit_breaker", "adversarial_review",
+                                     "cron", "kanban_event"])
+    dh.add_argument("--payload", default=None, help="path to the hook payload JSON")
+    dh.set_defaults(fn=_cmd_deviate_hook)
+
+    # ── EVOLVE router ──────────────────────────────────────────────────────────────────────
+    ev = sub.add_parser("evolve", help="EVOLVE build-loop router (B1-B4/hotfix from build energy)")
+    evsub = ev.add_subparsers(dest="cmd", required=True)
+    er = evsub.add_parser("route", help="resolve the risk profile + gate-set from change signals")
+    er.add_argument("--signals", default=None, help="path to a ChangeSignals JSON (omit → trivial)")
+    er.set_defaults(fn=_cmd_evolve_route)
+
+    # ── verify boundaries (g10) ────────────────────────────────────────────────────────────
+    vf = sub.add_parser("verify", help="file-boundary + chain verification")
+    vfsub = vf.add_subparsers(dest="cmd", required=True)
+    vb = vfsub.add_parser("boundaries", help="g10: a chunk's diff stayed within its declared files")
+    vb.add_argument("--spec", required=True,
+                    help="JSON {changedFiles, allowed, forbidden, addedLines?, chunkMap?}")
+    vb.set_defaults(fn=_cmd_verify_boundaries)
+
+    # ── replay (failure → regression) ──────────────────────────────────────────────────────
+    rp = sub.add_parser("replay", help="failure→regression fixtures (create/list/run)")
+    rpsub = rp.add_subparsers(dest="cmd", required=True)
+    rc = rpsub.add_parser("create")
+    rc.add_argument("--dir", default="replay")
+    rc.add_argument("--failure-class", required=True)
+    rc.add_argument("--description", default="")
+    rc.add_argument("--inputs", default=None, help="path to the known-bad input JSON")
+    rc.set_defaults(fn=_cmd_replay)
+    rl = rpsub.add_parser("list")
+    rl.add_argument("--dir", default="replay")
+    rl.set_defaults(fn=_cmd_replay)
+    rr = rpsub.add_parser("run", help="re-run every fixture; exit 1 if any regression broke")
+    rr.add_argument("--dir", default="replay")
+    rr.set_defaults(fn=_cmd_replay)
+
+    # ── PromptOps ──────────────────────────────────────────────────────────────────────────
+    pr_ = sub.add_parser("prompt", help="PromptOps registry (validate/promote/rollback)")
+    prsub = pr_.add_subparsers(dest="cmd", required=True)
+    pv = prsub.add_parser("validate")
+    pv.add_argument("--registry", default="prompts/registry.json")
+    pv.set_defaults(fn=_cmd_prompt)
+    pp = prsub.add_parser("promote")
+    pp.add_argument("--registry", default="prompts/registry.json")
+    pp.add_argument("--id", required=True)
+    pp.add_argument("--version", required=True)
+    pp.set_defaults(fn=_cmd_prompt)
+    pb = prsub.add_parser("rollback")
+    pb.add_argument("--registry", default="prompts/registry.json")
+    pb.add_argument("--id", required=True)
+    pb.set_defaults(fn=_cmd_prompt)
+
+    # ── process metrics dashboard ──────────────────────────────────────────────────────────
+    mt = sub.add_parser("metrics", help="process-adherence dashboard → cockpit/process_metrics.*")
+    mt.add_argument("--mission", action="append", help="mission dir (repeatable)")
+    mt.add_argument("--out", default="cockpit")
+    mt.set_defaults(fn=_cmd_metrics)
+
+    # ── backup / verify / restore ──────────────────────────────────────────────────────────
+    bk = sub.add_parser("backup", help="backup/verify/restore the OS state")
+    bksub = bk.add_subparsers(dest="cmd", required=True)
+    bc = bksub.add_parser("create")
+    bc.add_argument("--repo", default=".")
+    bc.add_argument("--out", required=True, help="output .tar.gz path")
+    bc.set_defaults(fn=_cmd_backup)
+    bv = bksub.add_parser("verify")
+    bv.add_argument("--archive", required=True)
+    bv.set_defaults(fn=_cmd_backup)
+    bre = bksub.add_parser("restore", help="DRY-RUN only — lists what would be written")
+    bre.add_argument("--archive", required=True)
+    bre.add_argument("--dest", required=True)
+    bre.set_defaults(fn=_cmd_backup)
     return p
 
 
