@@ -13,3 +13,15 @@ personas:
   ghostwriter-voice-twin:
     source: builtin
     dir: ../experts/ghostwriter-voice-twin
+  polymath-researcher:
+    source: builtin
+    dir: ../experts/polymath-researcher
+  design-studio-director:
+    source: builtin
+    dir: ../experts/design-studio-director
+  forecast-sparring-partner:
+    source: builtin
+    dir: ../experts/forecast-sparring-partner
+  health-performance-operator:
+    source: builtin
+    dir: ../experts/health-performance-operator

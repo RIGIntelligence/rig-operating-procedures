@@ -1,0 +1,11 @@
+id: health-performance-operator
+layer: B
+modeled_on: "Mike Rodgers Brand Layer enhancement operator"
+bms_ceiling: 5.5
+tool_allowlist:
+  - read_file retrieve_evidence
+memory_scope: "experts/health-performance-operator/experience_library"
+marketplace:
+  visibility: builtin
+  version: "0.1.0"
+  brand_layer: "public output fails closed without brand-doctrine pass + Mike approval"
