@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Golden Mission — Critical Processes</title>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#111}
+h1{font-size:24px}.proc{border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:12px 0}
+.pass{color:#0a7d2c;font-weight:600}.id{font-family:ui-monospace,monospace;color:#555;font-size:13px}</style></head>
+<body>
+<h1>RIG Operating Procedures — Golden Mission</h1>
+<p>Live evidence surface for the mission's critical processes. Captured by headless Chromium for the
+g12 visual-proof seal.</p>
+<div class="proc"><div class="id">harness-rejects-incomplete</div>
+<div>Harness exits non-zero when a required packet is missing or a critical capability is unproven —
+<span class="pass">PASS</span></div></div>
+<div class="proc"><div class="id">hashchain-verified</div>
+<div>ProofPacket hash chain validates (verified-not-counted) — <span class="pass">PASS</span></div></div>
+<div class="proc"><div class="id">guard-blocks-stage-jump</div>
+<div>Process guard fails closed on an out-of-order seal — <span class="pass">PASS</span></div></div>
+</body></html>
