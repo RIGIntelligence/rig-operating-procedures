@@ -4,6 +4,19 @@ A persona is a sealed, versioned harness on the rig-app-studio governance kernel
 Public API: load + validate a harness (schema), resolve it via the signed registry, and spawn it
 under the law (loader) — every spawn emitting a ProofPacket.
 """
+from .evidence import (
+    BeliefWriteRejected,
+    Claim,
+    EvidenceStore,
+    LocalEvidenceStore,
+    ScopeViolation,
+    Source,
+    UnsourcedClaim,
+    ground,
+    provenance_path,
+    read_scoped,
+    write_belief,
+)
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
 from .registry import PersonaNotFound, PersonaRegistry, RegistryEntry, RegistryInvalid
 from .schema import HarnessInvalid, PersonaHarness, load_harness
@@ -12,4 +25,8 @@ __all__ = [
     "PersonaHarness", "HarnessInvalid", "load_harness",
     "PersonaRegistry", "RegistryEntry", "PersonaNotFound", "RegistryInvalid",
     "spawn", "SealedPersona", "SpawnProof", "AuthorityOverreach",
+    # EvidenceGraph
+    "Source", "Claim", "ground", "provenance_path", "write_belief",
+    "EvidenceStore", "LocalEvidenceStore", "read_scoped",
+    "UnsourcedClaim", "BeliefWriteRejected", "ScopeViolation",
 ]
