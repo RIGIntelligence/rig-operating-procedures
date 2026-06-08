@@ -8,7 +8,7 @@ A persona is a **sealed signed harness** on the rig-app-studio governance kernel
 Full loop, all governed by ProofPacket:
 `ingest → store(grounded) → spawn(sealed) → governed_recall(scoped+grounded) → deliver(gated+ProofPacket)`
 
-## Shipped + verified (54/54 persona tests, regression 36/36 hold, all pushed to github `rop`)
+## Shipped + verified (70/70 persona tests, regression 36/36 hold, all pushed to github `rop`)
 | file | what |
 |------|------|
 | `schema.py` | PERSONA.yaml harness contract; content-sealed sha256, tamper-evident; `load_harness` only door |
@@ -19,6 +19,9 @@ Full loop, all governed by ProofPacket:
 | `recall.py` | `governed_recall` — query-type routing + scope firewall + grounded |
 | `ingest.py` | provenance-clean ingestion membrane (one-way copy → chunk+hash → store) |
 | `delivery.py` | output gate: no delivery without grounded claims + passed gates + sealed ProofPacket |
+| `engage.py` | one governed call: recall→method→deliver→sealed ProofPacket (swarm/Hermes entry) |
+| `memory.py` | unified 6-layer MemoryStack per persona (L1 working, L2 episodic, L5 org + L3/L4/L6) |
+| `__main__.py` | CLI: `python -m app_studio.persona` list/show/spawn |
 | `phi_gate.py` | PHI-leak hard-fail scan (HIPAA Safe-Harbor identifiers), fails closed → blocks delivery |
 | `experts/coder-generator/` | Layer-C build-team persona (+ procedural.yaml) |
 | `experts/healthcare-systems-operator/` | Layer-A HIPAA exemplar (+ procedural.yaml) |
@@ -32,7 +35,7 @@ Concurrency note: a parallel agent on the same branch sweeps my files into its c
 "Phase 11"); my persona work is all on github regardless. Verify the tree, not commit authorship.
 
 ## Tests (all non-vacuous — each failure mode goes RED)
-`tests/test_persona_{spine,evidence,recall,ingest,multi,delivery,phi,e2e,workforce,procedural}.py` — 54 total. Run:
+`tests/test_persona_{spine,evidence,recall,ingest,multi,delivery,phi,e2e,workforce,procedural}.py` — 70 total. Run:
 `python3 -m unittest discover -s tests -p "test_persona_*.py"`
 
 ## NEXT SLICES (persona lane, in priority order)
