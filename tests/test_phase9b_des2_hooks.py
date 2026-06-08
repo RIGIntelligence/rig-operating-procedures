@@ -20,27 +20,35 @@ def _strong_evidence():
     }
 
 
-# A feature set that scores high σ on the cognitive engines (well above the +3 floor).
+# A feature set that scores high σ on the cognitive engines (well above the +3 floor). Canonical
+# Spec [65] feature names; every engine reads all 95s → high raw → high σ. FeynmanXRay is an
+# inversion (raw = 100 − gap), so its gap features are LOW (0) to make the inverted raw high.
 def _strong_features():
     high = {k: 95 for k in (
-        "DistanceFromGenericCenter", "Specificity", "NonObviousness",
-        "GroundednessInFacts", "VerifiableClaims", "ConcreteReferents",
-        "Stickiness", "Distinctiveness", "RecallTrigger",
+        "SemanticDistanceFromGenericCenter", "StructuralDistanceFromMedian", "ClicheAvoidance",
+        "CategoryConventionBreak", "IdentitySpecificity",
+        "ClaimVerifiability", "EvidenceDensity", "SourceReliability", "ContradictionHandling",
+        "UncertaintyDisclosure", "Falsifiability",
         "CausalLinkDensity", "FeedbackLoopClarity", "ConstraintVisibility",
         "FailureModeCoverage", "OperationalSpecificity", "Testability",
-        "ExplanatoryDepth", "FirstPrinciplesClarity", "JargonRemoval",
         "AssumptionRemoval", "CategoryFrameBreak", "OrthodoxyViolation",
         "ReframeStrength", "FirstPrinciplesRebuild", "IrreversibilityOfInsight",
         "DomainDistance", "StructuralAlignment", "PracticalTransfer",
         "EmergentPropertyCreation", "MetaphorNonDecorativeness",
-        "TensionHeld", "ProvocationStrength", "ChargeRetention",
-        "CompoundingReuse", "PriorArtIntegration", "IterationGain",
-        "LongRangeCoherence", "DurabilityOfClaim", "NonFaddishness",
+        "EmotionalSalience", "StakesClarity", "ContrastVoltage", "NarrativeTension",
+        "ReliefArc", "PeakEndStrength", "DesireMomentum",
+        "CandidateBreadth", "MutationDistance", "SelectionPressure", "QualityDiversity",
+        "NoveltySearchSignal", "VisibleRejections",
+        "NamedMechanismCount", "PhraseDensity", "RecallHookStrength", "DiagramMemorability",
+        "SpacedRepetitionFitness", "CallbackPotential",
+        "DeadlinePresence", "ForecastQuality", "KillCriteriaClarity", "OptionalityVisibility",
+        "CompoundingLoopExposure", "TimeHorizonBalance",
+        "RealityAnchorRaw", "UserAgencyRaw",  # keep manipulation risk low for VoltageReactor
     )}
     names = ["GravityEscape", "RealityAnchor", "FeynmanXRay", "MechanismFurnace", "RuptureEngine",
              "CollisionCollider", "VoltageReactor", "EvolutionaryMemoryFlywheel", "MemoryResidue",
              "TemporalHorizonIntegrity"]
-    return {n: high for n in names}
+    return {n: dict(high) for n in names}
 
 
 class TestDES2(unittest.TestCase):

@@ -7,3 +7,9 @@ personas:
   healthcare-systems-operator:
     source: builtin
     dir: ../experts/healthcare-systems-operator
+  chief-of-staff:
+    source: builtin
+    dir: ../experts/chief-of-staff
+  ghostwriter-voice-twin:
+    source: builtin
+    dir: ../experts/ghostwriter-voice-twin

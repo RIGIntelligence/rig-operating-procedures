@@ -55,6 +55,10 @@ class DeviationEngine:
     raw_fn: Optional[RawFn] = None               # feature dict → 0–100 raw (soft layers)
     baseline: Sequence[float] = field(default_factory=tuple)  # generic baseline corpus
     hard_gate: Optional[HardGate] = None         # physics: feature dict → (blocked, reason)
+    # Spec [65] §6.2: soft engines may ALSO carry risk hard-blocks (ManipulationRisk, ReactanceRisk,
+    # CognitiveSurrenderRisk, Feynman unsupported-claim, …) checked BEFORE the σ score. A True
+    # predicate BLOCKs regardless of the headline σ — "polished but unsafe" cannot pass on magnitude.
+    hard_blocks: tuple[HardGate, ...] = ()
 
     def score(self, features: dict[str, float]) -> EngineScore:
         # Physics hard gate: a True predicate is a short-circuit BLOCK (no σ needed).
@@ -65,7 +69,12 @@ class DeviationEngine:
                                reason if blocked else "state invariant holds")
         if self.raw_fn is None:
             return EngineScore(self.name, self.id, self.layer, None, None, "BLOCK", "no raw_fn")
+        # Soft-engine risk hard-blocks fire before the σ score (Spec §6.2 ordering).
         raw = self.raw_fn(features)
+        for hb in self.hard_blocks:
+            blocked, reason = hb(features)
+            if blocked:
+                return EngineScore(self.name, self.id, self.layer, raw, None, "BLOCK", reason)
         z = robust_mad_z(raw, self.baseline)
         ok = z >= self.threshold
         return EngineScore(self.name, self.id, self.layer, raw, z,

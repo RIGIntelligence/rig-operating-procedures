@@ -79,7 +79,7 @@ class TestPhysicsShortCircuit(unittest.TestCase):
         self.assertTrue(all(s.layer == "physics" for s in r.engine_scores))
 
     def test_bell_classical_correlation_blocks(self) -> None:
-        feats = {"BellEntanglement": {"CouplingClaimed": 1, "BellS": 1.5}}  # |S|≤2
+        feats = {"Entanglement": {"CouplingClaimed": 1, "BellS": 1.5}}  # |S|≤2
         r = run_des(feats, mode="doctrine")
         self.assertTrue(r.short_circuited)
 
@@ -88,7 +88,7 @@ class TestPhysicsShortCircuit(unittest.TestCase):
         feats = {
             "FineTuning": {"ViableBand": 2.0, "ParameterSpace": 100.0},   # ratio 0.02 ok
             "HawkingRadiation": {"InternalVolume": 1, "SurfaceArea": 1, "ObservedEntropy": 1, "ExpectedEntropy": 1},
-            "BellEntanglement": {"CouplingClaimed": 1, "BellS": 2.8},      # |S|>2 ok
+            "Entanglement": {"CouplingClaimed": 1, "BellS": 2.8},      # |S|>2 ok
         }
         r = run_des(feats, mode="doctrine")
         self.assertFalse(r.short_circuited)

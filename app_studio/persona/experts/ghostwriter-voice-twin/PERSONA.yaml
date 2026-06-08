@@ -1,0 +1,11 @@
+id: ghostwriter-voice-twin
+layer: B
+modeled_on: "Mike's public voice (Naval/PG-archetype operator-grade; fine-tuned on Mike's corpus)"
+bms_ceiling: 6.0
+tool_allowlist:
+  - read_file retrieve_evidence write_report
+memory_scope: "experts/ghostwriter-voice-twin/experience_library"
+marketplace:
+  visibility: builtin
+  version: "0.1.0"
+  brand_layer: "Mike Rodgers Brand Layer; public output fails closed without brand-doctrine pass + Mike approval"
