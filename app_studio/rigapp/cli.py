@@ -369,6 +369,13 @@ def _cmd_evolve_route(args) -> int:
     return 0 if route.ok else 2
 
 
+def _cmd_evolve_pipeline(args) -> int:
+    from ..evolve import descriptor
+
+    _emit(descriptor(args.profile))
+    return 0
+
+
 def _cmd_verify_boundaries(args) -> int:
     from ..gates.g10_file_boundary import FileBoundary, check_file_boundary, g10_gate_result
 
@@ -602,6 +609,9 @@ def _build_parser() -> argparse.ArgumentParser:
     er = evsub.add_parser("route", help="resolve the risk profile + gate-set from change signals")
     er.add_argument("--signals", default=None, help="path to a ChangeSignals JSON (omit → trivial)")
     er.set_defaults(fn=_cmd_evolve_route)
+    epi = evsub.add_parser("pipeline", help="show the V1-V4/hotfix pipeline descriptor for a profile")
+    epi.add_argument("--profile", required=True, choices=["B1", "B2", "B3", "B4", "hotfix"])
+    epi.set_defaults(fn=_cmd_evolve_pipeline)
 
     # ── verify boundaries (g10) ────────────────────────────────────────────────────────────
     vf = sub.add_parser("verify", help="file-boundary + chain verification")

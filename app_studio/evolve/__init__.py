@@ -9,7 +9,9 @@ band"), with hard triggers (migration/auth/payments/infra/public-API) forcing B4
 from .router import (
     ChangeSignals, EvolveRoute, E_BUILD_WEIGHTS, GATE_SETS, e_build, resolve_route,
 )
+from .pipelines import SPINE, Pipeline, PIPELINES, resolve_pipeline, descriptor
 
 __all__ = [
     "ChangeSignals", "EvolveRoute", "E_BUILD_WEIGHTS", "GATE_SETS", "e_build", "resolve_route",
+    "SPINE", "Pipeline", "PIPELINES", "resolve_pipeline", "descriptor",
 ]
