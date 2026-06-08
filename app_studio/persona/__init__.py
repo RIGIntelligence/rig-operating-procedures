@@ -24,6 +24,14 @@ from .phi_gate import GATE_NAME as PHI_GATE_NAME
 from .phi_gate import phi_leak_gate, phi_scan
 from .procedural import Method, apply_method, load_methods, method_names
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
+from .memory import (
+    MemoryStack,
+    OrgContext,
+    WorkingMemory,
+    memory_stack,
+    read_episodes,
+    record_episode,
+)
 from .recall import ROUTES, UnknownQueryType, governed_recall, route_for
 from .registry import PersonaNotFound, PersonaRegistry, RegistryEntry, RegistryInvalid
 from .schema import HarnessInvalid, PersonaHarness, load_harness
@@ -48,4 +56,6 @@ __all__ = [
     "Method", "load_methods", "method_names", "apply_method",
     # engage — one governed call: a persona does a unit of work, sealed
     "engage", "Engagement",
+    # 6-layer memory stack (L1 working, L2 episodic, L5 org + L3/L4/L6 composed)
+    "MemoryStack", "memory_stack", "WorkingMemory", "OrgContext", "record_episode", "read_episodes",
 ]
