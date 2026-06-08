@@ -8,23 +8,31 @@ A persona is a **sealed signed harness** on the rig-app-studio governance kernel
 Full loop, all governed by ProofPacket:
 `ingest → store(grounded) → spawn(sealed) → governed_recall(scoped+grounded) → deliver(gated+ProofPacket)`
 
-## Shipped + verified this session (37/37 persona tests, regression 36/36 hold)
-| file | what | commit |
-|------|------|--------|
-| `schema.py` | PERSONA.yaml harness contract; content-sealed sha256, tamper-evident; `load_harness` only door | `b9b5e7b`* |
-| `registry.py` | signed `persona_registry.yaml`, source precedence, `resolve` fails fast | `b9b5e7b`* |
-| `loader.py` | `spawn()` law: unknown→PersonaNotFound, no/broken harness→HarnessInvalid, tool∉allowlist/borrowed→AuthorityOverreach; ProofPacket per spawn | `b9b5e7b`* |
-| `evidence.py` | EvidenceGraph: source-per-claim, 10-field write gate, namespace firewall (`read_scoped`), provenance path | `7e3d340` |
-| `recall.py` | `governed_recall` — query-type routing + scope firewall + grounded | `6f3ddce` |
-| `ingest.py` | provenance-clean ingestion membrane (one-way copy → chunk+hash → store) | `a42bdd5` |
-| `delivery.py` | output gate: no delivery without grounded claims + passed gates + sealed ProofPacket | (this session) |
-| `experts/coder-generator/` | Layer-C build-team persona (real harness) | `b9b5e7b`* |
-| `experts/healthcare-systems-operator/` | Layer-A HIPAA exemplar; multi-persona firewall proven | `c3e1562` |
+## Shipped + verified (54/54 persona tests, regression 36/36 hold, all pushed to github `rop`)
+| file | what |
+|------|------|
+| `schema.py` | PERSONA.yaml harness contract; content-sealed sha256, tamper-evident; `load_harness` only door |
+| `registry.py` | signed `persona_registry.yaml`, source precedence, `resolve` fails fast |
+| `loader.py` | `spawn()` law: unknown→PersonaNotFound, no/broken harness→HarnessInvalid, tool∉allowlist/borrowed→AuthorityOverreach; ProofPacket per spawn |
+| `evidence.py` | EvidenceGraph (L3/L6): source-per-claim, 10-field write gate, namespace firewall (`read_scoped`), provenance path |
+| `procedural.py` | **L4 procedural memory** — modeled-on authority's ordered methods from `procedural.yaml` (methodology archetypes, not impersonations) |
+| `recall.py` | `governed_recall` — query-type routing + scope firewall + grounded |
+| `ingest.py` | provenance-clean ingestion membrane (one-way copy → chunk+hash → store) |
+| `delivery.py` | output gate: no delivery without grounded claims + passed gates + sealed ProofPacket |
+| `phi_gate.py` | PHI-leak hard-fail scan (HIPAA Safe-Harbor identifiers), fails closed → blocks delivery |
+| `experts/coder-generator/` | Layer-C build-team persona (+ procedural.yaml) |
+| `experts/healthcare-systems-operator/` | Layer-A HIPAA exemplar (+ procedural.yaml) |
+| `experts/chief-of-staff/`, `experts/ghostwriter-voice-twin/` | Layer-B Mike's Enhancement Team (brand-layer-bound, no outward tools) |
 
-\* swept into the parallel agent's commit `b9b5e7b` (I authored the persona files; it bundled them).
+**The full governed loop works end-to-end** (`test_persona_e2e`): ingest → store(grounded) → spawn(sealed)
+→ governed_recall(scope-firewalled,grounded) → PHI gate → deliver(sealed ProofPacket); both refusal
+paths (cross-scope leak, PHI breach) verified RED.
+
+Concurrency note: a parallel agent on the same branch sweeps my files into its commits (e.g. `ffa12b5`
+"Phase 11"); my persona work is all on github regardless. Verify the tree, not commit authorship.
 
 ## Tests (all non-vacuous — each failure mode goes RED)
-`tests/test_persona_{spine,evidence,recall,ingest,multi,delivery}.py` — 37 total. Run:
+`tests/test_persona_{spine,evidence,recall,ingest,multi,delivery,phi,e2e,workforce,procedural}.py` — 54 total. Run:
 `python3 -m unittest discover -s tests -p "test_persona_*.py"`
 
 ## NEXT SLICES (persona lane, in priority order)
