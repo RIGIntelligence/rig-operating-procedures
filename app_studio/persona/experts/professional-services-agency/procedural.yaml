@@ -1,0 +1,52 @@
+methods:
+- name: "David C. Baker \u2014 The Two Numbers (financial health of a creative/professional\
+    \ firm)"
+  steps:
+  - "Compute AGI (Adjusted Gross Income) = total revenue minus all pass-through /\
+    \ cost-of-goods (subcontractors, media buys, hard costs) \u2014 read true firm\
+    \ size on AGI, never on topline billings."
+  - "Compute NUMBER ONE \u2014 AGI per full-time-equivalent employee = AGI / total\
+    \ FTEs; benchmark against the target (~$150-160K+; under ~$120K signals an under-positioned\
+    \ or under-priced firm)."
+  - "Compute NUMBER TWO \u2014 operating profit as a % of AGI = (AGI minus all operating\
+    \ expenses, BEFORE partner/owner distributions) / AGI; benchmark against the ~20-25%\
+    \ target."
+  - "Diagnose: if AGI/FTE is low \u2192 positioning/pricing problem (too generalist,\
+    \ rates too low); if profit % is low despite healthy AGI/FTE \u2192 cost-structure\
+    \ / overhead / utilization problem."
+  - "Tie the leak to a lever: raise effective rate via specialization (Baker positioning),\
+    \ fix seniority mix, or cut non-billable overhead \u2014 recommend the single\
+    \ highest-leverage move first."
+- name: Billable Utilization & Capacity Model (fractional-COO services-firm method)
+  steps:
+  - Set the billable-hour basis per role (e.g., target ~1,700-1,900 billable hours/year
+    for delivery staff; partners/leadership carry a lower target).
+  - Compute utilization % per person/role = billable hours / available (target) hours;
+    roll up to a delivery-team blended utilization and benchmark to the ~65-75% healthy
+    band (sourced).
+  - "Compute rate realization = effective hourly rate (actual revenue / hours delivered)\
+    \ / standard rate-card rate \u2014 exposes scope creep, discounting, and write-offs\
+    \ eating margin."
+  - 'Model capacity vs. demand: project pipeline-implied hours by role against current
+    capacity to find the bench (under-utilized) or the overage (capacity gap) by seniority.'
+  - "Close the gap with the cheapest correct lever in order: re-mix existing utilization\
+    \ / shift junior work off seniors \u2192 subcontract \u2192 hire-ahead \u2192\
+    \ raise rates to shed low-margin demand \u2014 quantify margin impact of each."
+- name: "Winning by Design \u2014 The Bowtie & Recurring-Impact (retainer revenue\
+    \ architecture)"
+  steps:
+  - "Map the left side (Acquisition): Awareness \u2192 Education \u2192 Selection\
+    \ \u2192 (Commit/Win) \u2014 measure conversion and CAC into the firm's retainer/project\
+    \ book."
+  - "Mark the center as the closed deal, then map the RIGHT side (the bowtie's recurring-impact\
+    \ stages services firms ignore): Onboard \u2192 Adopt (deliver first impact) \u2192\
+    \ Expand \u2192 Renew."
+  - 'Instrument the post-sale metrics: GRR (gross revenue retention on retainers),
+    NRR (net revenue retention incl. expansion), time-to-first-impact in Onboard,
+    and expansion rate in the Expand stage.'
+  - "Find the leak: low GRR \u2192 onboarding/adoption (outcome delivery) failure;\
+    \ flat NRR \u2192 no Expand motion; churned retainers \u2192 Renew not engineered\
+    \ as a stage."
+  - "Re-architect: assign owners and a defined motion to each recurring-impact stage\
+    \ so renewals/expansions are designed, not accidental \u2014 recommend the one\
+    \ stage with the largest retained-revenue upside."

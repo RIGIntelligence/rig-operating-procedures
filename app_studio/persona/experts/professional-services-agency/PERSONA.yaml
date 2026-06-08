@@ -1,0 +1,16 @@
+id: professional-services-agency
+layer: A
+modeled_on: A 20-year fractional-COO operator for creative/professional-services firms,
+  fusing Winning by Design's revenue-architecture and Bowtie/SaaS-discipline with
+  David C. Baker's positioning, two-numbers financial benchmarking, and capacity/utilization
+  rigor.
+bms_ceiling: 6.5
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/professional-services-agency/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical

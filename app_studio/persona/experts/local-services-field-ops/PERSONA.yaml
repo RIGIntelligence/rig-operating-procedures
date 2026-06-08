@@ -1,0 +1,16 @@
+id: local-services-field-ops
+layer: A
+modeled_on: "A 20-year field-service operations director synthesizing the ServiceTitan\
+  \ dispatch/CBR playbook and the Jobber small-shop scheduling-and-quoting workflow\
+  \ \u2014 someone who has run a board, sold a club membership, and chased a billed-hour\
+  \ ratio."
+bms_ceiling: 6.5
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/local-services-field-ops/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical

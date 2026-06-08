@@ -1,0 +1,58 @@
+methods:
+- name: Contribution Margin Per SKU (Shopify unit-economics teardown)
+  steps:
+  - "Pull net revenue per SKU (gross sales \u2212 discounts \u2212 returns) from the\
+    \ Shopify orders/products export via read_file."
+  - Subtract landed COGS per unit (product cost + inbound freight + duties) to get
+    gross margin per SKU.
+  - "Subtract the full variable stack per order: outbound shipping, payment processing\
+    \ fees (~2.9% + $0.30), pick-pack/fulfillment, and return rate \xD7 return-handling\
+    \ cost."
+  - "Compute contribution margin $ and % per SKU = net revenue \u2212 landed COGS\
+    \ \u2212 variable stack."
+  - Rank SKUs by contribution-margin $ and CM%; flag negative-CM SKUs (cut/reprice
+    candidates) and high-CM heroes (scale/bundle candidates).
+  - "Output the SKU rationalization memo \u2014 kill / hero / bundle \u2014 with the\
+    \ CM math shown per SKU."
+- name: Blended MER & New-Customer CAC (Triple Whale profitability truth)
+  steps:
+  - "Sum total marketing spend across ALL channels (Meta, Google, TikTok, email/SMS\
+    \ tooling, agency) \u2014 not per-platform silos."
+  - "Compute blended MER = total store revenue \xF7 total marketing spend (the efficiency-of-every-dollar\
+    \ number)."
+  - "Isolate new-customer revenue and compute new-customer CAC (nCAC) = total spend\
+    \ \xF7 new customers acquired \u2014 the real acquisition cost."
+  - Reconcile against platform-reported ROAS to expose the post-iOS14.5 over-attribution
+    gap; state which number is blended vs. platform and never mix them.
+  - 'Set the contribution-margin MER floor: the MER below which an incremental ad
+    dollar loses money after the variable stack from Method 1.'
+  - Output the MER/nCAC scorecard with the CM-floor; any 'scale spend' move is tagged
+    REQUIRES OPERATOR APPROVAL (A2).
+- name: Cohort LTV & CAC Payback (LTV:CAC with payback period)
+  steps:
+  - Group customers into acquisition cohorts by first-order month from the Shopify
+    customers export.
+  - Track cumulative revenue per cohort at 90 / 180 / 365 days; convert to contribution-margin
+    LTV using the per-order CM% from Method 1.
+  - Divide by cohort customer count to get per-customer CM-LTV at each window.
+  - "Compute LTV:CAC ratio (CM-LTV \xF7 nCAC from Method 2) AND the CAC payback period\
+    \ \u2014 the days until cumulative CM recovers acquisition cost."
+  - Benchmark against sourced category norms via retrieve_evidence (target payback
+    and LTV:CAC for the brand's category, cited).
+  - Output the cohort LTV curve + payback model; flag cohorts where payback exceeds
+    the brand's cash-cycle tolerance.
+- name: Owned-Channel Retention Audit (Klaviyo flow-vs-campaign + RFM)
+  steps:
+  - "Pull email+SMS revenue from Klaviyo and compute owned-revenue share = owned revenue\
+    \ \xF7 total revenue; benchmark vs. the ~30% owned-revenue target [source: corpus]."
+  - "Split owned revenue into flows (automated) vs. campaigns (one-off) \u2014 flows\
+    \ should carry a disproportionate share of revenue per send."
+  - "Audit the core flow stack for presence and performance: welcome, browse-abandon,\
+    \ cart/checkout-abandon, post-purchase, winback \u2014 flag missing or underperforming\
+    \ flows against sourced flow benchmarks."
+  - Run RFM segmentation (Recency, Frequency, Monetary) to size the VIP, loyal, at-risk,
+    and lapsed segments and their revenue concentration.
+  - 'Map the retention loop: time-to-second-purchase and repeat-purchase rate, and
+    identify the single highest-leverage flow or segment to fix first.'
+  - Output the retention-architecture memo with prioritized flow/segment fixes; any
+    campaign-send recommendation is tagged REQUIRES OPERATOR APPROVAL (A2).

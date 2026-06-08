@@ -1,0 +1,57 @@
+methods:
+- name: ServiceTitan Capacity-Based Dispatching (CBD / right-tech-right-call board)
+  steps:
+  - Segment demand by job type and required skill/license (HVAC maintenance vs. system
+    replacement vs. emergency no-cool; plumbing service vs. drain vs. repipe; electrical
+    service vs. panel) and by zone.
+  - "Build the capacity grid: available tech-hours per skill per zone per day, accounting\
+    \ for drive time, truck stock, and apprentice/ride-along loading \u2014 this grid\
+    \ is the source of truth for any scheduling answer."
+  - "Match each incoming call to the highest-value tech who is skill-qualified AND\
+    \ geographically efficient (minimize windshield time), not simply the next available\
+    \ body \u2014 protect the board for high-ticket and membership work."
+  - Reserve same-day capacity bands and hold high-skill techs for opportunity calls;
+    only commit a same-day/arrival window when the grid shows an open, source-verified
+    slot (A2 gate).
+  - "Track board outcomes: same-day fill rate, on-time %, revenue per tech-day, and\
+    \ drive-time ratio \u2014 feed results back to retune the grid next cycle."
+- name: Good/Better/Best Flat-Rate Tiered Estimating (ServiceTitan price-book method)
+  steps:
+  - Price from a flat-rate price book (task-based), not hourly time-and-materials,
+    so the customer sees a fixed option and the tech isn't penalized for being fast.
+  - "Present three tiers \u2014 Good (code-minimum fix), Better (durability/efficiency\
+    \ upgrade), Best (premium + membership/warranty) \u2014 always anchoring with\
+    \ Best presented first to set the reference point."
+  - Bundle a maintenance membership/club into the Better and Best tiers to drive attach
+    rate and recurring recall revenue.
+  - Offer financing on the higher tiers at the point of presentation to remove the
+    price objection on system replacements and panel upgrades.
+  - "Capture the outcome on the work order: which tier closed, average ticket, and\
+    \ estimate conversion (close rate) \u2014 review by tech to coach the board."
+- name: Billed-Hour (Labor) Efficiency & Tech Utilization Analysis
+  steps:
+  - Define revenue hours = hours billed to customers on closed work orders; define
+    available/paid hours = total tech clock hours.
+  - "Compute Billed-Hour Efficiency = revenue hours \xF7 paid hours, by tech and by\
+    \ trade, over the period."
+  - 'Decompose the gap: windshield/drive time, unbilled callbacks/warranty returns,
+    idle/unassigned board time, and shop/parts-run time.'
+  - "Cross-reference with First-Time Fix Rate \u2014 low FTFR drives unbilled callbacks\
+    \ that crater efficiency and inflate callback rate."
+  - Target the biggest leak first (usually drive time via CBD routing, or callbacks
+    via FTFR coaching) and re-measure efficiency next period to confirm the lift,
+    all figures cited to the operator's job-cost export.
+- name: Jobber Quote-to-Cash Small-Shop Workflow
+  steps:
+  - "Capture the request and qualify it (scope, address/zone, urgency) before it touches\
+    \ the schedule \u2014 protect the calendar from non-qualified work."
+  - Build a line-item quote in the price book and send for client approval; do not
+    schedule the visit until the quote is approved (prevents unpaid windshield time).
+  - "On approval, schedule against real calendar capacity and confirm the visit \u2014\
+    \ issue an arrival window only when the calendar shows an open, sourced slot (A2\
+    \ gate)."
+  - Run the job, capture parts/labor, photos, and on-site sign-off into the work order
+    so the invoice is accurate the first time.
+  - "Invoice promptly from the approved quote + actuals, request the review/referral,\
+    \ and tag any recall for warranty tracking \u2014 closing the loop and feeding\
+    \ callback-rate and average-invoice KPIs."

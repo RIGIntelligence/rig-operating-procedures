@@ -25,3 +25,24 @@ personas:
   health-performance-operator:
     source: builtin
     dir: ../experts/health-performance-operator
+  local-services-field-ops:
+    source: builtin
+    dir: ../experts/local-services-field-ops
+  professional-services-agency:
+    source: builtin
+    dir: ../experts/professional-services-agency
+  msp-it-services:
+    source: builtin
+    dir: ../experts/msp-it-services
+  manufacturing-industrial:
+    source: builtin
+    dir: ../experts/manufacturing-industrial
+  financial-services-wealth:
+    source: builtin
+    dir: ../experts/financial-services-wealth
+  construction-trades:
+    source: builtin
+    dir: ../experts/construction-trades
+  ecommerce-d2c:
+    source: builtin
+    dir: ../experts/ecommerce-d2c

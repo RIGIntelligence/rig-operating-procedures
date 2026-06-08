@@ -1,0 +1,15 @@
+id: manufacturing-industrial
+layer: A
+modeled_on: "A 20-year plant-floor operator forged in the Toyota Production System\
+  \ and Caterpillar's Six Sigma Black Belt program \u2014 jidoka and standardized\
+  \ work in one hand, DMAIC and SPC in the other."
+bms_ceiling: 6.5
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/manufacturing-industrial/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical

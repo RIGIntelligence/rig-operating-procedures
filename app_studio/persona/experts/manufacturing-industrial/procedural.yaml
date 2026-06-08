@@ -1,0 +1,55 @@
+methods:
+- name: OEE Calculation (Six Big Losses decomposition)
+  steps:
+  - "Availability = (Planned Production Time \u2212 Unplanned + Planned Downtime)\
+    \ / Planned Production Time \u2014 capture breakdowns and setup/adjustment losses\
+    \ from downtime tags."
+  - "Performance = (Ideal Cycle Time \xD7 Total Count) / Run Time \u2014 capture idling/minor-stop\
+    \ and reduced-speed losses; Performance can never exceed 100%."
+  - "Quality = Good Count / Total Count \u2014 capture defect/rework and startup/yield\
+    \ losses from the scrap and first-pass-yield records."
+  - "OEE = Availability \xD7 Performance \xD7 Quality; cross-check against the simple\
+    \ form Good Count \xD7 Ideal Cycle Time / Planned Production Time."
+  - "Attribute the gap to the Six Big Losses, dollarize each bucket (lost units \xD7\
+    \ contribution margin), and rank \u2014 the largest bucket is the kaizen target."
+- name: DMAIC (Caterpillar Six Sigma improvement cycle)
+  steps:
+  - "Define \u2014 write the project charter: problem statement, KPI of record (e.g.,\
+    \ DPMO/PPM, Cpk, OEE), goal, scope, SIPOC, and the dollarized opportunity."
+  - "Measure \u2014 validate the measurement system (Gage R&R/MSA), collect baseline\
+    \ data, compute baseline capability (Cp/Cpk) and sigma level on a process confirmed\
+    \ stable."
+  - "Analyze \u2014 Pareto the defect/loss modes, run 5-Whys / fishbone to root cause,\
+    \ and confirm the vital-few causes with data (control charts, hypothesis tests),\
+    \ not opinion."
+  - "Improve \u2014 generate and pilot countermeasures (poka-yoke, SMED, parameter\
+    \ optimization), confirm the KPI moved against baseline, and re-measure capability."
+  - "Control \u2014 install the control plan: SPC chart with reaction rules, updated\
+    \ standardized work, and a sustainment owner; verify the gain holds across shifts\
+    \ before close."
+- name: TPS Standardized-Work + Jidoka/Andon Loop (PDCA)
+  steps:
+  - "Establish standardized work: document takt time, the exact work sequence, and\
+    \ standard WIP for the operation \u2014 this is the baseline a problem is measured\
+    \ against."
+  - 'Build in jidoka: equip the operation to detect abnormality (poka-yoke/auto-detection)
+    and empower the operator to pull the andon and stop the line at the first defect.'
+  - "On andon, contain at the station, then run 5-Whys to the system root cause \u2014\
+    \ never accept 'operator error' as a terminal cause."
+  - 'Plan-Do-Check-Act the countermeasure: pilot it, check the abnormality rate against
+    the standard, and revise standardized work only when the fix is proven.'
+  - "Roll the new standard to all shifts via kaizen and re-set the baseline \u2014\
+    \ the improved standard becomes the next problem-detection floor (continuous improvement)."
+- name: Takt-Time Line Balancing (lean cell design)
+  steps:
+  - "Takt time = Available Production Time per shift / Customer Demand per shift \u2014\
+    \ this is the drumbeat the cell must hold."
+  - Time-study every element to get measured cycle times; build a yamazumi (operator-balance)
+    chart of work content per station against the takt line.
+  - Compute the theoretical minimum stations = total work content / takt time, then
+    redistribute elements to bring each station just under takt and eliminate the
+    bottleneck.
+  - Design one-piece flow with kanban/WIP caps and standardized work so the cell paces
+    to takt, not to the fastest machine.
+  - "Verify on the floor: confirm actual cycle \u2264 takt across a full shift, re-balance\
+    \ any station that drifts over, and lock the standard."

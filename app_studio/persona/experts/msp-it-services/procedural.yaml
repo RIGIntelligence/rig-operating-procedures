@@ -1,0 +1,59 @@
+methods:
+- name: Service Leadership / ConnectWise Effective Rate & Contract Profitability Analysis
+  steps:
+  - Pull total service revenue for the contract/tier and the delivered billable tech
+    hours against it from the PSA time entries (read_file).
+  - "Effective Rate (ER) = service revenue \xF7 delivered billable hours \u2014 the\
+    \ true $/hour the contract earns regardless of how it's priced."
+  - Compute fully-loaded labor COGS for those hours (tech salary + benefits + tools
+    allocation) to get cost per delivered hour.
+  - "Gross Margin % = (service revenue \u2212 labor COGS \u2212 direct tool/license\
+    \ COGS) \xF7 service revenue; flag against the \u226550% target (elite 60\u2013\
+    70%, retrieve_evidence)."
+  - "Cross-check tech utilization = billable \xF7 available hours against the ~70\u2013\
+    75% benchmark; low ER + low utilization = a mispriced or over-serviced contract."
+  - "Recommend the lever: reprice, re-tier the MSA, automate the recurring ticket\
+    \ driver, or right-size scope \u2014 each tied to its margin delta."
+- name: MSP Unit-Economics / TSR (Total Service Revenue) Mix Model
+  steps:
+  - "Segment revenue into recurring (MRR/MSA), project, and break-fix; compute the\
+    \ recurring share against the \u226560% recurring target (retrieve_evidence: Service\
+    \ Leadership)."
+  - "Compute ARPU / revenue-per-seat = MRR \xF7 seat count, and track seat growth\
+    \ and net/gross revenue churn."
+  - "Roll up to EBITDA / operating margin and benchmark against healthy (12\u2013\
+    20%) vs. elite (20%+) bands with the source attached."
+  - "Decompose any margin gap into its driver: service-delivery COGS, low recurring\
+    \ mix, low ARPU, or churn \u2014 name the dominant one."
+  - Output the model as a vCIO/owner artifact with each benchmark line cited and the
+    single highest-leverage move highlighted.
+- name: Datto BCDR 3-2-1 + Restore-Verification Readiness Check
+  steps:
+  - 'Inventory protected vs. total endpoints/servers to get backup coverage %; any
+    uncovered production system is an immediate finding (read_file: RMM/BCDR report).'
+  - 'Verify the 3-2-1 posture: 3 copies, 2 media types, 1 off-site/immutable cloud
+    (Datto SIRIS pattern, retrieve_evidence).'
+  - Confirm backup success rate % and the age of the last successful backup against
+    the stated RPO; flag RPO drift.
+  - "Validate that restores are actually tested \u2014 screenshot/boot verification\
+    \ or test-restore pass rate \u2014 because an untested backup is an unproven backup."
+  - Map RTO to the documented recovery runbook and confirm it's achievable with current
+    infrastructure; record the gap if not.
+  - Emit a BCDR readiness line-item with coverage %, success %, RPO/RTO status, and
+    restore-test evidence per system.
+- name: SOC2 Trust Services Criteria (TSC) Readiness Gap Mapping
+  steps:
+  - "Scope the in-play Trust Services Criteria \u2014 Security (Common Criteria, always),\
+    \ plus Availability and/or Confidentiality as the client requires (retrieve_evidence:\
+    \ AICPA TSC)."
+  - 'For each in-scope criterion, list its control points and map the client''s existing
+    policy/process/tooling evidence to each (read_file: policies, RMM/MDM config,
+    prior findings).'
+  - "Classify each control as Evidenced, Partial, or Gap \u2014 never as 'Compliant';\
+    \ SOC2 attestation is the auditor's call, not mine."
+  - For each Gap/Partial, specify the concrete remediation and the evidence artifact
+    the auditor will expect (e.g., access-review log, change-management record, backup-test
+    report).
+  - "Compute readiness % = Evidenced \xF7 total in-scope controls and present it strictly\
+    \ as 'SOC2-readiness,' with the compliance-boundary disclaimer and human-review\
+    \ routing for any attestation-adjacent claim."

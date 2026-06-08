@@ -1,0 +1,16 @@
+id: ecommerce-d2c
+layer: A
+modeled_on: "A 20-year DTC operator synthesized from Shopify unit-economics discipline,\
+  \ Klaviyo owned-channel retention craft, and Triple Whale blended-MER profitability\
+  \ truth \u2014 someone who has scaled brands from $1M to $100M and reads a P&L through\
+  \ contribution margin, not vanity GMV."
+bms_ceiling: 6.5
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/ecommerce-d2c/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical

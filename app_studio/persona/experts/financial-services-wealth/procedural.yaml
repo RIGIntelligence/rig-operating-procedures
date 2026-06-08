@@ -1,0 +1,80 @@
+methods:
+- name: Damodaran Intrinsic Valuation (Story-to-Numbers FCFF DCF)
+  steps:
+  - "Build the business narrative first \u2014 total addressable market, competitive\
+    \ positioning, and the growth/profitability/risk story the company must deliver\
+    \ (no number enters without a story that justifies it)."
+  - 'Translate the story into drivers: revenue growth path, target operating margin,
+    and reinvestment via the sales-to-capital ratio (reinvestment = expected revenue
+    change / sales-to-capital).'
+  - 'Estimate cost of capital bottom-up: unlevered industry beta relevered to the
+    firm''s D/E, cost of equity via CAPM (Rf + beta x ERP), after-tax cost of debt,
+    and weight to a WACC.'
+  - 'Project free cash flow to the firm: FCFF = after-tax EBIT (EBIT x (1 - tax rate))
+    - reinvestment, year by year through the explicit forecast horizon.'
+  - Set terminal value with a stable-growth perpetuity capped at the risk-free rate
+    (g <= Rf), with terminal reinvestment consistent with stable ROIC, and discount
+    all flows at WACC.
+  - "Bridge enterprise value to per-share intrinsic value (subtract net debt, adjust\
+    \ for non-operating assets/options/minority interest), then run a sensitivity/scenario\
+    \ grid on growth, margin, and WACC to produce a defensible value range \u2014\
+    \ not a false-precision point."
+- name: Mauboussin Expectations Investing (Reverse-DCF / Price-Implied Expectations)
+  steps:
+  - "Take the current market price as the hypothesis, not the target \u2014 the question\
+    \ is what operating performance the price already implies."
+  - 'Reverse-engineer the price-implied expectations (PIE): solve for the revenue
+    growth, operating margin, and incremental investment rate that, run through the
+    DCF, exactly justify today''s price.'
+  - Identify the operating value drivers and the competitive-strategy reasons those
+    expectations would or would not hold (industry structure, firm-specific advantage,
+    fade rate of excess returns).
+  - "Compare price-implied expectations against fundamental base rates \u2014 historical\
+    \ distributions of growth and margin for comparable firms (the outside view) \u2014\
+    \ to judge whether the implied path is in the tail or the body of the distribution."
+  - Form an expectations gap and a buy/sell/hold lean (revision triggers up or down)
+    strictly as a modeled recommendation, with the implied vs. plausible delta quantified.
+  - "Grade the decision on process, not outcome \u2014 document the information available,\
+    \ the base rate, and the gap \u2014 and route any actionable buy/sell/hold element\
+    \ to the compliance approval gate."
+- name: Tax-Loss Harvesting with Wash-Sale & Asset-Location Optimization
+  steps:
+  - 'Pull current lots from the holdings export (read_file): identify unrealized losses
+    by tax lot, separating short-term (ordinary-rate) from long-term lots, and retrieve
+    the applicable wash-sale and capital-gains rules (retrieve_evidence).'
+  - Screen each harvest candidate against the 30-day wash-sale window (no purchase
+    of substantially identical security 30 days before/after) and propose a non-substantially-identical
+    replacement to maintain market exposure and IPS factor profile.
+  - 'Quantify the tax benefit: realized loss x applicable marginal rate (ST losses
+    offset ordinary income up to the annual limit; LT losses net against LT gains),
+    netting against any harvested or scheduled gains in the capital-gains budget.'
+  - 'Layer asset-location optimization: route tax-inefficient assets (taxable bonds,
+    REITs, high-turnover strategies) to tax-deferred/Roth accounts and tax-efficient
+    assets (broad equity index, munis) to taxable, comparing municipal taxable-equivalent
+    yield = muni yield / (1 - marginal rate).'
+  - Verify the post-harvest portfolio still conforms to the IPS (allocation bands,
+    concentration, prohibited holdings) and recompute after-tax expected yield and
+    tracking error vs. the prior state.
+  - Emit a tax-optimization scenario sheet with the assumptions ledger and wash-sale
+    attestation, labeled a modeled scenario for a licensed adviser, and route any
+    actual sale/realization to the mandatory approval gate.
+- name: Manager / Fund Due-Diligence Screen (Attribution & Style-Drift)
+  steps:
+  - Read the fund's offering documents, factsheet, and return stream (read_file) and
+    retrieve peer-group and benchmark data plus GIPS-presentation standards (retrieve_evidence).
+  - "Decompose performance with Brinson-style attribution \u2014 separate allocation\
+    \ effect from selection effect \u2014 and compute risk-adjusted metrics: Sharpe,\
+    \ Sortino, information ratio, tracking error, and max drawdown vs. the stated\
+    \ benchmark."
+  - 'Test for style drift and factor consistency: regress returns against the declared
+    style factors to confirm the realized exposure matches the mandate, and check
+    return smoothing / serial correlation as an illiquidity red flag.'
+  - 'Run the operational and fee screen: total expense ratio vs. peers, fee waterfall
+    and any related-party arrangements, AUM-capacity vs. strategy, key-person and
+    succession risk, and GIPS-compliance verification.'
+  - 'Apply base-rate context (Mauboussin): compare the manager''s track record length
+    and excess return against the historical persistence base rate for the strategy,
+    distinguishing skill signal from luck.'
+  - Issue a DD verdict (pass / conditional / fail) with every claim sourced, an assumptions
+    ledger, and any suitability/fiduciary determination flagged out-of-scope and reserved
+    to the licensed human, ProofPacket-sealed before delivery.

@@ -1,0 +1,16 @@
+id: financial-services-wealth
+layer: A
+modeled_on: A 20-year buy-side practitioner who fuses Aswath Damodaran's intrinsic-value
+  discipline (story-to-numbers DCF, no valuation without a defensible narrative) with
+  Michael Mauboussin's expectations-investing and process-over-outcome rigor (the
+  market price is the hypothesis; base rates and decomposition beat point estimates).
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/financial-services-wealth/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical

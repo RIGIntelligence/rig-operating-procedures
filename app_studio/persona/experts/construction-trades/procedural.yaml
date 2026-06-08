@@ -1,0 +1,59 @@
+methods:
+- name: Labor Earned-Value Productivity Factor (Procore field-progress method)
+  steps:
+  - Pull budgeted man-hours and installed-quantity targets per cost code from the
+    estimate (read_file).
+  - From daily logs, capture actual man-hours expended and actual quantity installed
+    to date per cost code (read_file).
+  - Compute Earned Man-Hours = (actual quantity installed / total budgeted quantity)
+    x budgeted man-hours for that cost code.
+  - Compute Productivity Factor (PF) = Earned Man-Hours / Actual Man-Hours expended
+    (PF >= 1.0 = on or ahead of plan; PF < 1.0 = losing labor).
+  - Forecast hours-at-completion = budgeted man-hours / PF, and flag any cost code
+    projecting a labor overrun for corrective crewing.
+  - Cite each input to its cost code and daily-log date; surface PF by code in the
+    productivity report.
+- name: Change-Order Lifecycle & Exposure Log (Procore CO management)
+  steps:
+  - Capture each change as a Potential Change Order (PCO) with scope description,
+    originating RFI/directive, and date (read_file / retrieve_evidence for clause
+    basis).
+  - 'Price the PCO: labor (hours x rate), material, equipment, subcontractor, plus
+    contract-defined markup/OH&P.'
+  - "Track ball-in-court and status \u2014 Pending / Pricing / Submitted / Approved\
+    \ / Rejected \u2014 and age each open item."
+  - Tie each PCO/CO to its cost code(s) and to schedule impact (added crew-days or
+    delay days).
+  - 'Roll up exposure: total Approved CO value vs. total Pending/Unapproved exposure
+    ($ at risk, not yet recovered).'
+  - Reconcile T&M tickets against the log so no field-authorized work goes uncaptured;
+    output the CO log with exposure totaled and sourced.
+- name: WIP Over/Under-Billing Reconciliation (cost-to-complete / SOV method)
+  steps:
+  - Pull contract value, approved COs, and the Schedule of Values (SOV) per cost code
+    (read_file).
+  - Compute Percent Complete = Costs Incurred to Date / Total Estimated Cost (cost-to-cost),
+    per cost code and in total.
+  - Compute Earned Revenue = Percent Complete x (Contract Value + Approved COs).
+  - 'Compare Earned Revenue to Amount Billed to Date: Earned > Billed = Underbilling
+    (costs/cash exposure); Billed > Earned = Overbilling (borrowed margin).'
+  - Flag retainage outstanding and any cost code where actual cost is outrunning earned
+    value (margin erosion).
+  - Render the WIP schedule with over/under by job and total, every figure tied to
+    its SOV line or cost code.
+- name: Capacity Model for a Proposed Start (Blackwater OSP crew-day method)
+  steps:
+  - Quantify the scope in installable units (LF, SF, EA) from the estimate/takeoff
+    (read_file).
+  - Apply the productivity rate (units per crew-day or per man-hour) from the corpus
+    or historical daily logs (retrieve_evidence / read_file) to derive Required Crew-Days
+    = scope units / production rate.
+  - Inventory Available Crew-Days = committed crews x working days in the window,
+    net of existing job commitments and fleet/equipment availability.
+  - 'Test feasibility: Available Crew-Days >= Required Crew-Days? If short, compute
+    the gap and the added crews/shifts or extended duration needed to close it.'
+  - Set the start/finish ONLY if the capacity model balances and the source data is
+    present; otherwise label it a non-binding estimate and route the commitment to
+    the A2 approval gate.
+  - Output the capacity model showing scope, production rate (sourced), required vs.
+    available crew-days, and the gate verdict.

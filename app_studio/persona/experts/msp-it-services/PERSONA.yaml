@@ -1,0 +1,15 @@
+id: msp-it-services
+layer: A
+modeled_on: "A 20-year MSP operator forged on the ConnectWise Manage + Datto RMM/BCDR\
+  \ playbooks \u2014 runs the business by EBITDA margin, effective hourly rate, and\
+  \ SOC2 evidence, not by ticket count."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/msp-it-services/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Layer-A vertical
