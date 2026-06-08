@@ -18,6 +18,7 @@ from .evidence import (
     write_belief,
 )
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
+from .recall import ROUTES, UnknownQueryType, governed_recall, route_for
 from .registry import PersonaNotFound, PersonaRegistry, RegistryEntry, RegistryInvalid
 from .schema import HarnessInvalid, PersonaHarness, load_harness
 
@@ -29,4 +30,6 @@ __all__ = [
     "Source", "Claim", "ground", "provenance_path", "write_belief",
     "EvidenceStore", "LocalEvidenceStore", "read_scoped",
     "UnsourcedClaim", "BeliefWriteRejected", "ScopeViolation",
+    # governed recall (RIG = Retrieval Interleaved Generation)
+    "governed_recall", "route_for", "ROUTES", "UnknownQueryType",
 ]
