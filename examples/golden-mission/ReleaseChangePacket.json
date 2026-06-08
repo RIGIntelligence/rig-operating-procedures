@@ -1,0 +1,1 @@
+{"packet":"ReleaseChangePacket","missionId":"rig-v1000-local-process-pack","changeType":"feature","featureFlag":"","environments":["local"],"approvalRef":"appr-v1000-001","rollbackPlan":"git revert the process-pack commits; no migration, no data change","changelogEntry":"add the v1000 process-enforcement pack"}

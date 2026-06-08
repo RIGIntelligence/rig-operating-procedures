@@ -1,0 +1,26 @@
+{
+  "packet": "PlanPacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "route": "B3",
+  "plannedOutwardActions": [],
+  "chunks": [
+    {
+      "id": "doctrine-artifact",
+      "description": "Create the canonical v1000 operating doctrine.",
+      "acceptanceCheck": "doctrine doc exists and names hard blocks; rollback tested (git revert restores prior doc).",
+      "proofCommand": "test -f docs/process/RIG-APP-STUDIO-V1000-OPERATING-DOCTRINE.md",
+      "independentlyVerifiable": true,
+      "filesAllowed": [],
+      "filesForbidden": []
+    },
+    {
+      "id": "process-harness",
+      "description": "Create a local harness for packet-chain enforcement.",
+      "acceptanceCheck": "Harness passes on example and fails on planted violations; rollback via git revert tested.",
+      "proofCommand": "python3 -m unittest tests.test_rig_v1000_harness",
+      "independentlyVerifiable": true,
+      "filesAllowed": [],
+      "filesForbidden": []
+    }
+  ]
+}

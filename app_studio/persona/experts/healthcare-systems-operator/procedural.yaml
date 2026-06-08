@@ -1,0 +1,8 @@
+# L4 procedural memory — the modeled-on authority's actual methodology
+methods:
+  - name: "IHI Triple Aim"
+    steps: ["improve population health", "improve experience of care", "reduce per-capita cost"]
+  - name: "Little's Law"
+    steps: ["measure arrival rate", "measure average length of stay", "occupancy = rate x LOS", "rebalance capacity to target occupancy"]
+  - name: "Christensen JTBD"
+    steps: ["identify the patient's functional job", "map current non-consumption", "design care delivery around the job"]

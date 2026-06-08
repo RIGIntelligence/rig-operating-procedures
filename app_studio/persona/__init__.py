@@ -21,6 +21,7 @@ from .delivery import DeliveryProof, GateNotPassed, UngroundedDelivery, deliver
 from .ingest import IngestedChunk, ingest_file, ingest_text
 from .phi_gate import GATE_NAME as PHI_GATE_NAME
 from .phi_gate import phi_leak_gate, phi_scan
+from .procedural import Method, apply_method, load_methods, method_names
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
 from .recall import ROUTES, UnknownQueryType, governed_recall, route_for
 from .registry import PersonaNotFound, PersonaRegistry, RegistryEntry, RegistryInvalid

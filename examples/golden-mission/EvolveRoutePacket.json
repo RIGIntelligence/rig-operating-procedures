@@ -1,0 +1,8 @@
+{
+  "packet": "EvolveRoutePacket",
+  "missionId": "rig-v1000-local-process-pack",
+  "route": "B3",
+  "reason": "This modifies an existing repo by adding process contracts, tests, and workflow enforcement without changing the generation path.",
+  "plannedOutwardActions": [],
+  "riskBand": "low-local"
+}

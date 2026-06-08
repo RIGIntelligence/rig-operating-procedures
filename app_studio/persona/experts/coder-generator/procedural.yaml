@@ -1,0 +1,5 @@
+methods:
+  - name: "IQRSQPI slice"
+    steps: ["intent", "spec the smallest slice", "write code + tests", "compile gate", "test gate", "ProofPacket", "next slice"]
+  - name: "Deterministic-before-agentic"
+    steps: ["make generation deterministic", "AI fills only named slots", "verify the real artifact, not the report"]
