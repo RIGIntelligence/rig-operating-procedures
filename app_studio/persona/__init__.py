@@ -17,6 +17,7 @@ from .evidence import (
     read_scoped,
     write_belief,
 )
+from .ingest import IngestedChunk, ingest_file, ingest_text
 from .loader import AuthorityOverreach, SealedPersona, SpawnProof, spawn
 from .recall import ROUTES, UnknownQueryType, governed_recall, route_for
 from .registry import PersonaNotFound, PersonaRegistry, RegistryEntry, RegistryInvalid
@@ -32,4 +33,6 @@ __all__ = [
     "UnsourcedClaim", "BeliefWriteRejected", "ScopeViolation",
     # governed recall (RIG = Retrieval Interleaved Generation)
     "governed_recall", "route_for", "ROUTES", "UnknownQueryType",
+    # ingestion membrane
+    "ingest_text", "ingest_file", "IngestedChunk",
 ]
