@@ -1,0 +1,1 @@
+{"packet":"ReleaseChangePacket","missionId":"governed-demo","changeType":"migration","featureFlag":"dual_write_enabled","environments":["staging","prod"],"approvalRef":"appr-governed-demo-001","rollbackPlan":"disable flag, drop new column (still empty), restore from verified backup","changelogEntry":"expand-contract migration for user table"}
