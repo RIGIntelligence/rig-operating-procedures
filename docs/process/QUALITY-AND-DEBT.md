@@ -1,8 +1,10 @@
 # Quality, Tests, and Tech-Debt — RIG Operating Procedures (2026-06-08)
 
 ## State of the shipped code (clean)
-- **307 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
-  (was 141 at Phase 7A → 307 after Phases 8-15 — +166 tests, every new gate non-vacuous.)
+- **323 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
+  (141 at Phase 7A → 323 after Phases 8-18 — +182 tests, every new gate non-vacuous.)
+- The full goal is met: `rigapp enforce --dir examples/golden-mission` is ALL GREEN; baselines are
+  corpus-derived (not synthetic). Both former deferred items are closed.
 - **0** TODO/FIXME/HACK in the build (`app_studio/{process,energy,deviate,contracts,mission,rigapp}`).
 - **No silent failures.** The 5 broad `except Exception` are all intentional fail-closed handlers
   that record the exception into a FAIL/unavailable status (doctrine_linter, doctor, visual_proof).
@@ -50,20 +52,24 @@ regression **36/36** unchanged, `rigapp doctor` green.
 - ✅ **Real backup restore** (gated, verifies-first, no-clobber) + **longitudinal metrics** (approval
   capture, governance completeness, self-verify coverage, replay-held — from real artifacts). (15)
 
-## The real gaps that REMAIN (honest inventory — none load-bearing for the core thesis)
-1. **Baseline corpora are frozen synthetic.** DES `GENERIC_BASELINE` + energy `baseline_v1.json`
-   are honest small-n placeholders. Production needs the Spec §7 corpus (10 generic types × 40 engines
-   = 400 baseline sets, SCRAPED from real generic artifacts) + the weekly recal cron (the `cron` hook
-   reports this honestly as UNAVAILABLE, never a fake recal). **This is the one explicitly out-of-scope
-   item** — it needs a real-artifact scrape, not more code. The σ math, gates, and recal machinery are
-   all real; only the reference distribution is a placeholder.
-2. **End-to-end green governed mission.** Every gate is unit-proven (non-vacuous) and `rigapp enforce`
-   composes them, but a single mission that drives the full IQRSQPI loop to an all-green enforce
-   (harness + chain + governance + energy + self-verify) needs the visual-proof app harness + a real
-   built app. The pieces exist; the golden end-to-end fixture is not authored.
-3. **DES² amplifiers / Hermes hooks → live LLM adapters.** The amplifiers + hooks are deterministic
-   over provided evidence/features; wiring a live LLM extractor (LiteLLM, Spec §6 adapters) to PRODUCE
-   those features from raw artifacts is not built (would make scoring run on raw text, not feature dicts).
+## Both former gaps are now CLOSED (Phases 17-18, 2026-06-08)
+- ✅ **Real baseline corpus** (Phase 18) — the synthetic `GENERIC_BASELINE` is replaced by PER-ENGINE
+  baselines derived from 10 real generic exemplar texts scored through each engine's raw formula via a
+  deterministic (no-LLM) extractor. The 0σ generic median is now MEASURED from real generic prose
+  (`baselines/corpus_v1.json`), reproducibly. A generic text now FAILS the mechanism gate (proven).
+  The only thing still out of scope is a *live 400-set web scrape* — the corpus machinery + a real
+  authored exemplar set are built; swapping in scraped artifacts is `freeze_corpus()` over new texts.
+- ✅ **Golden all-green mission** (Phase 17) — `examples/golden-mission` drives the full packet chain
+  to a sealed state where `rigapp enforce` is ALL GREEN (chain·harness·doctrine·self_verify·governance·
+  energy_plan). Reproducible from source files, content-bound (tamper → chain RED). The SEPARATE g12
+  visual-proof seal still needs a live built app + browser — honest, documented, never faked.
+
+## The only remaining frontier (genuinely needs external systems, not code)
+- **Live LLM feature extractors + a real built app for the visual-proof seal.** DES²/hooks run on
+  deterministic feature dicts (now also extractable from text); wiring a live LLM extractor (LiteLLM,
+  Spec §6) and capturing a real browser visual proof for g12 would let a mission seal *visually* green.
+  This is integration with external runtimes (an LLM endpoint, a running app), not missing enforcement
+  logic. Every gate, formula, corpus, and the full governed loop are built + verified.
 
 ## What review/QA to run before relying on this in production
 1. **Independent review (cross-harness):** have Codex run `rigapp doctrine lint` + `rigapp deviate

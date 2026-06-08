@@ -43,4 +43,6 @@ __all__ = [
     "deliver", "DeliveryProof", "UngroundedDelivery", "GateNotPassed",
     # PHI-leak hard-fail gate (healthcare)
     "phi_scan", "phi_leak_gate", "PHI_GATE_NAME",
+    # L4 procedural memory (methodology archetypes, not impersonations)
+    "Method", "load_methods", "method_names", "apply_method",
 ]
