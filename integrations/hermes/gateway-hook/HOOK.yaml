@@ -1,0 +1,4 @@
+name: rig-op-scorer
+description: Score every completed Hermes response through the RIG Deviate Engine System (DES); log RIG-L + flag generic output. Observer, non-blocking.
+events:
+  - agent:end

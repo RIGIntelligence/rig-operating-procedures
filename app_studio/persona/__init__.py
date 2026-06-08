@@ -18,6 +18,7 @@ from .evidence import (
     write_belief,
 )
 from .delivery import DeliveryProof, GateNotPassed, UngroundedDelivery, deliver
+from .engage import Engagement, engage
 from .ingest import IngestedChunk, ingest_file, ingest_text
 from .phi_gate import GATE_NAME as PHI_GATE_NAME
 from .phi_gate import phi_leak_gate, phi_scan
@@ -45,4 +46,6 @@ __all__ = [
     "phi_scan", "phi_leak_gate", "PHI_GATE_NAME",
     # L4 procedural memory (methodology archetypes, not impersonations)
     "Method", "load_methods", "method_names", "apply_method",
+    # engage — one governed call: a persona does a unit of work, sealed
+    "engage", "Engagement",
 ]
