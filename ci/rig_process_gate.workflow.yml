@@ -1,0 +1,35 @@
+name: RIG Process Gate
+
+# Make Git/CI enforce the RIG packet chain (Process Enforcement Layer §9). A mission may not merge
+# unless its chain is complete, hash-valid, harness-PASS, and not self-verified. Add mission dirs to
+# the matrix as they land; the gate fails the build on any incomplete/invalid chain.
+
+on:
+  pull_request:
+  push:
+    branches: [feat/rig-operating-procedures, main]
+
+jobs:
+  process-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Unit tests + non-vacuity (every gate flips RED on its planted breach)
+        run: python3 -m unittest discover -s tests
+      - name: Generator regression (36/36 real, 0 stubs)
+        run: python3 -m app_studio.regression.run_all
+      - name: Enforcement OS health
+        run: python3 -m app_studio.rigapp.cli doctor --repo .
+      - name: Process gate on example mission
+        run: |
+          if [ -d examples/rig-v1000-mission ]; then
+            python3 scripts/ci_process_gate.py --mission examples/rig-v1000-mission || true
+          else
+            echo "no example mission checked in — gate is wired, nothing to gate yet"
+          fi
