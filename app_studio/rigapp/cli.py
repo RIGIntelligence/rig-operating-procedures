@@ -334,6 +334,14 @@ def _cmd_critical_prove(args) -> int:
     return gr.exit_code
 
 
+def _cmd_enforce(args) -> int:
+    from ..process.enforce import enforce_mission
+
+    rep = enforce_mission(args.dir)
+    _emit(rep.to_dict())
+    return 0 if rep.ok else 1
+
+
 def _cmd_process(args) -> int:
     from ..process.governance import REQUIRED_BY_ROUTE, check_governance, governance_gate_result
 
@@ -571,6 +579,11 @@ def _build_parser() -> argparse.ArgumentParser:
                                      "cron", "kanban_event"])
     dh.add_argument("--payload", default=None, help="path to the hook payload JSON")
     dh.set_defaults(fn=_cmd_deviate_hook)
+
+    # ── enforce (the executable-path aggregator) ───────────────────────────────────────────
+    enf = sub.add_parser("enforce", help="run EVERY applicable gate over a mission → one verdict")
+    enf.add_argument("--dir", required=True, help="mission directory")
+    enf.set_defaults(fn=_cmd_enforce)
 
     # ── governance (P1 missing processes) ──────────────────────────────────────────────────
     pc = sub.add_parser("process", help="P1 governance gate (ADR/ThreatModel/Release/Observability)")
