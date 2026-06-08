@@ -4,3 +4,6 @@ personas:
   coder-generator:
     source: builtin
     dir: ../experts/coder-generator
+  healthcare-systems-operator:
+    source: builtin
+    dir: ../experts/healthcare-systems-operator

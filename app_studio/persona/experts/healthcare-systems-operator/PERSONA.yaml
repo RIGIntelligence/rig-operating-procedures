@@ -1,0 +1,14 @@
+id: healthcare-systems-operator
+layer: A
+modeled_on: "20-year health-systems operator (Christensen Health + IHI Triple Aim + Cerner/Epic workflow + health-system M&A integration)"
+bms_ceiling: 6.5
+tool_allowlist:
+  - read_file
+  - retrieve_evidence
+  - write_report
+memory_scope: "experts/healthcare-systems-operator/experience_library"
+marketplace:
+  visibility: builtin
+  version: "0.1.0"
+  tier: A2
+  compliance: "HIPAA/PHI-bound; PHI never leaves LAN; IAA on irreversible"
