@@ -1,7 +1,8 @@
 # Quality, Tests, and Tech-Debt — RIG Operating Procedures (2026-06-07)
 
 ## State of the shipped code (clean)
-- **141 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
+- **219 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
+  (was 141 before Phase 8/9/9B — +78 tests, every new gate non-vacuous.)
 - **0** TODO/FIXME/HACK in the build (`app_studio/{process,energy,deviate,contracts,mission,rigapp}`).
 - **No silent failures.** The 5 broad `except Exception` are all intentional fail-closed handlers
   that record the exception into a FAIL/unavailable status (doctrine_linter, doctor, visual_proof).
@@ -14,25 +15,41 @@
 | `rigapp/cli.py` is 433 lines (many verbs in one file) | low | split handlers into `rigapp/commands/*.py`; parser stays in `cli.py` |
 | engines have a combined test, not per-module | low | already covered behaviorally by `test_phase6b_engines`; add per-engine only if a regression appears |
 
-## The real gaps are UNBUILT SCOPE, not debt (honest inventory)
-These are documented-and-deferred, not broken. None is load-bearing for the core thesis
-("the packet chain is the only executable path"), which is fully shipped + verified.
+## What was UNBUILT and is now BUILT (Phase 8 + 9 + 9B, 2026-06-07)
+The enforcement/ops/quality surface the earlier handoff logged as deferred is now shipped + tested
+(non-vacuous, every gate flips RED on a planted breach). Full suite **219 green**, generator
+regression **36/36** unchanged, `rigapp doctor` green.
 
-1. **DES soft-engine formulas (17 cognitive + 10 nature) use principled equal-weight blends.** The
-   card gives verbatim weights for ~3 cognitive engines + the physics gates; the **Master
-   Implementation Spec [65]** carries all 40 raw formulas. NOT yet read/ported → those engines
-   blend equally over their named features. *Fix:* read Spec [65], replace `_eq(...)` with the
-   canonical weights per engine. (The framework, gate logic, RIG-L, short-circuit are all real now.)
-2. **DES² 25× amplifier layer** (Master Card §3) — the 5 inner amplifiers (Mechanism Map,
-   Source-Per-Claim, Falsification, Anti-Generic, Brier) not built.
-3. **Baseline corpora are frozen synthetic.** DES `GENERIC_BASELINE` + energy `baseline_v1.json`
+- ✅ **g10 file-boundary** (`gates/g10_file_boundary.py`) — changed⊆allowed, ∩forbidden=∅, no secret
+  shapes, chunk-mapped; default-deny on an empty allowlist. `rigapp verify boundaries`.
+- ✅ **g11 self-verify** (`gates/g11_self_verify.py`) — Generator≠Verifier; tier≥published needs an
+  independent adversarial reviewer (DES §4.2 hard-block).
+- ✅ **EVOLVE router** (`evolve/router.py`) — E_build → B1-B4/hotfix; hard ceiling → BLOCK; hard
+  triggers force B4; brownfield raises floor to B3; per-profile gate-sets (Pipelines V1-V4).
+- ✅ **Replay** (`process/replay.py`) — 11 failure classes; fixtures re-run LIVE on the real gate.
+- ✅ **PromptOps** (`process/prompt_registry.py` + `prompts/registry.json`) — validate/promote/rollback.
+- ✅ **Metrics** (`process/metrics.py`) — adherence from real mission state → `cockpit/process_metrics.*`.
+- ✅ **Backup/verify/restore** (`process/backup.py`) — tar.gz + sha256 manifest; restore is dry-run.
+- ✅ **CI process gate** (`scripts/ci_process_gate.py` + `.github/workflows/rig_process_gate.yml`).
+- ✅ **DES² 25× amplifiers** (`deviate/amplifiers.py`) — 5 amplifiers ≈ 6.55×/axis; hard-block on
+  mechanism-free/unsourced/generic at tier≥client. Overlay; base 40-engine pipeline untouched.
+- ✅ **Hermes hooks** (`deviate/hooks/`) — completion_scorer · circuit_breaker · adversarial_review ·
+  cron (honest descriptor) · kanban_event. Shell: `python3 -m app_studio.deviate.hooks <hook>`.
+
+## The real gaps that REMAIN (honest inventory — none load-bearing for the core thesis)
+1. **DES soft-engine formulas (17 cognitive + 10 nature) still use principled equal-weight blends.**
+   The card gives verbatim weights for 3 cognitive engines + the physics gates (all ported); the
+   **Master Implementation Spec [65]** carries the other 27 raw formulas and is still absent. *Fix:*
+   obtain Spec [65], replace `_eq(...)` with the canonical weights per engine. The framework, gate
+   logic, RIG-L, short-circuit, amplifiers are all real — only the 27 soft weights are principled.
+2. **Baseline corpora are frozen synthetic.** DES `GENERIC_BASELINE` + energy `baseline_v1.json`
    are honest small-n placeholders. Production needs the §9 corpus (400 baseline sets) + the weekly
-   recal cron.
-4. **Hermes hooks** (completion_scorer, circuit_breaker, adversarial_review, cron, kanban_event) —
-   the integration guide documents HOW to wire them; the hook files aren't created.
-5. **Earlier-deferred enforcement/ops surface:** g10 file-boundary + g11 self-verify gates · CI
-   process gate (`scripts/ci_process_gate.py` + workflow) · replay · prompt registry · metrics ·
-   EVOLVE router (B1-B4 auto-select) + pipelines V1-V4 · PLANFORGE energy-bridge (real count source).
+   recal cron (the `cron` hook reports this honestly as UNAVAILABLE, never a fake recal).
+3. **EVOLVE pipelines as Archon workflow YAML** — the router resolves the profile + gate-set; wiring
+   each profile as a registered Archon workflow (like the studios) is not done.
+4. **PLANFORGE energy-bridge** — a real count source feeding the energy gate from plan chunks.
+5. **Real backup restore** (currently dry-run only, by design) + longitudinal metrics (approval-
+   capture rate, prompt-test rate, replay-conversion, energy-drift need history we don't aggregate yet).
 
 ## What review/QA to run before relying on this in production
 1. **Independent review (cross-harness):** have Codex run `rigapp doctrine lint` + `rigapp deviate
