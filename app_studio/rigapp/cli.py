@@ -474,6 +474,23 @@ def _cmd_deviate_score_text(args) -> int:
     return 0 if out["status"] == "pass" else 1
 
 
+def _cmd_deviate_outcome(args) -> int:
+    from ..deviate.outcome_observer import OutcomeRecord, observe, record_prediction, record_realized
+
+    if args.cmd == "record":
+        record_prediction(OutcomeRecord(args.mission, args.artifact, predicted_rig_l=args.rigl,
+                                        tier=args.tier), ledger_dir=args.dir)
+        _emit({"ok": True, "recorded": {"mission": args.mission, "artifact": args.artifact,
+                                        "predictedRigL": args.rigl}})
+        return 0
+    if args.cmd == "realize":
+        matched = record_realized(args.mission, args.artifact, args.realized, ledger_dir=args.dir)
+        _emit({"ok": matched, "matched": matched})
+        return 0 if matched else 1
+    _emit(observe(args.dir).to_dict())
+    return 0
+
+
 def _cmd_deviate_corpus(args) -> int:
     from ..deviate.baseline_corpus import GENERIC_EXEMPLARS, build_corpus, freeze_corpus, load_corpus
     from statistics import median
@@ -611,6 +628,19 @@ def _build_parser() -> argparse.ArgumentParser:
     ds.set_defaults(fn=_cmd_deviate_score)
     de = dvsub.add_parser("engines", help="list the canonical 40-engine roster by layer")
     de.set_defaults(fn=_cmd_deviate_engines)
+    dou = dvsub.add_parser("outcome", help="§8 outcome observer — predicted-vs-realized Brier loop")
+    dousub = dou.add_subparsers(dest="cmd", required=True)
+    dor = dousub.add_parser("record", help="record a prediction (RIG-L) for an artifact")
+    dor.add_argument("--dir", default="."); dor.add_argument("--mission", required=True)
+    dor.add_argument("--artifact", required=True); dor.add_argument("--rigl", type=float, required=True)
+    dor.add_argument("--tier", default="client"); dor.set_defaults(fn=_cmd_deviate_outcome)
+    dre = dousub.add_parser("realize", help="attach a realized outcome (1 held / 0 failed)")
+    dre.add_argument("--dir", default="."); dre.add_argument("--mission", required=True)
+    dre.add_argument("--artifact", required=True); dre.add_argument("--realized", type=int, required=True, choices=[0, 1])
+    dre.set_defaults(fn=_cmd_deviate_outcome)
+    dob = dousub.add_parser("observe", help="aggregate Brier + drift signal")
+    dob.add_argument("--dir", default="."); dob.set_defaults(fn=_cmd_deviate_outcome)
+
     dco = dvsub.add_parser("corpus", help="the real per-engine baseline corpus (show / refresh)")
     dcosub = dco.add_subparsers(dest="cmd", required=True)
     dcosub.add_parser("show").set_defaults(fn=_cmd_deviate_corpus)
