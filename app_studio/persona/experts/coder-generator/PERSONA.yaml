@@ -1,0 +1,13 @@
+id: coder-generator
+layer: C
+modeled_on: "Senior Full-Stack Generator (App Studio EVOLVE/SPECTRA discipline)"
+bms_ceiling: 7.5
+tool_allowlist:
+  - read_file
+  - write_to_file
+  - run_tests
+  - py_compile
+memory_scope: "experts/coder-generator/experience_library"
+marketplace:
+  visibility: builtin
+  version: "0.1.0"

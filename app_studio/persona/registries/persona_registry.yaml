@@ -1,0 +1,6 @@
+version: 1
+# source precedence: builtin < user-global < project-local < marketplace < rig-assigned
+personas:
+  coder-generator:
+    source: builtin
+    dir: ../experts/coder-generator

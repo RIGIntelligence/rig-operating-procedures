@@ -143,6 +143,10 @@ class PlanChunk(BaseModel):
     acceptance_check: str
     proof_command: str
     independently_verifiable: bool = False            # harness requires True; model keeps it shape
+    # File-boundary declaration (Phase 8, additive — defaults keep every existing PlanPacket valid).
+    # g10_file_boundary reads these: a chunk's diff may touch only files_allowed, never files_forbidden.
+    files_allowed: list[str] = []
+    files_forbidden: list[str] = []
 
 
 class PlanPacket(BasePacket):
