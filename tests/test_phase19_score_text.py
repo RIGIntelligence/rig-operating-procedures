@@ -50,10 +50,11 @@ class TestScoreText(unittest.TestCase):
         self.assertEqual(r["weakestGate"], "FineTuning")
 
     def test_features_from_text_skips_physics_without_state(self):
-        by_engine = features_from_text(STRONG, mode="doctrine")
+        by_engine, source = features_from_text(STRONG, mode="doctrine")
         # physics engines (no raw_fn, no supplied state) are absent from the extracted map
         self.assertNotIn("FineTuning", by_engine)
         self.assertIn("MechanismFurnace", by_engine)
+        self.assertEqual(source, "deterministic")
 
     def test_completion_scorer_accepts_text(self):
         from app_studio.deviate.hooks import completion_scorer

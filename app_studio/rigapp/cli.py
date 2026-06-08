@@ -468,7 +468,7 @@ def _cmd_deviate_score_text(args) -> int:
     from ..deviate.score_text import score_text
 
     text = Path(args.file).read_text(encoding="utf-8")
-    out = score_text(text, tier=args.tier, mode=args.mode)
+    out = score_text(text, tier=args.tier, mode=args.mode, use_llm=args.llm)
     out.pop("extractedFeatures", None) if args.brief else None
     _emit(out)
     return 0 if out["status"] == "pass" else 1
@@ -651,6 +651,8 @@ def _build_parser() -> argparse.ArgumentParser:
                      choices=["internal_note", "internal_artifact", "client", "published", "doctrine", "civilization"])
     dst.add_argument("--mode", default="standard", choices=["quick", "standard", "doctrine"])
     dst.add_argument("--brief", action="store_true", help="omit the extracted-features audit trail")
+    dst.add_argument("--llm", action="store_true",
+                     help="use the live LLM extractor (Ollama); honest fallback to deterministic on failure")
     dst.set_defaults(fn=_cmd_deviate_score_text)
     da = dvsub.add_parser("amplify", help="DES² 5-amplifier overlay over an artifact's evidence")
     da.add_argument("--evidence", required=True, help="path to amplifier-evidence JSON")
