@@ -88,13 +88,13 @@ seal** (real Chromium) · 8. self-audit **0/51** docs below RIG-L 3.0 · 9. **li
 1. **Independent review (cross-harness):** have Codex run `rigapp doctrine lint` + `rigapp deviate
    score` + `rigapp packet verify` on a real mission — the card mandates the reviewer not be the
    author. (This repo's own `/code-review` or `codex review` works.)
-2. **Adversarial gate re-prove:** the test suite already plants a failure per gate; re-run
-   `python3 -m unittest discover -s tests` after any change — `MIN_REAL_TESTS` only rises.
-3. **Read Spec [65], port the 40 real formulas** (gap #1) before using DES scores as a ship gate on
-   real artifacts — until then DES enforces the *architecture* (layers, short-circuit, RIG-L, tiers)
-   faithfully but the soft-engine *weights* are principled, not canonical.
-4. **Build the real baselines** (gap #3) before trusting absolute σ values; the gate logic is sound,
-   the reference distribution is a placeholder.
+2. **Adversarial gate re-prove:** the test suite plants a failure per gate (64 planted-RED assertions);
+   re-run `python3 -m unittest discover -s tests` after any change — the count only rises.
+3. **Canonical formulas — DONE.** All 40 are ported from Spec [65] (Phase 10); DES scores real
+   artifacts via `deviate score-text` (deterministic) or `--llm` (live).
+4. **Baselines — DONE (with a caveat).** Per-engine baselines are corpus-derived from real generic
+   exemplars (Phase 18). For absolute-σ confidence at production scale, grow the exemplar set toward
+   Spec §7's 400 real artifacts and `cron` will re-freeze — the machinery is built; only more data helps.
 
 ## Definition of "production-ready DES" (from Master Card §10, honest delta)
 Shipped: 40 engines registered ✓ · 3-layer gate ordering + physics short-circuit ✓ · RIG-L
