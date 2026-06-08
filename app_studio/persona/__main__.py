@@ -13,9 +13,12 @@ import json
 import sys
 from pathlib import Path
 
+from .evidence import PersistentEvidenceStore
+from .ingest import ingest_file
 from .loader import AuthorityOverreach, spawn
 from .memory import memory_stack
 from .procedural import method_names
+from .recall import governed_recall
 from .registry import PersonaNotFound, PersonaRegistry
 from .schema import HarnessInvalid
 
@@ -72,6 +75,37 @@ def _cmd_spawn(args) -> int:
     return 0
 
 
+def _cmd_ingest(args) -> int:
+    """Ingest a real file into a persona's persistent, scope-bound semantic memory (L3)."""
+    reg = _registry(args)
+    try:
+        s = spawn(args.persona_id, reg)
+    except (PersonaNotFound, HarnessInvalid, AuthorityOverreach) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    store = PersistentEvidenceStore()
+    chunks = ingest_file(args.path, source_kind=args.kind, store=store,
+                         scope=s.harness.memory_scope)
+    print(json.dumps({"ok": True, "persona": s.harness.id, "scope": s.harness.memory_scope,
+                      "source": str(args.path), "chunks_ingested": len(chunks)}, indent=2))
+    return 0
+
+
+def _cmd_recall(args) -> int:
+    """Recall grounded claims from a persona's persistent memory — scope-firewalled."""
+    reg = _registry(args)
+    try:
+        s = spawn(args.persona_id, reg)
+    except (PersonaNotFound, HarnessInvalid, AuthorityOverreach) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    out = governed_recall(s, PersistentEvidenceStore(), args.query, query_type=args.query_type)
+    print(json.dumps({"persona": s.harness.id, "query": args.query, "hits": len(out),
+                      "claims": [{"text": c.text[:200], "source": c.source.pointer if c.source else None}
+                                 for c in out[:10]]}, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app_studio.persona", description="RIG Persona OS")
     p.add_argument("--registry", default=str(_DEFAULT_REGISTRY))
@@ -84,6 +118,16 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("persona_id")
     sp.add_argument("--tool", action="append", help="request a tool (repeatable)")
     sp.set_defaults(fn=_cmd_spawn)
+    ig = sub.add_parser("ingest", help="ingest a real file into a persona's persistent memory")
+    ig.add_argument("persona_id")
+    ig.add_argument("path")
+    ig.add_argument("--kind", default="doc", help="source kind (book/sop/doc/code/paper)")
+    ig.set_defaults(fn=_cmd_ingest)
+    rc = sub.add_parser("recall", help="recall grounded claims from a persona's persistent memory")
+    rc.add_argument("persona_id")
+    rc.add_argument("query")
+    rc.add_argument("--query-type", default="fact_check")
+    rc.set_defaults(fn=_cmd_recall)
     args = p.parse_args(argv)
     return args.fn(args)
 

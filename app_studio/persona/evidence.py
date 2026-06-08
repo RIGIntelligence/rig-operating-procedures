@@ -15,8 +15,11 @@ Enforced here:
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol
 
 # Mandatory fields on every memory write (card: "Memory write gate").
@@ -114,6 +117,59 @@ class LocalEvidenceStore:
 
     def get(self, scope: str, query: str) -> list[Claim]:
         return [c for c in self._by_scope.get(scope, []) if query.lower() in c.text.lower()]
+
+
+PERSISTENT_DIR = Path(os.path.expanduser("~/.rig/persona-memory/semantic"))
+
+
+def _claim_to_dict(c: Claim) -> dict:
+    s = c.source
+    return {
+        "text": c.text, "confidence": c.confidence, "scope": c.scope,
+        "source": None if s is None else {"id": s.id, "kind": s.kind, "pointer": s.pointer, "sha256": s.sha256},
+    }
+
+
+def _claim_from_dict(d: dict) -> Claim:
+    s = d.get("source")
+    src = None if s is None else Source(id=s["id"], kind=s["kind"], pointer=s["pointer"], sha256=s.get("sha256", ""))
+    return Claim(text=d["text"], source=src, confidence=d.get("confidence", 0.0), scope=d.get("scope", ""))
+
+
+@dataclass
+class PersistentEvidenceStore:
+    """Durable, scope-partitioned EvidenceStore — jsonl on disk under ~/.rig/persona-memory/semantic.
+
+    Same contract as LocalEvidenceStore (the namespace firewall still lives at read_scoped time),
+    but a persona's grounded memory survives across processes. This is what makes Layer-B memory
+    actually persist Mike's real corpus, not just an in-process fixture. Qdrant/pgvector replace
+    this behind the same protocol later.
+    """
+
+    root: Path = field(default_factory=lambda: PERSISTENT_DIR)
+
+    def _path(self, scope: str) -> Path:
+        return self.root / (hashlib.sha256(scope.encode()).hexdigest()[:24] + ".jsonl")
+
+    def put(self, scope: str, claim: Claim) -> None:
+        ground(claim)  # unsourced claims never persist
+        p = self._path(scope)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(_claim_to_dict(claim)) + "\n")
+
+    def get(self, scope: str, query: str) -> list[Claim]:
+        p = self._path(scope)
+        if not p.is_file():
+            return []
+        out: list[Claim] = []
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            c = _claim_from_dict(json.loads(line))
+            if query.lower() in c.text.lower():
+                out.append(c)
+        return out
 
 
 def read_scoped(store: EvidenceStore, persona_memory_scope: str, requested_scope: str,

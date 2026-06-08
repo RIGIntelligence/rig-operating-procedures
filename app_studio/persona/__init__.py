@@ -9,6 +9,7 @@ from .evidence import (
     Claim,
     EvidenceStore,
     LocalEvidenceStore,
+    PersistentEvidenceStore,
     ScopeViolation,
     Source,
     UnsourcedClaim,
@@ -42,7 +43,7 @@ __all__ = [
     "spawn", "SealedPersona", "SpawnProof", "AuthorityOverreach",
     # EvidenceGraph
     "Source", "Claim", "ground", "provenance_path", "write_belief",
-    "EvidenceStore", "LocalEvidenceStore", "read_scoped",
+    "EvidenceStore", "LocalEvidenceStore", "PersistentEvidenceStore", "read_scoped",
     "UnsourcedClaim", "BeliefWriteRejected", "ScopeViolation",
     # governed recall (RIG = Retrieval Interleaved Generation)
     "governed_recall", "route_for", "ROUTES", "UnknownQueryType",
