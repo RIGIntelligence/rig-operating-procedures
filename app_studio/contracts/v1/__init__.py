@@ -14,6 +14,8 @@ from .packets import (
     EvolveRoutePacket,
     CommandOutput, ArtifactHash, HashChain, CriticalResult, ProofPacket,
     CriticalGateSla, CriticalProcessItem, CriticalProcessPacket,
+    DecisionOption, ArchitectureDecisionPacket, Threat, ThreatModelPacket,
+    ReleaseChangePacket, Slo, ObservabilityPacket,
     PACKET_BY_FILENAME, PACKET_BY_NAME,
 )
 
@@ -29,5 +31,7 @@ __all__ = [
     "EvolveRoutePacket",
     "CommandOutput", "ArtifactHash", "HashChain", "CriticalResult", "ProofPacket",
     "CriticalGateSla", "CriticalProcessItem", "CriticalProcessPacket",
+    "DecisionOption", "ArchitectureDecisionPacket", "Threat", "ThreatModelPacket",
+    "ReleaseChangePacket", "Slo", "ObservabilityPacket",
     "PACKET_BY_FILENAME", "PACKET_BY_NAME",
 ]

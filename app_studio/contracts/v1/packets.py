@@ -249,6 +249,81 @@ class CriticalProcessPacket(BasePacket):
     processes: list[CriticalProcessItem] = []         # 3-5 bound is policy (Phase 5 gate)
 
 
+# ── P1 Missing Proprietary Processes (Missing Processes Map card) ────────────────────────────
+# Each missing process becomes: packet schema → validator → EVOLVE gate → ProofPacket evidence.
+# These are ADDITIVE governance packets (not in the v1000 packetOrder); a mission seals them when
+# its EVOLVE route demands them (B4 → ADR + ThreatModel + Release + Observability).
+
+class DecisionOption(BaseModel):
+    model_config = _SUB_CONFIG
+    name: str
+    tradeoffs: str = ""
+    rejected_reason: str = ""
+
+
+class ArchitectureDecisionPacket(BasePacket):
+    """ADR/RFC — why one architecture was chosen over another (Missing Processes Map §1)."""
+    packet: Literal["ArchitectureDecisionPacket"] = "ArchitectureDecisionPacket"
+    mission_id: str
+    title: str
+    context: str
+    options_considered: list[DecisionOption] = []
+    chosen: str                                   # must match one option name (validator)
+    rationale: str
+    consequences: str = ""
+    reversible: bool = True
+
+
+class Threat(BaseModel):
+    model_config = _SUB_CONFIG
+    id: str
+    category: str                                 # STRIDE: spoofing/tampering/repudiation/...
+    description: str
+    mitigation: str = ""                          # empty mitigation is a validator FAIL
+
+
+class ThreatModelPacket(BasePacket):
+    """Security/Privacy/Threat model (Missing Processes Map §3) — before auth/payments/PII/uploads."""
+    packet: Literal["ThreatModelPacket"] = "ThreatModelPacket"
+    mission_id: str
+    assets: list[str] = []
+    trust_boundaries: list[str] = []
+    threats: list[Threat] = []
+    residual_risks: list[str] = []
+    pii_handled: bool = False
+
+
+class ReleaseChangePacket(BasePacket):
+    """Release/Change management (Missing Processes Map §4) — flags, environments, rollback."""
+    packet: Literal["ReleaseChangePacket"] = "ReleaseChangePacket"
+    mission_id: str
+    change_type: str                              # feature | fix | migration | infra
+    feature_flag: str = ""
+    environments: list[str] = []
+    approval_ref: str = ""                        # ApprovalPacket id for B3/B4 (validator)
+    rollback_plan: str = ""                       # empty on a high-blast change is a FAIL
+    changelog_entry: str = ""
+
+
+class Slo(BaseModel):
+    model_config = _SUB_CONFIG
+    name: str
+    target: str                                   # e.g. "p95 < 200ms", "99.9% availability"
+    alert: str = ""                               # empty alert on an SLO is a validator FAIL
+
+
+class ObservabilityPacket(BasePacket):
+    """Observability/Operations (Missing Processes Map §5) — logs, metrics, traces, SLOs, runbook."""
+    packet: Literal["ObservabilityPacket"] = "ObservabilityPacket"
+    mission_id: str
+    slos: list[Slo] = []
+    metrics: list[str] = []
+    has_logging: bool = False
+    has_tracing: bool = False
+    dashboards: list[str] = []
+    runbook_ref: str = ""
+
+
 # ── Registry ──────────────────────────────────────────────────────────────────────────────
 # Maps the harness packet filename -> typed model. Keyed by the names in rules.json packetOrder
 # (DoneContract.md is prose, not a JSON packet; CriticalProcessPacket is additive, not in the
@@ -265,10 +340,15 @@ PACKET_BY_FILENAME: dict[str, type[BasePacket]] = {
     "ProofPacket.json": ProofPacket,
 }
 
-# Keyed by the `packet` discriminator literal (no .json), incl. the additive CriticalProcessPacket.
+# Additive governance packets (not in the v1000 packetOrder; sealed when the EVOLVE route demands).
+_GOVERNANCE_PACKETS = (
+    ArchitectureDecisionPacket, ThreatModelPacket, ReleaseChangePacket, ObservabilityPacket,
+)
+
+# Keyed by the `packet` discriminator literal (no .json), incl. additive CriticalProcess + governance.
 PACKET_BY_NAME: dict[str, type[BasePacket]] = {
     cls.model_fields["packet"].default: cls  # type: ignore[union-attr]
-    for cls in (*PACKET_BY_FILENAME.values(), CriticalProcessPacket)
+    for cls in (*PACKET_BY_FILENAME.values(), CriticalProcessPacket, *_GOVERNANCE_PACKETS)
 }
 
 __all__ = [
@@ -282,5 +362,7 @@ __all__ = [
     "EvolveRoutePacket",
     "CommandOutput", "ArtifactHash", "HashChain", "CriticalResult", "ProofPacket",
     "CriticalGateSla", "CriticalProcessItem", "CriticalProcessPacket",
+    "DecisionOption", "ArchitectureDecisionPacket", "Threat", "ThreatModelPacket",
+    "ReleaseChangePacket", "Slo", "ObservabilityPacket",
     "PACKET_BY_FILENAME", "PACKET_BY_NAME",
 ]

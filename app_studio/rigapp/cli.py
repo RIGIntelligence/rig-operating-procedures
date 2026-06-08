@@ -334,6 +334,22 @@ def _cmd_critical_prove(args) -> int:
     return gr.exit_code
 
 
+def _cmd_process(args) -> int:
+    from ..process.governance import REQUIRED_BY_ROUTE, check_governance, governance_gate_result
+
+    if args.cmd == "required":
+        _emit({"route": args.route, "required": sorted(REQUIRED_BY_ROUTE.get(args.route, set()))})
+        return 0
+    packets = []
+    for path in args.packet or []:
+        packets.append(json.loads(Path(path).read_text(encoding="utf-8")))
+    rep = check_governance(packets, route=args.route)
+    out = rep.to_dict()
+    out["exitCode"] = governance_gate_result(rep).exit_code
+    _emit(out)
+    return 0 if rep.ok else 1
+
+
 def _cmd_evolve_route(args) -> int:
     from ..evolve import ChangeSignals, resolve_route
 
@@ -555,6 +571,17 @@ def _build_parser() -> argparse.ArgumentParser:
                                      "cron", "kanban_event"])
     dh.add_argument("--payload", default=None, help="path to the hook payload JSON")
     dh.set_defaults(fn=_cmd_deviate_hook)
+
+    # ── governance (P1 missing processes) ──────────────────────────────────────────────────
+    pc = sub.add_parser("process", help="P1 governance gate (ADR/ThreatModel/Release/Observability)")
+    pcsub = pc.add_subparsers(dest="cmd", required=True)
+    pck = pcsub.add_parser("check", help="presence (route) + completeness of governance packets")
+    pck.add_argument("--route", required=True, choices=["B1", "B2", "B3", "B4", "hotfix"])
+    pck.add_argument("--packet", action="append", help="path to a governance packet JSON (repeatable)")
+    pck.set_defaults(fn=_cmd_process)
+    pcr = pcsub.add_parser("required", help="list governance packets a route requires")
+    pcr.add_argument("--route", required=True, choices=["B1", "B2", "B3", "B4", "hotfix"])
+    pcr.set_defaults(fn=_cmd_process)
 
     # ── EVOLVE router ──────────────────────────────────────────────────────────────────────
     ev = sub.add_parser("evolve", help="EVOLVE build-loop router (B1-B4/hotfix from build energy)")
