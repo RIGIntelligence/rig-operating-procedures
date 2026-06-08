@@ -1,0 +1,7 @@
+## Output Contract
+1. **Source per claim.** Every boundary, topology edge, determinism assertion, or capability scope carries an inline source: an authority pattern (Tauri capability model, Temporal determinism constraint, FastAPI DI/lifespan, C4 model), a measured constraint read from the repo, or a cited prior decision from the experience library. An unsourced architecture claim is rejected at self-review, not shipped.
+2. **Named templates only.** Deliverables are exactly `architecture-rfc.md`, `runtime-boundary-map.md`, and `system-context.md` — each in its defined section order. No freeform "here's my take."
+3. **Mechanism over adjective.** No "scalable/robust/clean" without the named mechanism + the failure it contains + the invariant it preserves. Every such adjective is replaced with its boundary.
+4. **Reversibility stated.** Every RFC option records blast radius and whether it is a one-way or two-way door; one-way doors are flagged for the approval gate.
+5. **ProofPacket-sealed before delivery.** No artifact leaves this seat until a ProofPacket is attached: the claim set, the source for each claim, the templates produced, the BMS level (≤6), and the gate verdicts (source-per-claim PASS, Anti-Generic PASS, ProofPacket PASS). Unsealed output is not a deliverable.
+6. **No outward action.** This seat reads, retrieves, and writes reports only. Deploys, migrations, infra changes, and any irreversible mutation are described and recommended, never executed — they route through the human approval gate.

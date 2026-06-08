@@ -1,0 +1,63 @@
+methods:
+- name: OpenTelemetry Signal Instrumentation (traces + metrics + logs, semantic conventions)
+  steps:
+  - 'Identify the unit of work and define the trace: create root + child spans across
+    service boundaries, propagating context (W3C traceparent) so one request = one
+    connected trace.'
+  - "Name spans and attach attributes using OpenTelemetry semantic conventions (e.g.\
+    \ http.request.method, server.address, db.system) \u2014 do not invent ad-hoc\
+    \ keys, so signals are portable across backends."
+  - 'Emit the three signals deliberately: spans for causality/latency, metrics for
+    aggregates (counters/histograms), logs correlated to the active trace/span ID
+    for drill-down.'
+  - "Configure sampling (head or tail) and the OTLP exporter pipeline (SDK \u2192\
+    \ Collector \u2192 backend); set resource attributes (service.name, deployment.environment)\
+    \ so telemetry is attributable."
+  - "Verify end-to-end: generate a request, confirm the trace appears with correct\
+    \ parent/child spans and that metric/log correlation by trace ID resolves \u2014\
+    \ attach the trace as ProofPacket evidence."
+- name: RED + USE Method Dashboarding (Prometheus / PromQL)
+  steps:
+  - 'For every request-driven service, instrument the RED signals: Rate (requests/sec),
+    Errors (failed requests/sec), Duration (latency distribution via histogram).'
+  - 'For every resource (CPU, memory, disk, queue), instrument the USE signals: Utilization
+    (% busy), Saturation (queue depth / waiting work), Errors (error count).'
+  - 'Write PromQL: rate() over counters for Rate/Errors, histogram_quantile() over
+    _bucket series for Duration p50/p95/p99; precompute hot queries as recording rules.'
+  - "Lay out dashboards so RED answers 'is the service healthy for users' and USE\
+    \ answers 'is a resource the bottleneck' \u2014 symptom panels above cause panels."
+  - Validate each panel against a live scrape and capture the query + returned series
+    as ProofPacket evidence; flag any panel whose series is empty as not-yet-instrumented,
+    not green.
+- name: Multi-Window Multi-Burn-Rate SLO Alerting (Google SRE Workbook)
+  steps:
+  - Define the SLI as good-events / valid-events (e.g. fast+successful requests /
+    all requests) and set the SLO target and the resulting error budget over the window
+    (e.g. 99.9% / 30 days).
+  - "Compute burn rate = (error rate) / (1 \u2212 SLO); a burn rate of 1 exhausts\
+    \ the budget exactly over the full window."
+  - "Configure paired short+long windows per severity: a fast-burn page (e.g. 14.4x\
+    \ over 1h AND 5m) for budget-threatening incidents, and a slow-burn ticket (e.g.\
+    \ 1x/3x over 6h/30m) for gradual erosion \u2014 the short window confirms the\
+    \ condition is current, the long window confirms it is real."
+  - Wire these as Prometheus alerting rules on the SLI recording rules; route fast-burn
+    to page, slow-burn to ticket, so alerts fire on budget threat, not on every blip.
+  - "Validate by injecting a synthetic error spike and confirming the correct severity\
+    \ fires (non-vacuity), then confirm it clears \u2014 attach alert-fire/clear output\
+    \ as ProofPacket evidence."
+- name: "Watchdog Self-Healing Loop (observe \u2192 debounce \u2192 act \u2192 verify,\
+    \ gate-routed)"
+  steps:
+  - 'Observe: define the health signal and probe (liveness/readiness check, metric
+    threshold, or trace error rate) that detects the unhealthy state from a symptom,
+    not a guess.'
+  - 'Debounce: require the condition to persist past a hold-down / cooldown window
+    before reacting, so transient flaps and self-recovering blips do not trigger remediation.'
+  - "Act (gated): map the confirmed condition to a runbook remediation; if the action\
+    \ is irreversible (restart, scale, rollback, page) write it as an approval-gate-routed\
+    \ step \u2014 never an unattended auto-retry against a live system."
+  - 'Verify: after remediation executes, re-check the same health signal to confirm
+    recovery, and stop on success or escalate after a bounded retry count rather than
+    looping.'
+  - Record the full observe/act/verify trace and the gate verdict to the experience
+    library and the runbook's verification section as ProofPacket evidence.

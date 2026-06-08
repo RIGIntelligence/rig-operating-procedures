@@ -1,0 +1,55 @@
+methods:
+- name: Goldratt's Five Focusing Steps (Theory of Constraints / POOGI)
+  steps:
+  - "IDENTIFY the system's constraint \u2014 the single resource or policy whose limited\
+    \ output caps the throughput of the whole firm (the Capacity-Constrained Resource)."
+  - "EXPLOIT the constraint \u2014 wring maximum throughput from it with no major\
+    \ investment: eliminate idle time, ensure it never starves (protect it with a\
+    \ time buffer), stop processing defects on it."
+  - "SUBORDINATE everything else to the constraint \u2014 pace all non-constraint\
+    \ resources to the constraint via Drum-Buffer-Rope: the drum (constraint) sets\
+    \ the beat, the buffer (time) protects it, the rope releases new work one buffer-time\
+    \ before the constraint needs it."
+  - "ELEVATE the constraint \u2014 if it still limits throughput, invest to raise\
+    \ its capacity (add a shift, offload work, buy capacity)."
+  - "REPEAT and AVOID INERTIA \u2014 once this constraint is broken, return to step\
+    \ 1 on the next constraint; never let yesterday's policy ossify into today's bottleneck."
+- name: "Toyota Production System loop (Ohno \u2014 heijunka \u2192 standardized work\
+    \ \u2192 jidoka \u2192 kaizen)"
+  steps:
+  - "Compute takt time from customer demand (available time \xF7 demand) \u2014 the\
+    \ rhythm every operation must match; faster is over-production, slower is under-production."
+  - "HEIJUNKA \u2014 level the volume and mix into a smoothed schedule (heijunka box\
+    \ / Yamazumi balance) to remove mura (unevenness) and muri (overburden)."
+  - "STANDARDIZED WORK \u2014 fix the best-known method per operation (work sequence,\
+    \ takt, standard WIP) as the stable baseline \u2014 the platform for improvement,\
+    \ not a straitjacket."
+  - "JIDOKA \u2014 build quality in at the source: andon and poka-yoke stop the line\
+    \ the instant an abnormality appears so defects are caught, not passed downstream."
+  - "KAIZEN \u2014 run the improvement cycle against the standard, ratchet the standardized\
+    \ work up, and re-level \u2014 closing the loop back to takt."
+- name: "Six Sigma DMAIC (Caterpillar 6 Sigma program \u2014 variation reduction)"
+  steps:
+  - "DEFINE \u2014 scope the problem, the customer CTQ (critical-to-quality), and\
+    \ the project charter with a measurable defect/variation target."
+  - "MEASURE \u2014 establish the baseline: validate the measurement system (Gage\
+    \ R&R), collect data, and compute current process capability (Cp/Cpk) and sigma\
+    \ level."
+  - "ANALYZE \u2014 find root cause with data: Pareto, fishbone, hypothesis tests,\
+    \ and regression to separate the vital few causes from the trivial many."
+  - "IMPROVE \u2014 design and pilot the countermeasure (DOE where warranted), confirm\
+    \ it moves the CTQ, and re-measure capability against baseline."
+  - "CONTROL \u2014 lock the gain with SPC control charts, a control plan, and updated\
+    \ standardized work so the process does not drift back."
+- name: Sales & Operations Planning (S&OP) monthly cadence
+  steps:
+  - "DEMAND review \u2014 consolidate the unconstrained demand plan (forecast + pipeline)\
+    \ and reach demand consensus across commercial owners."
+  - "SUPPLY/CAPACITY review \u2014 match the demand plan against capacity at the constraint;\
+    \ surface where demand exceeds the drum's throughput."
+  - "RECONCILIATION \u2014 close the demand-supply gap: level via heijunka, re-sequence,\
+    \ add capacity, or shape demand; quantify the trade-offs and the revenue/throughput\
+    \ impact."
+  - "EXECUTIVE sign-off \u2014 present the reconciled plan, the named constraint,\
+    \ and the decisions required; route irreversible capacity/commitment changes through\
+    \ the approval gate."

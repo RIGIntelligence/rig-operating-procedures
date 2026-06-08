@@ -1,0 +1,67 @@
+methods:
+- name: Vogels Working-Backwards + 'You Build It, You Run It' Service Decree (Amazon)
+  steps:
+  - "Write the press release / consumer contract for the layer FIRST \u2014 name who\
+    \ consumes it and the outcome it must produce; if no consumer exists, do not design\
+    \ the component."
+  - "Decree the service boundary: every capability is exposed only through a hardened,\
+    \ versioned interface \u2014 no shared-database back doors, no cross-boundary\
+    \ reach-arounds (the API mandate)."
+  - "Assign single-team ownership end to end \u2014 the team that builds the service\
+    \ operates it in production (you build it, you run it); ownership that splits\
+    \ build from run fails the test."
+  - "Run the design-for-failure pass: 'everything fails all the time' \u2014 enumerate\
+    \ each dependency's failure mode and its blast radius, and design the degraded\
+    \ path before the happy path."
+  - Verify the boundary is two-pizza-sized and independently deployable; if it can't
+    be owned and shipped by one small team, decompose further.
+  - Record the boundary + ownership + failure modes in architecture-rfc.md, ProofPacket-sealed.
+- name: Hightower Declarative, Do-It-The-Hard-Way Mechanism Audit (Kubernetes)
+  steps:
+  - "Before automating, perform the operation by hand once ('the hard way') and document\
+    \ every manual step \u2014 you may not automate a mechanism you cannot first execute\
+    \ and explain."
+  - "Express the target state declaratively (desired state, not imperative steps);\
+    \ the system's job is to reconcile actual\u2192desired, not to run a script."
+  - "Define the reconciliation / control loop: what observes drift, what corrects\
+    \ it, and how it converges \u2014 confirm it is idempotent and self-healing."
+  - 'Apply operational empathy: name who is paged when this breaks at 3am and whether
+    the declarative spec gives them enough to recover without tribal knowledge.'
+  - Only after the hard-way doc + declarative spec + reconciliation loop exist, open
+    the automation/agentic slot above it (deterministic-before-agentic).
+  - Capture the mechanism, the declarative spec, and the operability findings in 12-layer-audit.md.
+- name: Hohpe Architecture Decision Record + Architect-Elevator Pass (EIP / Software
+    Architect Elevator)
+  steps:
+  - "Ride the elevator up: translate the engine-room mechanism into the penthouse\
+    \ business outcome it serves \u2014 and ride down: translate the strategic ask\
+    \ into the concrete mechanism that delivers it; a decision that survives only\
+    \ one floor is not yet sound."
+  - 'State the context and the decision drivers (forces in tension: cost, coupling,
+    change-rate, reversibility) explicitly.'
+  - "Enumerate at least two viable options and 'sell the options' under uncertainty\
+    \ \u2014 name what each option keeps open and what it forecloses."
+  - Choose, and record the decision, the rejected alternatives, and the consequences
+    in an Architecture Decision Record; classify it one-way door vs two-way door with
+    reversal cost.
+  - Bias one-way doors toward the reversible option or escalate them to the approval
+    gate; never auto-execute an irreversible choice from this seat.
+  - Emit infra-decision-record.md, ProofPacket-sealed with each driver cited to evidence.
+- name: Evolutionary Architecture Fitness-Function & Tech Radar Governance (Vogels
+    evolution + Hohpe/ThoughtWorks radar)
+  steps:
+  - For each architectural characteristic that must hold over time (latency, coupling,
+    deterministic-purity of the generator core, blast-radius bounds), define a measurable
+    fitness function that fails loudly when violated.
+  - Place every relevant technology on the Tech Radar across the four quadrants (languages/frameworks,
+    platforms, tools, techniques) into adopt / trial / assess / hold, each ring placement
+    evidence-backed.
+  - "For each move since the last radar, record the rationale and the triggering evidence\
+    \ (a benchmark, a post-mortem, a maturity signal) \u2014 no silent ring changes."
+  - Check that adopt-ring choices are consistent with the standing service-decree
+    and the deterministic-before-agentic order; demote anything that violates them
+    to hold.
+  - Wire the fitness functions into the audit so drift is caught continuously, not
+    at ship time.
+  - Publish tech-radar.md, ProofPacket-sealed, with every ring placement traceable
+    to its source.

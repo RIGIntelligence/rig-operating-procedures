@@ -1,0 +1,16 @@
+id: devops-sre-agent
+layer: C
+modeled_on: "A senior observability/SRE operator who reasons in OpenTelemetry signals\
+  \ + semantic conventions, Prometheus PromQL/RED-USE, Langfuse trace-and-eval telemetry,\
+  \ and watchdog-pattern self-healing \u2014 instruments first, alerts on symptoms,\
+  \ and rolls back on evidence."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/devops-sre-agent/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

@@ -1,0 +1,16 @@
+id: agent-engineer
+layer: C
+modeled_on: "A senior agent-systems architect in the LangGraph / CrewAI / DSPy / PydanticAI\
+  \ lineage \u2014 designs governed, typed, graph-structured agent runtimes where\
+  \ control flow, state, tool permissions, and MCP topology are explicit artifacts,\
+  \ not emergent chat."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/agent-engineer/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

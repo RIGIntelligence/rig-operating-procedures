@@ -1,0 +1,15 @@
+id: chief-revenue-officer
+layer: C
+modeled_on: "A recurring-revenue architect in the Jacco van der Kooij / Winning by\
+  \ Design tradition who runs the Bowtie funnel by the math and qualifies every deal\
+  \ through MEDDPICC and SPICED \u2014 never by gut."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/chief-revenue-officer/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 1 C-suite

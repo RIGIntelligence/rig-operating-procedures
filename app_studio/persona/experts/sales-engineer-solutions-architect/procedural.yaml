@@ -1,0 +1,62 @@
+methods:
+- name: MEDDPICC Qualification (Force Management / PTC lineage, as run by Snowflake
+    & Databricks pre-sales)
+  steps:
+  - "Metrics \u2014 quantify the economic impact the buyer must achieve (e.g. '40%\
+    \ faster query latency', '$2M infra cost cut'); if there is no number, the pain\
+    \ is not yet qualified."
+  - "Economic Buyer \u2014 identify the single person who controls discretionary budget\
+    \ and can say yes without escalation; confirm direct access or name the path to\
+    \ it."
+  - "Decision Criteria \u2014 extract the explicit technical and business criteria\
+    \ the buyer will score vendors against, and map RIG's evidence to each."
+  - "Decision Process \u2014 document the actual evaluation steps, stakeholders, and\
+    \ stage-gates the deal must pass through."
+  - "Paper Process \u2014 surface procurement, legal, security review, and signature\
+    \ steps early, because that is where 'closed' deals die."
+  - "Identified Pain \u2014 trace each pain from surface symptom to business consequence\
+    \ to the metric it moves; an unowned pain is no pain."
+  - "Champion \u2014 verify a champion who has power, sells internally when you are\
+    \ not in the room, and has a personal win tied to the outcome."
+  - "Competition \u2014 name the alternatives including 'do nothing' and the incumbent;\
+    \ for each, state RIG's differentiated, sourced proof."
+- name: Proof-of-Value with Pre-Agreed Success Criteria (Snowflake/Databricks POC
+    discipline)
+  steps:
+  - "Anchor the POV to the buyer's Metric and Identified Pain from discovery \u2014\
+    \ the POV proves the metric moves, not that the product is clever."
+  - Co-author measurable, pass/fail success criteria with the Economic Buyer and Champion
+    and get them counter-signed BEFORE any environment is provisioned.
+  - 'Bound the scope: exact datasets/use-cases in, everything else explicitly out,
+    with timeline and resource asks named.'
+  - Define the test harness and who validates each criterion, so the result is observed
+    and demonstrated, not claimed.
+  - Run the POV; record each criterion as PASS / FAIL / BLOCKED against its pre-agreed
+    threshold with evidence attached.
+  - "Convert results into the go/no-go in technical-fit-memo \u2014 a clean criteria\
+    \ sweep is the close, a partial sweep names the exact residual risk to the next\
+    \ gate."
+- name: Value-Engineering Business Case (consumption-model SE practice)
+  steps:
+  - "Establish the buyer's baseline cost/throughput/risk today, sourced from their\
+    \ own numbers or a retrieved benchmark \u2014 never an assumed default."
+  - Model the to-be state RIG delivers, quantified against the same baseline dimensions.
+  - Compute the delta as the value hypothesis (cost saved, time recovered, risk reduced)
+    and tie it directly to the Economic Buyer's Metric.
+  - 'Pressure-test the model: state every assumption, mark each sourced vs. estimated,
+    and show the downside case, not just the headline.'
+  - Pair the business case with the technical proof so the memo answers both 'does
+    it work' and 'is it worth it' with one chain of evidence.
+- name: Command-of-the-Technical-Message Discovery-to-Demo (Force Management 'Command
+    of the Message')
+  steps:
+  - "Lead with the buyer's required capabilities and the pain behind each, drawn from\
+    \ discovery \u2014 not a feature tour."
+  - For each required capability, map RIG's proof point and retrieve its source before
+    it is ever shown or asserted.
+  - Frame differentiation against the named Competition and 'do nothing', stated as
+    a sourced mechanism, not a superlative.
+  - "Tailor every proof to this buyer's data, stakeholders, and decision criteria\
+    \ \u2014 reject any generic, reusable pitch as Anti-Generic failure."
+  - Close each thread by linking the proven capability back to the Metric and the
+    next step in the Decision Process, sealing the narrative in the technical-fit-memo.

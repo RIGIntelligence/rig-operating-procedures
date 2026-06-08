@@ -1,0 +1,41 @@
+methods:
+- name: Prediction-Swarm Forecast-Before-Send (8-sigma email protocol)
+  steps:
+  - Generate a swarm of N message variants per touch, each differing on a controlled
+    axis (subject entropy, wound-voltage level, CTA framing) so variance is attributable.
+  - 'Score each variant on the predictive features the swarm tracks: subject-line
+    entropy vs. inbox-competition baseline, archetype-match strength, wound-voltage
+    calibration, and Lavender clarity score.'
+  - Compute per-variant P(reply) with a variance band from the feature model and the
+    matched-archetype's prior-sequence performance in the experience library.
+  - Rank variants by expected reply probability, discarding any whose lower variance
+    bound falls below the segment's send threshold.
+  - "Emit reply-rate-forecast.md with the recommended variant, its P(reply) \xB1 band,\
+    \ and the scoreboard; stamp DRAFT and route to the approval gate \u2014 never\
+    \ auto-send the top variant."
+- name: 28-Archetype Lattice Routing
+  steps:
+  - Read the 28-archetype lattice definitions and the prospect dossier from the experience
+    library.
+  - "Classify the prospect by the lattice's three axes \u2014 role tension, trigger\
+    \ posture (reactive/proactive/dormant), and decision authority \u2014 using only\
+    \ retrieved evidence."
+  - Assign the archetype ID and select its matched message spine (open frame, proof-asset
+    class, CTA type); record the classification evidence inline.
+  - Set a fallback route for the case where the primary archetype's reply forecast
+    underperforms (adjacent archetype on the lattice).
+  - "Write archetype-routing.yaml with assignment, evidence, spine selection, and\
+    \ fallback \u2014 every assignment traceable to a source."
+- name: Lavender Voice Panel
+  steps:
+  - Measure reading-grade level of each line; rewrite anything above the target grade
+    into plain, shorter words.
+  - Compute the you:I ratio; rebalance so the prospect is protagonist and the copy
+    speaks to their world, not the sender's.
+  - "Audit the open line for wound-voltage: it must name the prospect's actual, sourced\
+    \ cost \u2014 not the product \u2014 at the archetype-calibrated charge."
+  - Enforce a single, unambiguous CTA per touch and trim to the brevity threshold
+    (cut filler, hedges, and double-asks).
+  - Record per-touch scores (grade, you:I, word count, CTA=1) into the voice-panel
+    scoreboard for the ProofPacket; fail any touch that misses a threshold back to
+    rewrite.

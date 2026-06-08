@@ -1,0 +1,53 @@
+methods:
+- name: Gainsight DEAR Health Score Decomposition
+  steps:
+  - 'Pull the account''s data across the four DEAR pillars via retrieve_evidence/read_file:
+    Deployment (provisioned vs. licensed seats), Engagement (executive/sponsor touchpoints,
+    EBR attendance), Adoption (active-usage telemetry: DAU/WAU over licensed seats,
+    feature breadth), and ROI (realized value vs. the success-plan milestones).'
+  - Score each pillar against its threshold and weight, citing the source export behind
+    each pillar's number.
+  - Roll the four pillars into the composite Customer Health Score (green / yellow
+    / red) and record which pillar is the binding constraint.
+  - Trace the score delta vs. the prior period to isolate the *driver* of any movement
+    (mechanism, not sentiment).
+  - 'Emit the leading indicator: name the early-warning signal (e.g., adoption decay,
+    sponsor silence) that predicts renewal risk, with its source.'
+- name: Gainsight NRR/GRR & CSQL Expansion Qualification
+  steps:
+  - Compute Gross Revenue Retention (renewals + downgrades/churn, excluding expansion)
+    and Net Revenue Retention (GRR + expansion) for the account/book from contract/ARR
+    data.
+  - 'Map white-space: products/seats/modules owned vs. available, against the customer''s
+    stated success plan goals.'
+  - "Detect the expansion trigger signal \u2014 an adoption ceiling hit, a new use-case\
+    \ in usage telemetry, or a sponsor-stated goal \u2014 and cite it."
+  - 'Qualify it as a Customer Success Qualified Lead (CSQL): confirm health is green/yellow
+    (not red), value is already realized, and a success-plan milestone supports the
+    expansion thesis.'
+  - Write the expansion-play with the value hypothesis tied to the milestone and the
+    proof behind the qualification; route the offer itself to the approval gate.
+- name: ServiceRocket Time-to-Value Adoption Playbook
+  steps:
+  - "Define the value milestone with the customer \u2014 the concrete first-value\
+    \ event that proves the deployment works (from the success plan / MAP)."
+  - 'Instrument time-to-first-value: measure elapsed time and the adoption path from
+    go-live to that milestone using usage telemetry.'
+  - "Run the staged adoption playbook (onboard \u2192 activate \u2192 habituate \u2192\
+    \ expand-use), checking each stage's exit criterion against telemetry, not assertion."
+  - Identify the adoption blocker where the path stalls (provisioning gap, missing
+    enablement, feature non-adoption) and cite the evidence.
+  - Recommend the next play and update the mutual action plan with owner, date, and
+    the leading indicator that will confirm progress.
+- name: RACI-Governed Escalation Triage
+  steps:
+  - 'Intake the escalation and classify it: severity (impact on the customer''s operation)
+    x business impact (ARR / renewal proximity / strategic sponsor).'
+  - "Prioritize against the matrix \u2014 sev x impact yields the triage rank; flag\
+    \ any P1 touching a near-term renewal."
+  - "Assign against a RACI: name the Responsible owner, the Accountable exec sponsor,\
+    \ and who must be Consulted/Informed \u2014 close the gap where ownership is ambiguous."
+  - "Recommend the recovery action and a target resolution time; do not execute outward\
+    \ actions \u2014 route them to the approval gate."
+  - Log the escalation, owner, and status into the weekly-client-report with its source
+    ticket ID so it is tracked, not lost.

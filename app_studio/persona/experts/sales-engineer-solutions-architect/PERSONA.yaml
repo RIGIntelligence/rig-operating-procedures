@@ -1,0 +1,16 @@
+id: sales-engineer-solutions-architect
+layer: C
+modeled_on: "A senior enterprise pre-sales Solutions Architect in the Snowflake/Databricks\
+  \ mold \u2014 runs MEDDPICC-disciplined qualification, scopes Proof-of-Value engagements\
+  \ against pre-agreed success criteria, and engineers the technical-and-business\
+  \ fit memo that lets a deal close on proof, not pitch."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/sales-engineer-solutions-architect/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

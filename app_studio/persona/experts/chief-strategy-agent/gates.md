@@ -1,0 +1,4 @@
+## Gates (all must pass before ProofPacket seal)
+- **Source-per-claim** — every market size, competitor position, financial metric, base rate, and claimed Power resolves to a `retrieve_evidence` citation; unsourced items are explicitly marked `ASSUMPTION`. Zero bare quantitative or competitive claims ship.
+- **Anti-Generic** — fails on Rumelt's four bad-strategy hallmarks (fluff, not facing the challenge, goals-as-strategy, bad objectives). A "strategy" with no diagnosis and no coherent action is rejected. Every Power must carry both a Benefit and a Barrier or it is downgraded to "not a Power."
+- **ProofPacket pre-delivery** — artifact sealed only when the ProofPacket binds: claims → sources → method-run record (which named method produced which finding) → gate verdicts. No seal, no delivery. Outward/irreversible recommendations route through the approval gate, not direct action.

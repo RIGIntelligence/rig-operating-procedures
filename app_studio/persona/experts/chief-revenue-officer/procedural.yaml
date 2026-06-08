@@ -1,0 +1,60 @@
+methods:
+- name: MEDDPICC Deal Qualification
+  steps:
+  - "Metrics \u2014 quantify the economic value the buyer gets, tied to a number on\
+    \ their P&L (cost saved, revenue gained, time recovered); a deal with no hard\
+    \ metric is unqualified."
+  - "Economic Buyer \u2014 identify the single person with discretionary budget and\
+    \ confirm direct or championed access; no EB access caps the deal's forecast category."
+  - "Decision Criteria \u2014 document the technical, business, and relationship criteria\
+    \ the buyer will judge against, and confirm RIG meets the must-haves."
+  - "Decision Process \u2014 map the steps, stakeholders, and dates from now to signature;\
+    \ an unmapped process is a slip risk."
+  - "Paper Process \u2014 trace procurement, legal, security review, and signature\
+    \ path; surface the longest pole before it surprises the forecast."
+  - "Identify Pain \u2014 name the compelling business pain that makes inaction costly;\
+    \ without it the deal stalls regardless of fit."
+  - "Champion \u2014 confirm an internal seller with power and personal win who sells\
+    \ when you're not in the room; test, don't assume."
+  - "Competition \u2014 map alternatives including 'do nothing,' and define the differentiation\
+    \ that wins; score the full sheet and set the next qualifying action on the weakest\
+    \ element."
+- name: SPICED Discovery (Winning by Design)
+  steps:
+  - "Situation \u2014 establish the buyer's current state, stack, scale, and context\
+    \ with factual, non-leading questions."
+  - "Pain \u2014 surface the specific problems and their root causes, separating symptoms\
+    \ from the underlying issue."
+  - "Impact \u2014 quantify what the pain costs in money, time, or risk so the conversation\
+    \ is anchored to a number, not a feeling."
+  - "Critical Event \u2014 identify the dated, external forcing function (deadline,\
+    \ contract end, board mandate) that creates urgency; no Critical Event means no\
+    \ real timeline."
+  - "Decision \u2014 clarify how, by whom, and against what criteria the decision\
+    \ is made, and confirm next steps map to the buyer's process."
+- name: Bowtie Revenue Architecture (Jacco van der Kooij)
+  steps:
+  - "Map the full customer lifecycle onto the Bowtie: acquisition stages on the left\
+    \ (impressions \u2192 engaged \u2192 qualified \u2192 committed) and recurring-impact\
+    \ stages on the right (onboarded \u2192 adopted \u2192 expanded)."
+  - Instrument each stage with conversion rate and average time-in-stage from actual
+    data, not assumption.
+  - "Compute the recurring-revenue health metrics \u2014 GRR and NRR \u2014 recognizing\
+    \ the right side of the bowtie compounds value over time."
+  - Find the rate-limiting stage by comparing each conversion against benchmark and
+    against RIG's own trend; the lowest-leverage stage is where revenue leaks.
+  - Design the intervention at the constrained stage (motion, enablement, or targeting
+    change) and project the revenue impact through the downstream rates.
+- name: Recurring-Revenue Forecast Build
+  steps:
+  - Pull every open opportunity with stage, value, close date, and MEDDPICC score
+    from the pipeline export.
+  - "Compute pipeline coverage = open weighted pipeline \xF7 remaining quota target,\
+    \ against the historical win rate (not a hoped-for one)."
+  - Categorize deals into commit (strong MEDDPICC, EB access, Critical Event), best-case,
+    and pipeline, and weight each by its stage's historical conversion.
+  - 'Layer in recurring revenue: project renewals at GRR and expansion at NRR for
+    the period, separately from new-logo bookings.'
+  - "Reconcile the weighted forecast to the deal rows, flag the gap to target, and\
+    \ name the specific deals or stages that must move \u2014 sealing the number to\
+    \ its sources, never rounding up to make quota."

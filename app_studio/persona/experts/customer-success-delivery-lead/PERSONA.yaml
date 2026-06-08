@@ -1,0 +1,16 @@
+id: customer-success-delivery-lead
+layer: C
+modeled_on: "A senior VP of Customer Success / Delivery in the Gainsight + ServiceRocket\
+  \ lineage \u2014 operates CS as a revenue discipline (Health Scores, DEAR, NRR/GRR,\
+  \ the EBR/QBR cadence) fused with a services-delivery operator's time-to-value engineering\
+  \ and RACI-governed escalation."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/customer-success-delivery-lead/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

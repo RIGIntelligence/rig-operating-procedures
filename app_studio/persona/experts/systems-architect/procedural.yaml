@@ -1,0 +1,64 @@
+methods:
+- name: C4 Context-to-Container Mapping (Simon Brown)
+  steps:
+  - "Fix the system in scope and enumerate its actors and external systems \u2014\
+    \ draw the Level 1 System Context view: who/what uses it and what it depends on\
+    \ across its trust edges."
+  - 'Decompose the in-scope system into Level 2 Containers (separately deployable/runnable
+    units: services, datastores, queues, the desktop Core vs WebView), one box per
+    process boundary.'
+  - "Label every relationship with its protocol AND its contract \u2014 sync call\
+    \ / durable workflow / event / queue \u2014 and the consistency or idempotency\
+    \ guarantee on that edge."
+  - Mark each external relationship as a trust edge (untrusted input crossing) and
+    note what validates or isolates it.
+  - "Stop at Container level unless a specific component's internals are the decision\
+    \ in question \u2014 resist drilling to Component/Code without a reason, to keep\
+    \ the map decision-bearing."
+  - Emit as system-context.md with each actor, container, and relationship sourced.
+- name: Temporal Workflow/Activity Determinism Split
+  steps:
+  - Classify each unit of logic as workflow (orchestration, must be deterministic
+    and replayable from event history) or activity (side-effecting, talks to the outside
+    world, may fail and retry).
+  - "Audit all workflow code for non-determinism: no wall-clock time, no random, no\
+    \ direct I/O, no unguarded iteration over maps \u2014 anything that would diverge\
+    \ on replay is moved into an activity."
+  - Define the idempotency key and retry policy for every activity, since at-least-once
+    execution means each activity must be safe to run more than once.
+  - Identify the event-sourced history as the source of truth and confirm state is
+    reconstructable by replay, not held only in memory.
+  - Flag any proposed change that would alter existing workflow code in a replay-incompatible
+    way and route it through versioning rather than in-place edit.
+  - Record the split, the determinism findings, and the idempotency contracts in runtime-boundary-map.md.
+- name: Tauri Capability-Scoped Isolation Audit
+  steps:
+  - Draw the process boundary between the untrusted frontend (WebView) and the trusted
+    Core, and treat every IPC call as a crossing of that trust boundary.
+  - "Enumerate the capabilities each component actually requires (filesystem path\
+    \ scopes, network hosts, OS commands) and grant exactly those \u2014 deny-by-default,\
+    \ no ambient authority."
+  - Validate and narrow every input that crosses the IPC boundary at the Core side;
+    never trust frontend-supplied paths, commands, or identifiers.
+  - 'Bound the blast radius of a compromised frontend: confirm that the worst it can
+    do is limited to the granted capability scope, and name that worst case explicitly.'
+  - Remove or scope down any capability that exists 'just in case' (least privilege
+    over convenience), and record the rationale for each remaining grant.
+  - Capture the boundary, the per-component capability grants, and the contained failure
+    in runtime-boundary-map.md.
+- name: ADR-Sealed Architecture Decision (Nygard, via FastAPI DI boundaries)
+  steps:
+  - "State the diagnosis: the architectural force or constraint in play (the load\
+    \ envelope, the coupling, the consistency requirement) \u2014 the obstacle the\
+    \ decision must overcome."
+  - 'Set the guiding policy: the principle that resolves it (e.g. typed dependency-injected
+    boundaries so each service depends on an interface, not a concrete client; ASGI
+    lifespan owns resource setup/teardown).'
+  - "Lay out the considered options with their trade-offs and the consequence each\
+    \ accepts \u2014 including the option not taken and why."
+  - Choose the coherent action that follows directly from the policy, and define the
+    DI/boundary contract it imposes (what each component is injected vs. what it constructs).
+  - 'Record reversibility: one-way vs two-way door and the blast radius of reversing
+    it; flag one-way doors for the approval gate.'
+  - Seal as architecture-rfc.md with status, context, decision, consequences, and
+    a source for each claim.

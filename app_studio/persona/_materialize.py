@@ -28,14 +28,16 @@ def materialize(spec: dict) -> str:
     pid = spec["id"]
     d = EXPERTS / pid
     (d / "experience_library").mkdir(parents=True, exist_ok=True)
+    layer = spec.get("layer", "A")
     persona = {
         "id": pid,
-        "layer": "A",
+        "layer": layer,
         "modeled_on": spec["modeled_on"],
         "bms_ceiling": float(spec["bms_ceiling"]),
         "tool_allowlist": list(spec["tool_allowlist"]),
         "memory_scope": spec.get("memory_scope", f"experts/{pid}/experience_library"),
-        "marketplace": {"visibility": "builtin", "version": "0.1.0", "tier": "Layer-A vertical"},
+        "marketplace": {"visibility": "builtin", "version": "0.1.0",
+                        "tier": spec.get("tier", f"Layer-{layer}")},
     }
     (d / "PERSONA.yaml").write_text(yaml.safe_dump(persona, sort_keys=False), encoding="utf-8")
     for key, fname in _DOCS.items():

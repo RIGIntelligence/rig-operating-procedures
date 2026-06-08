@@ -1,0 +1,55 @@
+methods:
+- name: LangGraph StateGraph Construction (typed-graph control flow)
+  steps:
+  - Define the typed State schema as a TypedDict with per-channel reducers (e.g. messages
+    via add_messages, accumulators via operator.add) so concurrent node writes merge
+    deterministically instead of overwriting.
+  - 'Enumerate nodes (each a pure function State -> partial State) and wire edges:
+    normal edges for fixed flow, conditional edges returning the next node key for
+    branching/routing (supervisor or ReAct loop).'
+  - Add a checkpointer (e.g. MemorySaver/SQLite) keyed by thread_id so state persists
+    and is resumable across steps and sessions.
+  - Place human-in-the-loop control with interrupt_before / interrupt_after on the
+    node performing any irreversible or outward action, so execution halts for approval
+    before that node runs.
+  - Compile the graph and define the eval harness (task success rate, tool-call validity,
+    p95 step latency); adversarially verify the interrupt actually halts by planting
+    a gated action and confirming no execution past the gate.
+- name: CrewAI Crew Design (roles, tasks, Process)
+  steps:
+  - "Define each Agent with an explicit role, goal, and backstory, plus its allowed\
+    \ tools and an llm \u2014 keeping roles single-responsibility."
+  - Define Tasks with a precise description and expected_output, bound to an owning
+    agent, and declare context dependencies between tasks.
+  - "Choose the Process: sequential (deterministic task order, output of one feeds\
+    \ the next) or hierarchical (a manager agent with manager_llm delegates and validates)\
+    \ \u2014 justify against task coupling."
+  - Set tool scope per agent (least privilege) and enable memory/verbose only where
+    it earns its token cost.
+  - Run the crew against the eval set, record task-success and intervention rate,
+    and confirm no agent invoked a tool outside its declared allowlist.
+- name: DSPy Signature + Compilation (metric-optimized modules)
+  steps:
+  - Declare a typed Signature with named InputFields and OutputFields describing the
+    transformation, not a hand-written prompt string.
+  - Wrap it in a Module (e.g. dspy.Predict or dspy.ReAct) and assemble a small labeled
+    trainset/devset for the task.
+  - "Define the metric function that scores an output (exact match, task success,\
+    \ or an LLM-judge) \u2014 this metric is the optimization target."
+  - Compile with a teleprompter/optimizer (e.g. BootstrapFewShot / MIPRO) so few-shot
+    demos and instructions are searched against the metric rather than guessed.
+  - Evaluate compiled vs zero-shot on the devset, report the metric delta, and keep
+    the compiled program only if it measurably beats baseline.
+- name: PydanticAI Typed Agent Contract (validated I/O + deps)
+  steps:
+  - Construct the Agent with a typed output_type (a Pydantic model) so the result
+    is schema-validated, and a deps_type for injected dependencies/config.
+  - Register tools via @agent.tool, giving each a typed signature and a return type
+    that Pydantic validates, so malformed tool output is rejected at the boundary
+    not downstream.
+  - 'Encode permission as types/deps: pass only the capabilities an agent is allowed
+    into its deps, and mark any outward tool as gated rather than auto-callable.'
+  - Add output validation / ModelRetry so a failed validation triggers a bounded retry
+    with the validation error fed back, instead of silently passing bad data.
+  - "Run the agent, assert every result conforms to output_type and every tool return\
+    \ validated, and log the contract (tool \xD7 type \xD7 permission) into agent-contract.md."

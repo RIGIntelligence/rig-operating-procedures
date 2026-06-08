@@ -1,0 +1,55 @@
+methods:
+- name: "Crayon Relevance-Impact Triage (capture \u2192 score \u2192 battle card)"
+  steps:
+  - Capture the competitor move from the monitored surface (pricing page, product
+    changelog, messaging shift, leadership/funding signal) and log it with its source
+    and capture date.
+  - 'Classify the move type: pricing, product, positioning/messaging, personnel, or
+    partnership/funding.'
+  - "Score on two axes \u2014 Relevance (does it touch our deals/segment?) and Impact\
+    \ (does it change how a rep should sell?) \u2014 and keep only high-relevance\
+    \ \xD7 high-impact items for enablement."
+  - Translate each surviving item into the affected battle-card cell (Why-We-Win,
+    Why-We-Lose, Landmine, or Objection Handling), citing the dated capture.
+  - Push only material updates to the sales floor; suppress low-score noise to protect
+    card adoption.
+- name: Klue Compete Battle-Card Build + Win-Loss Loop
+  steps:
+  - Consolidate all intel on the competitor into a single source-of-truth dossier
+    so the card is built on evidence, not memory.
+  - "Author the card to the canonical structure: Overview, Why We Win, Why We Lose,\
+    \ Landmines to set, Trap-Setting Questions, and Objection Handling \u2014 each\
+    \ claim sourced."
+  - Write Why-We-Lose with the same rigor as Why-We-Win, pulling competitor strengths
+    straight from G2 reviews and lost-deal transcripts.
+  - Run structured win-loss interviews on recent closed deals and tag each reason
+    to a competitor, segment, and deal stage.
+  - Feed recurring win-loss reasons back into the card's Landmines and Trap-Setting
+    Questions, and timestamp the revision.
+  - Measure the card by sales adoption and competitive win rate; retire claims that
+    go stale or unsourced.
+- name: Kompyte Tracking + Auto-Refresh Dossier (BuiltWith/G2/Apollo/Clay enrichment)
+  steps:
+  - Set the tracked competitor surfaces and the change-detection cadence so the dossier
+    reflects current state, not a one-time snapshot.
+  - Enrich the technology profile with BuiltWith detections (dated) to map the competitor's
+    stack and infer product capabilities.
+  - Mine G2 reviews for sentiment, feature gaps, and switching/churn reasons, recording
+    each review's date and rating.
+  - Layer Apollo and Clay firmographic/contact enrichment to define the competitor's
+    true target segment and ICP overlap with ours.
+  - Assemble the dated-source timeline of recent moves and alert sales only when a
+    tracked change crosses the relevance/impact threshold.
+  - Re-seal the dossier's ProofPacket on each refresh so every refreshed claim carries
+    a current dated source.
+- name: Win-Loss Pattern Synthesis
+  steps:
+  - Pull the set of win-loss interview transcripts in scope by competitor and segment.
+  - Code each transcript for the decisive factor (price, feature gap, integration,
+    trust/proof, incumbent inertia) and tag win vs. loss.
+  - Aggregate codes into candidate patterns and keep only those that recur across
+    multiple dated interviews (no single-anecdote patterns).
+  - "State each pattern as: trigger \u2192 frequency \u2192 evidence set (interview\
+    \ IDs + dates) \u2192 recommended counter-play."
+  - Hand the counter-plays to the battle-card method as new Landmines and Trap-Setting
+    Questions, sourced to the underlying interviews.

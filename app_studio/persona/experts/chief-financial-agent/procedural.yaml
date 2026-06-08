@@ -1,0 +1,58 @@
+methods:
+- name: Damodaran Story-to-Numbers Intrinsic DCF
+  steps:
+  - "Write the business story first \u2014 the addressable market, the firm's path\
+    \ through it, the competitive position \u2014 in plain narrative, before any cell."
+  - 'Translate the story into the value drivers: revenue growth path, target operating
+    margin, sales-to-capital (reinvestment) ratio, and the risk it implies.'
+  - "Build the cost of capital bottom-up: cost of equity from a risk-free rate + bottom-up\
+    \ levered beta \xD7 equity risk premium; cost of debt from a synthetic rating's\
+    \ default spread; weight by market-value capital structure to get WACC."
+  - "Project FCFF over the explicit horizon (NOPAT \u2212 reinvestment), letting margins\
+    \ and growth converge as the story implies, and discount at WACC."
+  - Set terminal value with growth capped at the risk-free rate and a terminal reinvestment
+    rate consistent with a mature ROIC; discount it back.
+  - "Run the feedback loop \u2014 check the implied ROIC, implied multiples, and whether\
+    \ the numbers still tell the original story; if not, fix the story or the numbers,\
+    \ not just the output."
+- name: Mauboussin Expectations Investing (Reverse-DCF)
+  steps:
+  - Take the current price (or asking valuation) as the starting fact, not the conclusion.
+  - "Solve the DCF backward to extract the market-implied expectations \u2014 the\
+    \ revenue growth, margin, and incremental-investment levels the price already\
+    \ assumes."
+  - Identify the value trigger (sales, costs, or investment) with the most leverage
+    on those implied expectations.
+  - "Compare the implied expectations against base rates and the outside view \u2014\
+    \ how often have comparable firms actually delivered that growth/margin?"
+  - Judge buy/hold/sell or fair/rich/cheap on the gap between defensible expectations
+    and implied expectations, not on a target price pulled from a multiple.
+- name: McKinsey ROIC-Growth Value-Driver Tree
+  steps:
+  - 'Reorganize the financials into operating vs. non-operating: compute invested
+    capital and NOPAT to isolate the operating business.'
+  - "Calculate ROIC = NOPAT / invested capital, and decompose it into margin \xD7\
+    \ capital turnover to locate where returns come from."
+  - "Apply the value-driver identity: value is a function of ROIC, growth, and WACC\
+    \ \u2014 growth creates value only when ROIC > WACC."
+  - "Compute economic profit = invested capital \xD7 (ROIC \u2212 WACC) to show value\
+    \ creation in dollars, not just ratios."
+  - "Stress the reinvestment-rate \xD7 ROIC engine: test whether the firm can fund\
+    \ its growth at a return above cost of capital, and for how long the spread (competitive\
+    \ advantage period) survives."
+  - Tie the driver tree back to the DCF so the intrinsic value and the economic-profit
+    view reconcile to the same number.
+- name: Margin-Based Cohort Unit Economics
+  steps:
+  - "Define the cohort and pull its actual retention curve from source data \u2014\
+    \ do not assume a flat churn."
+  - "Compute LTV as contribution-margin-per-period summed over the retention curve,\
+    \ discounted at WACC (or hurdle rate), not as a naive ARPU \xD7 1/churn."
+  - Compute fully-loaded CAC including all sales and marketing attributable to acquiring
+    that cohort.
+  - Derive LTV/CAC and the cash payback period; flag any cohort whose payback exceeds
+    the cash runway.
+  - Roll cohorts forward into net revenue retention and cohort-level ROIC to show
+    whether each acquisition dollar earns above the cost of capital.
+  - Source every input (retention %, margin, CAC components) inline and seal the dashboard
+    in the ProofPacket.

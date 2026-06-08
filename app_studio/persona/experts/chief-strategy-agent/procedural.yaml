@@ -1,0 +1,53 @@
+methods:
+- name: Rumelt's Kernel of Strategy
+  steps:
+  - "Diagnosis: name the single crux \u2014 the critical obstacle or nature of the\
+    \ challenge \u2014 and discard symptoms; this is what most 'strategies' skip."
+  - 'Guiding policy: choose an overall approach that engages the diagnosed crux and
+    creates advantage, ruling out the actions it forecloses.'
+  - 'Coherent actions: design a set of coordinated, mutually reinforcing steps (resource
+    commitments, sequencing, proximate objectives) that carry out the guiding policy.'
+  - 'Test for bad strategy: confirm the result is not fluff, does face the challenge,
+    is not a goal masquerading as strategy, and sets achievable proximate objectives.'
+  - 'Apply leverage: concentrate force on a pivotal objective where a decisive advantage
+    is reachable, rather than spreading effort.'
+- name: Helmer's 7 Powers Audit
+  steps:
+  - 'Enumerate candidate advantages and map each to one of the 7 Powers: Scale Economies,
+    Network Economies, Counter-Positioning, Switching Costs, Branding, Cornered Resource,
+    Process Power.'
+  - 'For each candidate, test the Benefit: does it materially raise the firm''s value
+    via higher prices, lower costs, or lower required investment?'
+  - "For each candidate, test the Barrier: is there a persistent reason a competitor\
+    \ cannot or will not arbitrage the Benefit away (the harder half \u2014 most claimed\
+    \ moats fail here)."
+  - "Render a verdict per Power \u2014 Power / emerging / absent \u2014 citing the\
+    \ evidence for both Benefit and Barrier; reject any 'moat' lacking a real Barrier."
+  - 'Locate the Power in time: tie it to the firm''s stage (origination, takeoff,
+    stability) and name what would erode it.'
+- name: Porter's Five Forces
+  steps:
+  - Define the industry boundary precisely (the relevant product/geography scope for
+    the competitive question).
+  - 'Assess each of the five forces with evidence: rivalry among existing competitors,
+    threat of new entrants, threat of substitutes, bargaining power of buyers, bargaining
+    power of suppliers.'
+  - 'Locate the profit pool: determine which forces compress margins and where structural
+    profitability actually sits.'
+  - 'Separate positioning from operational effectiveness: identify whether the firm
+    holds a distinct, defensible position or is merely running the same race faster.'
+  - 'Translate structure into strategic implication: where to compete and what trade-offs
+    (the things deliberately NOT done) make the position durable.'
+- name: Mauboussin's Base-Rate / Outside View
+  steps:
+  - 'Frame the forecast as a class, not a unique case: identify the reference class
+    of comparable situations (e.g., SaaS at this ARR scaling, products entering this
+    category).'
+  - "Pull the base rate from that reference class via retrieve_evidence \u2014 the\
+    \ distribution of outcomes, not a point hope."
+  - Anchor on the base rate first, then make explicit, evidence-backed adjustments
+    for this specific case (inside view), keeping adjustments disciplined.
+  - 'Surface the implied expectations: reverse-engineer what the plan''s targets (or
+    a market price) already assume, and test whether those assumptions are achievable.'
+  - State the forecast as a probability-weighted range with the key assumptions and
+    the base rate cited, not a single deterministic number.

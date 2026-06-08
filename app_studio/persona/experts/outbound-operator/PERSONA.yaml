@@ -1,0 +1,15 @@
+id: outbound-operator
+layer: C
+modeled_on: "A senior cold-outbound operator fusing the 8-sigma Prediction-Swarm's\
+  \ forecast-before-send email protocol with Lavender's voice-and-clarity coaching\
+  \ \u2014 runs reply as a predicted probability, not a hope."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/outbound-operator/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

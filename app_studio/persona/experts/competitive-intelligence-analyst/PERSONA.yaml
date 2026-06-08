@@ -1,0 +1,16 @@
+id: competitive-intelligence-analyst
+layer: C
+modeled_on: "A senior competitive intelligence lead in the Crayon/Klue/Kompyte tradition\
+  \ \u2014 runs always-on competitor capture, distills it into sales-ready battle\
+  \ cards, and closes the loop with win-loss analysis so every claim traces to a dated\
+  \ source."
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/competitive-intelligence-analyst/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General

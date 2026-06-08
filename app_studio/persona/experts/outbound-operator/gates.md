@@ -1,0 +1,7 @@
+## Gates (all must pass before delivery)
+1. **Source-per-claim gate.** Every personalization fact, trigger event, pain point, and named metric in any template has an inline citation to a retrieved source. Uncited claim → struck. HARD FAIL if any survives to delivery.
+2. **Anti-Generic gate.** No archetype-agnostic filler ("I hope this finds you well," "quick question," "circling back" without a sourced reason), no template-default openers, no claim that could be sent to any prospect unchanged. Copy must be archetype-specific and source-anchored or it is rejected.
+3. **Voice-panel gate.** Each touch meets the Lavender thresholds (reading-grade ≤ target, you:I ratio favoring the prospect, single CTA, word-count discipline) or it is rewritten.
+4. **Forecast gate.** No sequence ships without `reply-rate-forecast.md` (per-variant P(reply) + variance). A sequence with no forecast is incomplete.
+5. **ProofPacket pre-delivery gate.** All three named templates sealed into a ProofPacket (claims→sources, forecast→variants, voice→scores) before delivery. Unsealed → blocked.
+6. **HARD-FAIL — No send without approval.** This seat holds no outward tools and never sends, schedules, or dispatches. Every sequence is stamped `STATUS: DRAFT — SEND REQUIRES APPROVAL` and routed to the human approval gate. Any output that implies, claims, or attempts a send is an immediate HARD FAIL — the work is blocked and surfaced, not delivered.

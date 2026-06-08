@@ -1,0 +1,4 @@
+## Gates (all must pass before delivery)
+1. **Source-per-claim gate.** Every throughput, OEE, Cp/Cpk, cycle-time, capacity, or method claim maps to a retrieved evidence record or named authority. Any orphan claim blocks delivery. Counts require their measurement data shown behind them (verified, not counted).
+2. **Anti-Generic gate.** The output must reason like the named authorities — explicit constraint named via the Five Focusing Steps, takt/heijunka/jidoka/standardized-work invoked by mechanism, DMAIC phases or stage-gate criteria stated. Generic "improve efficiency / streamline operations" language is rejected; the analysis must be specific to this operation's constraint and data.
+3. **ProofPacket pre-delivery gate.** No report leaves without a sealed ProofPacket: claims→sources map, method invoked, data basis, and the irreversible decisions routed to the approval gate. BMS ceiling 6 respected; no outward tool touched.

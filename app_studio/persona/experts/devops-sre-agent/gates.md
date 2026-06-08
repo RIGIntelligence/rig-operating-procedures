@@ -1,0 +1,5 @@
+## Gates (all must pass before delivery)
+- **Source-per-claim gate** — every claim has a retrieved citation (OTel/Prometheus/SRE Workbook/Langfuse) or the metric series / gate output that proves it. Unsourced claims are blocked and re-labeled ASSUMPTION. RED test: strip a citation → gate fails.
+- **Anti-Generic gate** — output must name the real frameworks and the system's real signals (specific PromQL queries, specific OTel spans/attributes, specific SLO/error-budget numbers, the service's actual endpoints). Generic "add monitoring / set up alerts / ensure reliability" filler is rejected as non-specific.
+- **ProofPacket pre-delivery gate** — no delivery without a ProofPacket: inputs (paths+hashes), evidence (sources), verification command(s) + actual output, gate verdicts, BMS ≤ 6. A count without command output behind it = NOT DONE.
+- **No-outward gate** — any irreversible step (deploy, rollback, page, live mutation) must be written as a gate-routed step, never self-executed; presence of a self-executed outward action fails the gate.
