@@ -115,10 +115,13 @@ class TestHooks(unittest.TestCase):
                                        reviewer="hermes", tier="published", mode="standard")
         self.assertFalse(out["block"])
 
-    def test_cron_is_honest_descriptor(self):
+    def test_cron_recalibrates_corpus_deterministically(self):
         out = hooks.cron()
-        self.assertEqual(out["status"], "descriptor_only")
-        self.assertIn("UNAVAILABLE", out["note"])
+        self.assertEqual(out["hook"], "cron")
+        self.assertEqual(out["desCorpusRecal"]["status"], "recalibrated")
+        # deterministic: rebuilding from the same exemplars does not move the frozen corpus
+        self.assertFalse(out["desCorpusRecal"]["changed"])
+        self.assertTrue(out["pending"])  # the two real-history items are still honestly pending
 
     def test_kanban_promotes_only_high_rigl(self):
         weak = hooks.kanban_event({}, mission_id="m")

@@ -474,6 +474,22 @@ def _cmd_deviate_score_text(args) -> int:
     return 0 if out["status"] == "pass" else 1
 
 
+def _cmd_deviate_corpus(args) -> int:
+    from ..deviate.baseline_corpus import GENERIC_EXEMPLARS, build_corpus, freeze_corpus, load_corpus
+    from statistics import median
+
+    if args.cmd == "refresh":
+        snap = freeze_corpus()
+        _emit({"ok": True, "refroze": True, "engines": len(snap["engines"]),
+               "exemplars": snap["nPerEngine"]})
+        return 0
+    corpus = load_corpus() or build_corpus()
+    summary = {name: {"median": round(median(s), 2), "min": round(min(s), 1), "max": round(max(s), 1)}
+               for name, s in sorted(corpus.items())}
+    _emit({"engines": len(corpus), "exemplarTypes": list(GENERIC_EXEMPLARS), "perEngine": summary})
+    return 0
+
+
 def _cmd_deviate_amplify(args) -> int:
     from ..deviate.amplifiers import run_des2
 
@@ -595,6 +611,10 @@ def _build_parser() -> argparse.ArgumentParser:
     ds.set_defaults(fn=_cmd_deviate_score)
     de = dvsub.add_parser("engines", help="list the canonical 40-engine roster by layer")
     de.set_defaults(fn=_cmd_deviate_engines)
+    dco = dvsub.add_parser("corpus", help="the real per-engine baseline corpus (show / refresh)")
+    dcosub = dco.add_subparsers(dest="cmd", required=True)
+    dcosub.add_parser("show").set_defaults(fn=_cmd_deviate_corpus)
+    dcosub.add_parser("refresh", help="rebuild + re-freeze the corpus from current exemplars").set_defaults(fn=_cmd_deviate_corpus)
     dst = dvsub.add_parser("score-text", help="score a raw TEXT artifact through the DES (deterministic)")
     dst.add_argument("--file", required=True, help="path to the artifact text/markdown")
     dst.add_argument("--tier", default="client",

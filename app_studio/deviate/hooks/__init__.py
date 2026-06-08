@@ -90,19 +90,36 @@ def adversarial_review(features_by_engine: dict[str, dict[str, float]], *, gener
             "reason": reason, "rigL": res.rig_l, "tier": tier}
 
 
-def cron() -> dict[str, Any]:
-    """Weekly recalibration descriptor. Honest: this kernel build does not yet hold the §9 400-set
-    baseline corpus, so cron reports WHAT it would recalibrate rather than faking a recal pass."""
-    return {
-        "hook": "cron",
-        "status": "descriptor_only",
-        "wouldRecalibrate": [
-            "DES generic baseline medians (needs §9 corpus: 10 types × 40 engines)",
-            "energy frozen baseline (freeze_baseline over recent real missions)",
-            "engine weights via Brier deltas (needs realized-vs-predicted σ traces)",
-        ],
-        "note": "no corpus wired — UNAVAILABLE, never a fake green recalibration",
-    }
+def cron(*, recalibrate: bool = True) -> dict[str, Any]:
+    """Weekly recalibration. REAL now: rebuilds the DES generic-baseline corpus from the current
+    exemplar set and re-freezes it (deterministic — changes only when the exemplars change). Reports
+    whether the corpus actually moved (hash before/after). The energy frozen baseline + Brier-weight
+    recal still need real mission/outcome history and are reported honestly as pending, never faked."""
+    import hashlib
+    import json as _json
+    from pathlib import Path as _Path
+
+    from ..baseline_corpus import CORPUS_PATH, build_corpus, freeze_corpus
+
+    def _hash(obj) -> str:
+        return hashlib.sha256(_json.dumps(obj, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+    p = _Path(CORPUS_PATH)
+    before = _hash(_json.loads(p.read_text()).get("engines", {})) if p.exists() else None
+    out: dict[str, Any] = {"hook": "cron"}
+    if recalibrate:
+        after_corpus = build_corpus()
+        after = _hash(after_corpus)
+        if after != before:
+            freeze_corpus()
+        out["desCorpusRecal"] = {"status": "recalibrated", "changed": after != before,
+                                 "before": before, "after": after, "engines": len(after_corpus)}
+    out["pending"] = [
+        "energy frozen baseline (freeze_baseline over real mission counts — needs mission history)",
+        "engine weights via Brier deltas (needs realized-vs-predicted σ traces — see outcome observer)",
+    ]
+    out["note"] = "DES corpus recal is REAL + deterministic; the two pending items need real history (never faked)"
+    return out
 
 
 def kanban_event(features_by_engine: dict[str, dict[str, float]], *, mission_id: Optional[str] = None,
