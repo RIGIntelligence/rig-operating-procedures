@@ -1,8 +1,8 @@
-# Quality, Tests, and Tech-Debt — RIG Operating Procedures (2026-06-07)
+# Quality, Tests, and Tech-Debt — RIG Operating Procedures (2026-06-08)
 
 ## State of the shipped code (clean)
-- **219 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
-  (was 141 before Phase 8/9/9B — +78 tests, every new gate non-vacuous.)
+- **307 unit tests** green (`python3 -m unittest discover -s tests`); generator regression **36/36**.
+  (was 141 at Phase 7A → 307 after Phases 8-15 — +166 tests, every new gate non-vacuous.)
 - **0** TODO/FIXME/HACK in the build (`app_studio/{process,energy,deviate,contracts,mission,rigapp}`).
 - **No silent failures.** The 5 broad `except Exception` are all intentional fail-closed handlers
   that record the exception into a FAIL/unavailable status (doctrine_linter, doctor, visual_proof).
@@ -36,20 +36,34 @@ regression **36/36** unchanged, `rigapp doctor` green.
 - ✅ **Hermes hooks** (`deviate/hooks/`) — completion_scorer · circuit_breaker · adversarial_review ·
   cron (honest descriptor) · kanban_event. Shell: `python3 -m app_studio.deviate.hooks <hook>`.
 
+## What was UNBUILT and is now BUILT (Phases 10-15, 2026-06-08 overnight run)
+- ✅ **ALL 40 canonical DES formulas** ported from Master Implementation Spec [65] (found in
+  Recall_export). The 27 soft engines are no longer equal-weights — they're the spec's exact weighted
+  blends + named features + risk hard-blocks (ManipulationRisk/ReactanceRisk/CognitiveSurrender/…).
+  Canonical roster (13-20 Zeigarnik/Somatic/Opponent/SignalNoise/Hedonic/Kolmogorov/Confidence/
+  Sovereignty); physics in canonical order (33 PhaseTransition, 36 Casimir, 38 SpeedOfLight). (Phase 10)
+- ✅ **PLANFORGE energy-bridge** — real PlanPacket → both energy gates (structural E_plan + counts). (11)
+- ✅ **P1 Missing Proprietary Processes** — ADR/ThreatModel/Release/Observability typed packets +
+  completeness validators + route→required-packets presence gate (g13). (12)
+- ✅ **Enforcement aggregator** — `rigapp enforce` runs every gate over a mission in one verdict. (13)
+- ✅ **EVOLVE pipelines V1-V4 + hotfix** as registerable descriptors (spine + verbatim weights + gates). (14)
+- ✅ **Real backup restore** (gated, verifies-first, no-clobber) + **longitudinal metrics** (approval
+  capture, governance completeness, self-verify coverage, replay-held — from real artifacts). (15)
+
 ## The real gaps that REMAIN (honest inventory — none load-bearing for the core thesis)
-1. **DES soft-engine formulas (17 cognitive + 10 nature) still use principled equal-weight blends.**
-   The card gives verbatim weights for 3 cognitive engines + the physics gates (all ported); the
-   **Master Implementation Spec [65]** carries the other 27 raw formulas and is still absent. *Fix:*
-   obtain Spec [65], replace `_eq(...)` with the canonical weights per engine. The framework, gate
-   logic, RIG-L, short-circuit, amplifiers are all real — only the 27 soft weights are principled.
-2. **Baseline corpora are frozen synthetic.** DES `GENERIC_BASELINE` + energy `baseline_v1.json`
-   are honest small-n placeholders. Production needs the §9 corpus (400 baseline sets) + the weekly
-   recal cron (the `cron` hook reports this honestly as UNAVAILABLE, never a fake recal).
-3. **EVOLVE pipelines as Archon workflow YAML** — the router resolves the profile + gate-set; wiring
-   each profile as a registered Archon workflow (like the studios) is not done.
-4. **PLANFORGE energy-bridge** — a real count source feeding the energy gate from plan chunks.
-5. **Real backup restore** (currently dry-run only, by design) + longitudinal metrics (approval-
-   capture rate, prompt-test rate, replay-conversion, energy-drift need history we don't aggregate yet).
+1. **Baseline corpora are frozen synthetic.** DES `GENERIC_BASELINE` + energy `baseline_v1.json`
+   are honest small-n placeholders. Production needs the Spec §7 corpus (10 generic types × 40 engines
+   = 400 baseline sets, SCRAPED from real generic artifacts) + the weekly recal cron (the `cron` hook
+   reports this honestly as UNAVAILABLE, never a fake recal). **This is the one explicitly out-of-scope
+   item** — it needs a real-artifact scrape, not more code. The σ math, gates, and recal machinery are
+   all real; only the reference distribution is a placeholder.
+2. **End-to-end green governed mission.** Every gate is unit-proven (non-vacuous) and `rigapp enforce`
+   composes them, but a single mission that drives the full IQRSQPI loop to an all-green enforce
+   (harness + chain + governance + energy + self-verify) needs the visual-proof app harness + a real
+   built app. The pieces exist; the golden end-to-end fixture is not authored.
+3. **DES² amplifiers / Hermes hooks → live LLM adapters.** The amplifiers + hooks are deterministic
+   over provided evidence/features; wiring a live LLM extractor (LiteLLM, Spec §6 adapters) to PRODUCE
+   those features from raw artifacts is not built (would make scoring run on raw text, not feature dicts).
 
 ## What review/QA to run before relying on this in production
 1. **Independent review (cross-harness):** have Codex run `rigapp doctrine lint` + `rigapp deviate
