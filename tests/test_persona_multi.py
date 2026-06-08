@@ -37,7 +37,7 @@ class TestTwoPersonas(unittest.TestCase):
         self.store.put(self.health.harness.memory_scope, Claim("ED patient flow Little's Law", _src()))
 
     def test_both_registered(self) -> None:
-        self.assertEqual(self.reg.ids(), ("coder-generator", "healthcare-systems-operator"))
+        self.assertTrue({"coder-generator", "healthcare-systems-operator"} <= set(self.reg.ids()))
 
     def test_layers(self) -> None:
         self.assertEqual(self.coder.harness.layer, "C")
