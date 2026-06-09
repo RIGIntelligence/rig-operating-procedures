@@ -260,6 +260,9 @@ def create(spec: AppSpec, target_dir: Path, tokens=None) -> list[str]:
             _render(env, "page.test.tsx.j2", page_ctx),
         )
 
+    # GitHub Actions CI workflow
+    w(".github/workflows/ci.yml", _render(env, "github-workflow-ci.yml.j2", context))
+
     # .gitignore for generated scaffold
     w(".gitignore", "node_modules/\ndist/\n.env\n.env.local\n.playwright/\ntest-results/\nplaywright-report/\n")
 
