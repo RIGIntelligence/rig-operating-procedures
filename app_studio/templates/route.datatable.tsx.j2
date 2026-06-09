@@ -1,0 +1,212 @@
+import { useState } from 'react'
+
+type SortDir = 'asc' | 'desc'
+
+interface Column {
+  key: string
+  label: string
+}
+
+interface DataRow {
+  id: string
+  name: string
+  status: string
+  value: string
+  updated: string
+}
+
+const COLUMNS: Column[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'status', label: 'Status' },
+  { key: 'value', label: 'Value' },
+  { key: 'updated', label: 'Last Updated' },
+]
+
+const ALL_ROWS: DataRow[] = [
+  { id: '1', name: 'Alpha Record', status: 'Active', value: '$1,240', updated: 'Jun 9, 2026' },
+  { id: '2', name: 'Beta Record', status: 'Pending', value: '$830', updated: 'Jun 8, 2026' },
+  { id: '3', name: 'Gamma Record', status: 'Inactive', value: '$2,100', updated: 'Jun 7, 2026' },
+  { id: '4', name: 'Delta Record', status: 'Active', value: '$450', updated: 'Jun 6, 2026' },
+  { id: '5', name: 'Epsilon Record', status: 'Active', value: '$3,780', updated: 'Jun 5, 2026' },
+  { id: '6', name: 'Zeta Record', status: 'Pending', value: '$920', updated: 'Jun 4, 2026' },
+  { id: '7', name: 'Eta Record', status: 'Inactive', value: '$140', updated: 'Jun 3, 2026' },
+  { id: '8', name: 'Theta Record', status: 'Active', value: '$5,010', updated: 'Jun 2, 2026' },
+]
+
+const STATUS_BADGE: Record<string, string> = {
+  Active: 'bg-emerald-100 text-emerald-800',
+  Pending: 'bg-amber-100 text-amber-800',
+  Inactive: 'bg-slate-100 text-slate-600',
+}
+
+const PAGE_SIZE = 5
+
+export function {{ page_name }}Page() {
+  const [query, setQuery] = useState('')
+  const [sortCol, setSortCol] = useState<string>('name')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const [page, setPage] = useState(0)
+
+  const filtered = ALL_ROWS.filter(
+    (r) =>
+      r.name.toLowerCase().includes(query.toLowerCase()) ||
+      r.status.toLowerCase().includes(query.toLowerCase()),
+  )
+
+  const sorted = [...filtered].sort((a, b) => {
+    const av = a[sortCol as keyof DataRow] ?? ''
+    const bv = b[sortCol as keyof DataRow] ?? ''
+    return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+  })
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages - 1)
+  const rows = sorted.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
+
+  function toggleSort(key: string) {
+    if (sortCol === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortCol(key)
+      setSortDir('asc')
+    }
+    setPage(0)
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-foreground">{{ app_name }}</span>
+        <button
+          type="button"
+          className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+          + Add New
+        </button>
+      </nav>
+
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
+          <p className="mt-1 text-sm text-foreground-muted">{{ page_description }}</p>
+        </div>
+
+        {/* Search + filter bar */}
+        <div className="mb-4 flex items-center gap-3">
+          <div className="relative flex-1 max-w-xs">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted text-xs">
+              ⌕
+            </span>
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setPage(0) }}
+              placeholder="Search..."
+              className="w-full rounded-md border border-border bg-surface py-1.5 pl-7 pr-3 text-sm placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+          <span className="text-xs text-foreground-muted">
+            {filtered.length} result{filtered.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+
+        {/* Table */}
+        <div className="rounded-lg border border-border bg-surface overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-primary/5 text-xs text-foreground-muted">
+                {COLUMNS.map((col) => (
+                  <th
+                    key={col.key}
+                    className="px-5 py-3 text-left font-medium"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(col.key)}
+                      className="flex items-center gap-1 hover:text-foreground transition focus-visible:ring-2 focus-visible:ring-primary/50"
+                    >
+                      {col.label}
+                      {sortCol === col.key && (
+                        <span>{sortDir === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
+                  </th>
+                ))}
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={COLUMNS.length + 1}
+                    className="px-5 py-10 text-center text-sm text-foreground-muted"
+                  >
+                    No results found.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="border-b border-border last:border-0 hover:bg-primary/5 transition-colors"
+                  >
+                    <td className="px-5 py-3 font-medium text-foreground">{row.name}</td>
+                    <td className="px-5 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[row.status] ?? 'bg-slate-100 text-slate-600'}`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 text-foreground">{row.value}</td>
+                    <td className="px-5 py-3 text-foreground-muted">{row.updated}</td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        type="button"
+                        className="mr-2 text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="text-xs text-red-500 hover:underline focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+
+          {/* Pagination */}
+          <div className="flex items-center justify-between border-t border-border px-5 py-3">
+            <span className="text-xs text-foreground-muted">
+              Page {safePage + 1} of {totalPages}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="rounded px-2 py-1 text-xs font-medium text-foreground-muted hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                ‹ Prev
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                className="rounded px-2 py-1 text-xs font-medium text-foreground-muted hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed transition focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                Next ›
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}

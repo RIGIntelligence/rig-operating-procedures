@@ -115,6 +115,58 @@ def _page_components_for(page: PageSpec, spec: AppSpec) -> list[str]:
     return used or (["Card"] if "Card" in comp_names else [])
 
 
+_ARCHETYPE_TEMPLATES: dict[str, str] = {
+    "dashboard": "route.dashboard.tsx.j2",
+    "datatable": "route.datatable.tsx.j2",
+    "settings": "route.settings.tsx.j2",
+    "kanban": "route.kanban.tsx.j2",
+    "auth": "route.auth.tsx.j2",
+}
+
+
+def _detect_archetype(page: PageSpec) -> str:
+    """Classify a page into a layout archetype for template selection."""
+    name = page.name.lower()
+    title = page.title.lower()
+    desc = (page.description or "").lower()
+    combined = f"{name} {title} {desc}"
+
+    # Auth detection (highest-specificity first — "login", "signup" must not bleed)
+    if any(kw in combined for kw in ("login", "signin", "sign in", "signup",
+                                     "sign up", "register", "auth",
+                                     "forgot password", "reset password")):
+        return "auth"
+
+    # Settings / preferences detection
+    if any(kw in combined for kw in ("settings", "preferences", "configuration",
+                                     "account settings", "profile settings",
+                                     "billing settings")):
+        return "settings"
+
+    # Dashboard detection BEFORE kanban — "dash*board*" contains "board" as a substring
+    # so kanban must not be checked first.
+    if any(kw in combined for kw in ("dashboard", "overview", "analytics",
+                                     "metrics", "monitor", "reporting")):
+        return "dashboard"
+
+    # Kanban / board detection (checked after dashboard to avoid the "dashboard" substring match)
+    if any(kw in combined for kw in ("kanban", "board", "swimlane", "swim lane", "drag")):
+        return "kanban"
+
+    # Data table / list detection — explicit table keywords
+    if any(kw in combined for kw in ("users", "orders", "transactions",
+                                     "records", "inventory", "data table",
+                                     "spreadsheet")):
+        return "datatable"
+
+    # Data table — page names that are pluralised resource lists
+    name_words = set(name.replace("-", " ").split())
+    if name_words & {"list", "table", "index", "all", "browse", "directory"}:
+        return "datatable"
+
+    return "generic"
+
+
 def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
     env = _get_env()
     page_comps = _page_components_for(page, spec)            # generic types (Card/Form/Table/Modal)
@@ -126,7 +178,14 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
     # so the page's imports resolve to files component_emitter actually wrote.
     emitted = [_name_for_type(_COMP_TYPES.get(t, "Card"), spec) for t in page_comps]
 
-    tpl = env.get_template("route.tsx.j2")
+    archetype = _detect_archetype(page)
+    template_name = _ARCHETYPE_TEMPLATES.get(archetype, "route.tsx.j2")
+    # Fall back to generic template if archetype template is not found on disk
+    try:
+        tpl = env.get_template(template_name)
+    except Exception:
+        tpl = env.get_template("route.tsx.j2")
+
     return tpl.render(
         page_name=page.component_name,
         page_title=page.title,

@@ -1,0 +1,225 @@
+import { useState, type FormEvent } from 'react'
+
+type TabId = 'profile' | 'security' | 'notifications' | 'integrations'
+
+interface Tab {
+  id: TabId
+  label: string
+  icon: string
+}
+
+const TABS: Tab[] = [
+  { id: 'profile', label: 'Profile', icon: '👤' },
+  { id: 'security', label: 'Security', icon: '🔒' },
+  { id: 'notifications', label: 'Notifications', icon: '🔔' },
+  { id: 'integrations', label: 'Integrations', icon: '🔗' },
+]
+
+export function {{ page_name }}Page() {
+  const [activeTab, setActiveTab] = useState<TabId>('profile')
+  const [displayName, setDisplayName] = useState('Mike Rodgers')
+  const [email, setEmail] = useState('mike@example.com')
+  const [bio, setBio] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [emailNotifs, setEmailNotifs] = useState(true)
+  const [pushNotifs, setPushNotifs] = useState(false)
+  const [weeklyDigest, setWeeklyDigest] = useState(true)
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault()
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-foreground">{{ app_name }}</span>
+        <span className="text-xs text-foreground-muted">{{ page_title }}</span>
+      </nav>
+
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
+          <p className="mt-1 text-sm text-foreground-muted">{{ page_description }}</p>
+        </div>
+
+        <div className="flex gap-6">
+          {/* Sidebar nav */}
+          <aside className="w-48 shrink-0">
+            <nav className="flex flex-col gap-1">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition text-left focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                    activeTab === tab.id
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-foreground-muted hover:bg-primary/5 hover:text-foreground'
+                  }`}
+                >
+                  <span>{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          {/* Main content */}
+          <div className="flex-1 min-w-0">
+            {activeTab === 'profile' && (
+              <form onSubmit={handleSave} className="space-y-6">
+                <div className="rounded-lg border border-border bg-surface p-6">
+                  <h2 className="mb-4 text-sm font-semibold text-foreground">Profile Information</h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label htmlFor="display-name" className="mb-1.5 block text-xs font-medium text-foreground-muted">
+                        Display Name
+                      </label>
+                      <input
+                        id="display-name"
+                        type="text"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="settings-email" className="mb-1.5 block text-xs font-medium text-foreground-muted">
+                        Email Address
+                      </label>
+                      <input
+                        id="settings-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bio" className="mb-1.5 block text-xs font-medium text-foreground-muted">
+                        Bio
+                      </label>
+                      <textarea
+                        id="bio"
+                        rows={3}
+                        value={bio}
+                        onChange={(e) => setBio(e.target.value)}
+                        placeholder="Tell us about yourself..."
+                        className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-3">
+                  {saved && (
+                    <span className="text-xs font-medium text-emerald-600">✓ Saved</span>
+                  )}
+                  <button
+                    type="submit"
+                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {activeTab === 'security' && (
+              <div className="rounded-lg border border-border bg-surface p-6">
+                <h2 className="mb-4 text-sm font-semibold text-foreground">Security</h2>
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="current-pw" className="mb-1.5 block text-xs font-medium text-foreground-muted">
+                      Current Password
+                    </label>
+                    <input
+                      id="current-pw"
+                      type="password"
+                      placeholder="••••••••"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="new-pw" className="mb-1.5 block text-xs font-medium text-foreground-muted">
+                      New Password
+                    </label>
+                    <input
+                      id="new-pw"
+                      type="password"
+                      placeholder="••••••••"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    Update Password
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'notifications' && (
+              <div className="rounded-lg border border-border bg-surface p-6">
+                <h2 className="mb-4 text-sm font-semibold text-foreground">Notifications</h2>
+                <div className="divide-y divide-border">
+                  {([
+                    { id: 'email-notifs', label: 'Email notifications', desc: 'Receive updates via email', value: emailNotifs, setter: setEmailNotifs },
+                    { id: 'push-notifs', label: 'Push notifications', desc: 'Browser push alerts', value: pushNotifs, setter: setPushNotifs },
+                    { id: 'weekly-digest', label: 'Weekly digest', desc: 'Summary email every Monday', value: weeklyDigest, setter: setWeeklyDigest },
+                  ] as const).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between py-4">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{item.label}</p>
+                        <p className="text-xs text-foreground-muted">{item.desc}</p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={item.value}
+                        onClick={() => item.setter((v: boolean) => !v)}
+                        className={`relative h-5 w-9 rounded-full transition focus-visible:ring-2 focus-visible:ring-primary/50 ${item.value ? 'bg-primary' : 'bg-border'}`}
+                      >
+                        <span
+                          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${item.value ? 'left-4' : 'left-0.5'}`}
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'integrations' && (
+              <div className="rounded-lg border border-border bg-surface p-6">
+                <h2 className="mb-4 text-sm font-semibold text-foreground">Integrations</h2>
+                <p className="text-sm text-foreground-muted">
+                  Connect third-party services to extend functionality.
+                </p>
+                <div className="mt-4 space-y-3">
+                  {['GitHub', 'Slack', 'Google Drive'].map((service) => (
+                    <div
+                      key={service}
+                      className="flex items-center justify-between rounded-md border border-border px-4 py-3"
+                    >
+                      <span className="text-sm font-medium text-foreground">{service}</span>
+                      <button
+                        type="button"
+                        className="rounded px-3 py-1 text-xs font-medium text-primary border border-primary hover:bg-primary/10 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        Connect
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}

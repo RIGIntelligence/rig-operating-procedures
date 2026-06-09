@@ -1,0 +1,140 @@
+import { useState } from 'react'
+
+type Period = '7d' | '30d' | '90d'
+type TrendDir = 'up' | 'down' | 'flat'
+
+interface StatCard {
+  label: string
+  value: string
+  change: string
+  trend: TrendDir
+}
+
+interface RecentRow {
+  id: string
+  name: string
+  status: 'active' | 'pending' | 'done'
+  date: string
+}
+
+const STATS: StatCard[] = [
+  { label: 'Total', value: '2,847', change: '+12.5%', trend: 'up' },
+  { label: 'Active', value: '1,234', change: '+8.2%', trend: 'up' },
+  { label: 'Pending', value: '142', change: '-3.1%', trend: 'down' },
+  { label: 'Completed', value: '1,471', change: '+15.4%', trend: 'up' },
+]
+
+const RECENT: RecentRow[] = [
+  { id: '1', name: 'Item Alpha', status: 'active', date: 'Today' },
+  { id: '2', name: 'Item Beta', status: 'pending', date: 'Yesterday' },
+  { id: '3', name: 'Item Gamma', status: 'done', date: '2 days ago' },
+  { id: '4', name: 'Item Delta', status: 'active', date: '3 days ago' },
+  { id: '5', name: 'Item Epsilon', status: 'done', date: '4 days ago' },
+]
+
+const TREND_COLOR: Record<TrendDir, string> = {
+  up: 'text-emerald-600',
+  down: 'text-red-500',
+  flat: 'text-foreground-muted',
+}
+const TREND_ICON: Record<TrendDir, string> = { up: '↑', down: '↓', flat: '→' }
+const STATUS_BADGE: Record<RecentRow['status'], string> = {
+  active: 'bg-sky-100 text-sky-800',
+  pending: 'bg-amber-100 text-amber-800',
+  done: 'bg-emerald-100 text-emerald-800',
+}
+
+export function {{ page_name }}Page() {
+  const [period, setPeriod] = useState<Period>('30d')
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-foreground">{{ app_name }}</span>
+        <div className="flex items-center gap-1">
+          {(['7d', '30d', '90d'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              className={`rounded px-2.5 py-1 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-primary/50 ${period === p ? 'bg-primary text-primary-foreground' : 'text-foreground-muted hover:bg-primary/10'}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
+          <p className="mt-1 text-sm text-foreground-muted">{{ page_description }}</p>
+        </div>
+
+        {/* KPI stat cards */}
+        <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {STATS.map((stat) => (
+            <div key={stat.label} className="rounded-lg border border-border bg-surface p-5">
+              <p className="text-xs font-medium text-foreground-muted">{stat.label}</p>
+              <p className="mt-1.5 text-2xl font-bold text-foreground">{stat.value}</p>
+              <p className={`mt-1 text-xs font-medium ${TREND_COLOR[stat.trend]}`}>
+                {TREND_ICON[stat.trend]} {stat.change}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Recent items table */}
+        <div className="rounded-lg border border-border bg-surface">
+          <div className="border-b border-border px-5 py-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-foreground">
+              Recent Items ({period})
+            </h2>
+            <button
+              type="button"
+              className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              + New
+            </button>
+          </div>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs text-foreground-muted">
+                <th className="px-5 py-3 text-left font-medium">Name</th>
+                <th className="px-5 py-3 text-left font-medium">Status</th>
+                <th className="px-5 py-3 text-left font-medium">Date</th>
+                <th className="px-5 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {RECENT.map((row) => (
+                <tr
+                  key={row.id}
+                  className="border-b border-border last:border-0 hover:bg-primary/5"
+                >
+                  <td className="px-5 py-3 font-medium text-foreground">{row.name}</td>
+                  <td className="px-5 py-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[row.status]}`}
+                    >
+                      {row.status}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3 text-foreground-muted">{row.date}</td>
+                  <td className="px-5 py-3 text-right">
+                    <button
+                      type="button"
+                      className="text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  )
+}

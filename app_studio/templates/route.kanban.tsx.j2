@@ -1,0 +1,150 @@
+import { useState } from 'react'
+
+type ColId = 'todo' | 'inprogress' | 'done'
+
+interface KanbanCard {
+  id: string
+  title: string
+  tag: string
+  priority: 'high' | 'medium' | 'low'
+  col: ColId
+}
+
+const PRIORITY_COLOR: Record<KanbanCard['priority'], string> = {
+  high: 'bg-red-100 text-red-700',
+  medium: 'bg-amber-100 text-amber-700',
+  low: 'bg-sky-100 text-sky-700',
+}
+
+const INITIAL_CARDS: KanbanCard[] = [
+  { id: 'c1', title: 'Design new landing page', tag: 'Design', priority: 'high', col: 'todo' },
+  { id: 'c2', title: 'Write API documentation', tag: 'Docs', priority: 'medium', col: 'todo' },
+  { id: 'c3', title: 'Fix auth edge case', tag: 'Bug', priority: 'high', col: 'inprogress' },
+  { id: 'c4', title: 'Implement search feature', tag: 'Feature', priority: 'medium', col: 'inprogress' },
+  { id: 'c5', title: 'Set up CI pipeline', tag: 'DevOps', priority: 'low', col: 'inprogress' },
+  { id: 'c6', title: 'Onboarding flow v1', tag: 'Feature', priority: 'high', col: 'done' },
+  { id: 'c7', title: 'Database schema v2', tag: 'Backend', priority: 'medium', col: 'done' },
+  { id: 'c8', title: 'Logo & brand assets', tag: 'Design', priority: 'low', col: 'done' },
+]
+
+interface Column {
+  id: ColId
+  label: string
+  color: string
+}
+
+const COLUMNS: Column[] = [
+  { id: 'todo', label: 'To Do', color: 'bg-slate-400' },
+  { id: 'inprogress', label: 'In Progress', color: 'bg-amber-400' },
+  { id: 'done', label: 'Done', color: 'bg-emerald-400' },
+]
+
+export function {{ page_name }}Page() {
+  const [cards, setCards] = useState<KanbanCard[]>(INITIAL_CARDS)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+
+  function moveCard(cardId: string, targetCol: ColId) {
+    setCards((prev) =>
+      prev.map((c) => (c.id === cardId ? { ...c, col: targetCol } : c)),
+    )
+  }
+
+  function handleDragStart(id: string) {
+    setDraggingId(id)
+  }
+
+  function handleDrop(col: ColId) {
+    if (draggingId) {
+      moveCard(draggingId, col)
+      setDraggingId(null)
+    }
+  }
+
+  function handleDragOver(e: React.DragEvent) {
+    e.preventDefault()
+  }
+
+  function handleDragEnd() {
+    setDraggingId(null)
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-foreground">{{ app_name }}</span>
+        <button
+          type="button"
+          className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+          + Add Card
+        </button>
+      </nav>
+
+      <main className="px-6 py-8">
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold text-foreground">{{ page_title }}</h1>
+          <p className="mt-1 text-sm text-foreground-muted">{{ page_description }}</p>
+        </div>
+
+        {/* Board columns */}
+        <div className="grid grid-cols-3 gap-5 items-start">
+          {COLUMNS.map((col) => {
+            const colCards = cards.filter((c) => c.col === col.id)
+            return (
+              <div
+                key={col.id}
+                onDragOver={handleDragOver}
+                onDrop={() => handleDrop(col.id)}
+                className="rounded-lg bg-primary/5 p-3 min-h-64"
+              >
+                {/* Column header */}
+                <div className="mb-3 flex items-center gap-2">
+                  <span className={`h-2 w-2 rounded-full ${col.color}`} />
+                  <span className="text-xs font-semibold text-foreground">{col.label}</span>
+                  <span className="ml-auto rounded-full bg-border px-1.5 py-0.5 text-xs font-medium text-foreground-muted">
+                    {colCards.length}
+                  </span>
+                </div>
+
+                {/* Cards */}
+                <div className="space-y-2">
+                  {colCards.map((card) => (
+                    <div
+                      key={card.id}
+                      draggable
+                      onDragStart={() => handleDragStart(card.id)}
+                      onDragEnd={handleDragEnd}
+                      className={`cursor-grab active:cursor-grabbing rounded-md border border-border bg-surface p-3 shadow-sm transition-opacity hover:shadow-md ${
+                        draggingId === card.id ? 'opacity-40' : 'opacity-100'
+                      }`}
+                    >
+                      <p className="mb-2 text-sm font-medium text-foreground leading-snug">
+                        {card.title}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded px-1.5 py-0.5 text-xs font-medium bg-primary/10 text-primary">
+                          {card.tag}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-xs font-medium ${PRIORITY_COLOR[card.priority]}`}
+                        >
+                          {card.priority}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {colCards.length === 0 && (
+                    <div className="flex items-center justify-center rounded-md border border-dashed border-border py-8 text-xs text-foreground-muted">
+                      Drop cards here
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </main>
+    </div>
+  )
+}

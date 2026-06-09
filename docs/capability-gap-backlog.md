@@ -26,13 +26,20 @@ v0, bolt.new, Lovable, GPT-Engineer, and the research on spec-to-code grounding)
 | 5 | Design-system input | ✅ DONE | `agents/design_tokens.py` + Phase 3 scaffold integration; 17-test suite passing |
 | 8 | CI + E2E scaffold | ✅ DONE | `.github/workflows/ci.yml` emitted; `test_phase31_ci_workflow.py` passing |
 
+## Closed — 2026-06-09 (Phase 8: archetype-aware templates)
+
+| # | Gap | Status | Proof |
+|---|---|---|---|
+| 1 | **Designed components, not stubs** | ✅ DONE (archetype tier) | 5 archetype templates (dashboard/datatable/settings/kanban/auth); `npm run build` exits 0 with 39 modules; 30-test suite in `test_phase32_archetype_templates.py` passing |
+
+Gap #1 was solved WITHOUT the scraping data pipeline by introducing archetype detection + archetype-specific Jinja page templates. Each page is now classified by keyword-matching into one of 5 archetypes (dashboard, datatable, settings, kanban, auth) and rendered with a real, TypeScript-valid layout using Tailwind. The "data layer + RAG" path from `scraping-data-plan.md` remains as Gap #6 for a higher-fidelity design-system-grounded tier.
+
 ## Still open — ranked by impact
 
 | # | Gap | Benchmark basis | Effort | Why it matters |
 |---|---|---|---|---|
-| 1 | **Designed components, not stubs** | v0/Lovable ground in design systems | L | The single biggest quality gap; needs data layer from `scraping-data-plan.md`. |
-| 6 | **Retrieval-augmented generation** | RAG codegen | L | Quality + consistency; depends on the data layer. |
+| 6 | **Retrieval-augmented generation** | RAG codegen | L | Quality + consistency; depends on the data layer from `scraping-data-plan.md`. |
 | 7 | **Standalone AI tier** | — | M | Lets the standalone repo use the AI lift without the mesh. |
 
 ## Sequencing
-#1 and #6 are the "designed app" arc and depend on the data layer in `scraping-data-plan.md`. #7 enables the AI lift in standalone. The deterministic floor stays the guaranteed fallback throughout.
+#6 is the higher-fidelity "designed app" arc requiring the scraping data layer. #7 enables AI lift in standalone. The deterministic archetype floor (Gap #1) is shipped.
