@@ -202,6 +202,10 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
         "primary_color": getattr(spec, "primary_color", "#6366f1"),
         "pages": spec.pages,
         "components": spec.components,
+        "has_standalone_auth": spec.has_auth,
+        "default_route": (
+            f"/{spec.pages[0].route_path.lstrip('/')}" if spec.pages else "/dashboard"
+        ),
     }
 
     files_written: list[str] = []
@@ -226,6 +230,9 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
     # Design system: complete UI component library
     # Generated as src/components/ui/index.tsx — import from '@/components/ui'
     w("src/components/ui/index.tsx", _render(env, "design_system.tsx.j2", context))
+
+    # App router — imports all page components and wires react-router-dom Routes
+    w("src/App.tsx", _render(env, "app.tsx.j2", context))
 
     # .gitignore for generated scaffold
     w(".gitignore", "node_modules/\ndist/\n.env\n.env.local\n")
