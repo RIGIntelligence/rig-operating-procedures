@@ -196,6 +196,10 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
         "has_auth": spec.has_auth,
         "has_stripe": spec.has_stripe,
         "has_supabase": spec.has_supabase,
+        "has_query": getattr(spec, "has_query", False),
+        "has_forms": getattr(spec, "has_forms", False),
+        "has_icons": True,  # lucide-react always included
+        "primary_color": getattr(spec, "primary_color", "#6366f1"),
         "pages": spec.pages,
         "components": spec.components,
     }
@@ -218,6 +222,10 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
     w("postcss.config.js", _postcss_config())
     w("src/main.tsx", _main_tsx(spec))
     w("src/index.css", _index_css(spec.theme))
+
+    # Design system: complete UI component library
+    # Generated as src/components/ui/index.tsx — import from '@/components/ui'
+    w("src/components/ui/index.tsx", _render(env, "design_system.tsx.j2", context))
 
     # .gitignore for generated scaffold
     w(".gitignore", "node_modules/\ndist/\n.env\n.env.local\n")

@@ -1,5 +1,6 @@
-import React{% if component_type == 'Form' %}, { useState }{% elif component_type == 'Modal' %}, { useEffect }{% endif %} from 'react'
-
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
+// {{ component_name }} — {{ component_type | upper }} (generated). Requires extended Tailwind tokens/animations in tailwind.config.
 {% if component_type == 'Card' %}
 export interface {{ component_name }}Props {
   title: string
@@ -7,197 +8,513 @@ export interface {{ component_name }}Props {
   children?: React.ReactNode
   className?: string
   onClick?: () => void
+  variant?: 'default' | 'elevated' | 'glass'
+  badge?: string
+  badgeVariant?: 'default' | 'success' | 'warning' | 'danger'
+  icon?: React.ReactNode
+  footer?: React.ReactNode
+  loading?: boolean
 }
 
-export function {{ component_name }}({ title, description, children, className = '', onClick }: {{ component_name }}Props) {
+const badgeClasses: Record<NonNullable<{{ component_name }}Props['badgeVariant']>, string> = {
+  default: 'bg-primary text-primary-foreground',
+  success: 'bg-emerald-100 text-emerald-800',
+  warning: 'bg-amber-100 text-amber-800',
+  danger: 'bg-red-100 text-red-800',
+}
+
+const cardVariantClasses: Record<NonNullable<{{ component_name }}Props['variant']>, string> = {
+  default: 'bg-surface border border-border',
+  elevated: 'bg-surface border border-border shadow-lg',
+  glass: 'bg-surface/50 border border-border backdrop-blur',
+}
+
+export function {{ component_name }}({
+  title,
+  description,
+  children,
+  className = '',
+  onClick,
+  variant = 'default',
+  badge,
+  badgeVariant = 'default',
+  icon,
+  footer,
+  loading = false,
+}: {{ component_name }}Props) {
+  const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!onClick) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onClick()
+    }
+  }, [onClick])
+
+  const interactiveClasses = onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50' : ''
+
   return (
     <div
-      className={`rounded-lg border border-border bg-surface p-4 shadow-sm transition-shadow hover:shadow-md ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`rounded-lg p-5 text-foreground ${cardVariantClasses[variant]} ${interactiveClasses} ${className}`}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? title : undefined}
     >
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      {description && (
-        <p className="mt-1 text-xs text-muted leading-relaxed">{description}</p>
-      )}
-      {children && <div className="mt-3">{children}</div>}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          {icon ? <div className="mt-0.5 text-primary">{icon}</div> : null}
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold">{title}</h3>
+            {description ? <p className="mt-1 text-sm text-foreground-muted">{description}</p> : null}
+          </div>
+        </div>
+        {badge ? <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${badgeClasses[badgeVariant]}`}>{badge}</span> : null}
+      </div>
+      {loading ? (
+        <div className="mt-5 space-y-3" aria-busy="true">
+          <div className="h-4 w-11/12 animate-shimmer rounded bg-surface" />
+          <div className="h-4 w-2/3 animate-shimmer rounded bg-surface" />
+          <div className="h-20 w-full animate-shimmer rounded bg-surface" />
+        </div>
+      ) : children ? (
+        <div className="mt-5">{children}</div>
+      ) : null}
+      {footer ? <div className="mt-5 border-t border-border pt-4">{footer}</div> : null}
     </div>
   )
 }
 {% elif component_type == 'Form' %}
-export interface {{ component_name }}Field {
+type FieldType = 'text' | 'email' | 'password' | 'number' | 'url' | 'tel' | 'textarea' | 'select' | 'checkbox' | 'switch'
+
+export interface FormOption {
+  value: string
+  label: string
+  disabled?: boolean
+}
+
+export interface FormFieldConfig {
   name: string
   label: string
-  type?: 'text' | 'email' | 'textarea' | 'select'
+  type: FieldType
+  placeholder?: string
   required?: boolean
-  options?: string[]
+  minLength?: number
+  maxLength?: number
+  pattern?: RegExp
+  options?: FormOption[]
+  hint?: string
+  description?: string
+  autoComplete?: string
+}
+
+export interface FormFieldProps {
+  id: string
+  label: string
+  error?: string
+  hint?: string
+  children: React.ReactNode
+  className?: string
+}
+
+export function FormField({ id, label, error, hint, children, className = '' }: FormFieldProps) {
+  return (
+    <div className={`space-y-1.5 ${error ? 'animate-scale-in' : ''} ${className}`}>
+      <label htmlFor={id} className="block text-sm font-medium text-foreground">{label}</label>
+      {children}
+      {hint && !error ? <p id={`${id}-hint`} className="text-xs text-foreground-muted">{hint}</p> : null}
+      {error ? <p id={`${id}-error`} role="alert" className="text-xs font-medium text-red-600">{error}</p> : null}
+    </div>
+  )
+}
+
+export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
+  error?: string
+  hint?: string
+  prefix?: React.ReactNode
+  suffix?: React.ReactNode
+}
+
+export function Input({ error, hint, prefix, suffix, className = '', ...props }: InputProps) {
+  return (
+    <div className="relative">
+      {prefix ? <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground-muted">{prefix}</div> : null}
+      <input
+        className={`h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${prefix ? 'pl-9' : ''} ${suffix ? 'pr-9' : ''} ${error ? 'border-red-500' : ''} ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
+        {...props}
+      />
+      {suffix ? <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-foreground-muted">{suffix}</div> : null}
+    </div>
+  )
+}
+
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  error?: string
+  hint?: string
+}
+
+export function Textarea({ error, hint, className = '', ...props }: TextareaProps) {
+  return (
+    <textarea
+      className={`min-h-24 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500' : ''} ${className}`}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
+      {...props}
+    />
+  )
+}
+
+export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  options: FormOption[]
+  placeholder?: string
+  error?: string
+}
+
+export function Select({ options, placeholder, error, className = '', ...props }: SelectProps) {
+  return (
+    <select
+      className={`h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-red-500' : ''} ${className}`}
+      aria-invalid={error ? true : undefined}
+      {...props}
+    >
+      {placeholder ? <option value="">{placeholder}</option> : null}
+      {options.map((option) => (
+        <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>
+      ))}
+    </select>
+  )
+}
+
+export interface CheckboxProps {
+  id: string
+  label: string
+  description?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}
+
+export function Checkbox({ id, label, description, checked, onChange, disabled }: CheckboxProps) {
+  return (
+    <label htmlFor={id} className="flex items-start gap-3 text-sm text-foreground">
+      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} disabled={disabled} className="mt-1 h-4 w-4 rounded border-border text-primary focus-visible:ring-2 focus-visible:ring-primary/50" />
+      <span>
+        <span className="block font-medium">{label}</span>
+        {description ? <span className="block text-xs text-foreground-muted">{description}</span> : null}
+      </span>
+    </label>
+  )
+}
+
+export interface SwitchProps {
+  id: string
+  label: string
+  description?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}
+
+export function Switch({ id, label, description, checked, onChange, disabled }: SwitchProps) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex w-full items-center justify-between gap-4 rounded-md text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span>
+        <span className="block font-medium">{label}</span>
+        {description ? <span className="block text-xs text-foreground-muted">{description}</span> : null}
+      </span>
+      <span className={`relative h-6 w-11 rounded-full transition ${checked ? 'bg-primary' : 'bg-foreground-muted/30'}`}>
+        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition ${checked ? 'left-6' : 'left-1'}`} />
+      </span>
+    </button>
+  )
 }
 
 export interface {{ component_name }}Props {
-  fields: {{ component_name }}Field[]
-  onSubmit: (values: Record<string, string>) => void | Promise<void>
+  fields: FormFieldConfig[]
+  onSubmit: (values: Record<string, string | boolean>) => Promise<void> | void
   submitLabel?: string
   className?: string
 }
 
 export function {{ component_name }}({ fields, onSubmit, submitLabel = 'Submit', className = '' }: {{ component_name }}Props) {
-  const [values, setValues] = useState<Record<string, string>>({})
+  const initialValues = useMemo(() => fields.reduce<Record<string, string | boolean>>((values, field) => {
+    values[field.name] = field.type === 'checkbox' || field.type === 'switch' ? false : ''
+    return values
+  }, {}), [fields])
+  const [values, setValues] = useState<Record<string, string | boolean>>(initialValues)
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const handleChange = (name: string, value: string) => {
-    setValues(prev => ({ ...prev, [name]: value }))
-  }
+  useEffect(() => {
+    setValues(initialValues)
+    setErrors({})
+  }, [initialValues])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const validate = useCallback(() => {
+    const nextErrors: Record<string, string> = {}
+    fields.forEach((field) => {
+      const value = values[field.name]
+      const text = typeof value === 'string' ? value : ''
+      if (field.required && (field.type === 'checkbox' || field.type === 'switch') && value !== true) nextErrors[field.name] = `${field.label} is required`
+      if (field.required && typeof value === 'string' && text.trim().length === 0) nextErrors[field.name] = `${field.label} is required`
+      if (field.minLength && text.length > 0 && text.length < field.minLength) nextErrors[field.name] = `${field.label} must be at least ${field.minLength} characters`
+      if (field.maxLength && text.length > field.maxLength) nextErrors[field.name] = `${field.label} must be ${field.maxLength} characters or fewer`
+      if (field.pattern && text.length > 0 && !field.pattern.test(text)) nextErrors[field.name] = `${field.label} is invalid`
+    })
+    setErrors(nextErrors)
+    return Object.keys(nextErrors).length === 0
+  }, [fields, values])
+
+  const setFieldValue = useCallback((name: string, value: string | boolean) => {
+    setValues((current) => ({ ...current, [name]: value }))
+    setErrors((current) => {
+      const next = { ...current }
+      delete next[name]
+      return next
+    })
+  }, [])
+
+  const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!validate()) return
     setLoading(true)
-    setError(null)
     try {
       await onSubmit(values)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
       setLoading(false)
     }
-  }
+  }, [onSubmit, validate, values])
 
   return (
-    <form onSubmit={handleSubmit} className={`space-y-4 ${className}`}>
-      {fields.map(field => (
-        <div key={field.name}>
-          <label className="block text-xs font-medium text-foreground mb-1">
-            {field.label}
-            {field.required && <span className="text-red-500 ml-1">*</span>}
-          </label>
-          {field.type === 'textarea' ? (
-            <textarea
-              name={field.name}
-              value={values[field.name] ?? ''}
-              onChange={e => handleChange(field.name, e.target.value)}
-              required={field.required}
-              rows={4}
-              className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          ) : field.type === 'select' && field.options ? (
-            <select
-              name={field.name}
-              value={values[field.name] ?? ''}
-              onChange={e => handleChange(field.name, e.target.value)}
-              required={field.required}
-              className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="">Select...</option>
-              {field.options.map(opt => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type={field.type ?? 'text'}
-              name={field.name}
-              value={values[field.name] ?? ''}
-              onChange={e => handleChange(field.name, e.target.value)}
-              required={field.required}
-              className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          )}
-        </div>
-      ))}
-      {error && <p className="text-xs text-red-500">{error}</p>}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
-      >
-        {loading ? 'Saving...' : submitLabel}
+    <form onSubmit={handleSubmit} className={`space-y-5 ${className}`} noValidate>
+      {fields.map((field) => {
+        const id = `field-${field.name}`
+        const value = values[field.name]
+        const error = errors[field.name]
+        if (field.type === 'checkbox') {
+          return <Checkbox key={field.name} id={id} label={field.label} description={field.description} checked={value === true} onChange={(checked) => setFieldValue(field.name, checked)} />
+        }
+        if (field.type === 'switch') {
+          return <Switch key={field.name} id={id} label={field.label} description={field.description} checked={value === true} onChange={(checked) => setFieldValue(field.name, checked)} />
+        }
+        return (
+          <FormField key={field.name} id={id} label={field.label} error={error} hint={field.hint}>
+            {field.type === 'select' ? (
+              <Select id={id} options={field.options ?? []} placeholder={field.placeholder} value={String(value)} error={error} onChange={(event) => setFieldValue(field.name, event.target.value)} />
+            ) : field.type === 'textarea' ? (
+              <Textarea id={id} placeholder={field.placeholder} value={String(value)} error={error} hint={field.hint} maxLength={field.maxLength} onChange={(event) => setFieldValue(field.name, event.target.value)} />
+            ) : (
+              <Input id={id} type={field.type} placeholder={field.placeholder} value={String(value)} error={error} hint={field.hint} autoComplete={field.autoComplete} maxLength={field.maxLength} onChange={(event) => setFieldValue(field.name, event.target.value)} />
+            )}
+          </FormField>
+        )
+      })}
+      <button type="submit" disabled={loading} className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-60">
+        {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground" /> : null}
+        {submitLabel}
       </button>
     </form>
   )
 }
 {% elif component_type == 'Table' %}
-export interface {{ component_name }}Column<T> {
+export interface Column<T extends Record<string, unknown>> {
   key: keyof T
   header: string
   render?: (value: T[keyof T], row: T) => React.ReactNode
   sortable?: boolean
+  width?: string
+  align?: 'left' | 'center' | 'right'
+}
+
+export interface RowAction<T extends Record<string, unknown>> {
+  label: string
+  icon?: React.ReactNode
+  onClick: (row: T) => void
+  variant?: 'default' | 'danger'
 }
 
 export interface {{ component_name }}Props<T extends Record<string, unknown>> {
-  columns: {{ component_name }}Column<T>[]
   data: T[]
-  className?: string
+  columns: Column<T>[]
+  getRowId: (row: T) => string
+  loading?: boolean
+  selectable?: boolean
+  onSelectionChange?: (rows: T[]) => void
+  actions?: RowAction<T>[]
   emptyMessage?: string
+  emptyIcon?: React.ReactNode
+  density?: 'dense' | 'comfortable' | 'spacious'
+  stickyHeader?: boolean
 }
 
-export function {{ component_name }}<T extends Record<string, unknown>>({
-  columns,
-  data,
-  className = '',
-  emptyMessage = 'No data available',
-}: {{ component_name }}Props<T>) {
-  const [sortKey, setSortKey] = React.useState<keyof T | null>(null)
-  const [sortDir, setSortDir] = React.useState<'asc' | 'desc'>('asc')
+const densityClasses = {
+  dense: 'px-3 py-2',
+  comfortable: 'px-4 py-3',
+  spacious: 'px-5 py-4',
+} as const
 
-  const handleSort = (key: keyof T) => {
-    if (sortKey === key) {
-      setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortKey(key)
-      setSortDir('asc')
+export function {{ component_name }}<T extends Record<string, unknown>>({
+  data,
+  columns,
+  getRowId,
+  loading = false,
+  selectable = false,
+  onSelectionChange,
+  actions = [],
+  emptyMessage = 'No records found',
+  emptyIcon,
+  density = 'comfortable',
+  stickyHeader = false,
+}: {{ component_name }}Props<T>) {
+  const [sortKey, setSortKey] = useState<keyof T | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [pageSize, setPageSize] = useState(10)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set())
+  const headerCheckboxRef = useRef<HTMLInputElement>(null)
+
+  const sortedData = useMemo(() => {
+    if (!sortKey) return data
+    return [...data].sort((a, b) => {
+      const first = a[sortKey]
+      const second = b[sortKey]
+      const result = String(first ?? '').localeCompare(String(second ?? ''), undefined, { numeric: true })
+      return sortDirection === 'asc' ? result : -result
+    })
+  }, [data, sortDirection, sortKey])
+
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize))
+  const visibleRows = useMemo(() => sortedData.slice((currentPage - 1) * pageSize, currentPage * pageSize), [currentPage, pageSize, sortedData])
+  const visibleIds = useMemo(() => visibleRows.map(getRowId), [getRowId, visibleRows])
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedRows.has(id))
+  const someVisibleSelected = visibleIds.some((id) => selectedRows.has(id))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [pageSize, data.length])
+
+  useEffect(() => {
+    if (headerCheckboxRef.current) headerCheckboxRef.current.indeterminate = someVisibleSelected && !allVisibleSelected
+  }, [allVisibleSelected, someVisibleSelected])
+
+  useEffect(() => {
+    if (!onSelectionChange) return
+    const selected = data.filter((row) => selectedRows.has(getRowId(row)))
+    onSelectionChange(selected)
+  }, [data, getRowId, onSelectionChange, selectedRows])
+
+  const toggleSort = (column: Column<T>) => {
+    if (!column.sortable) return
+    if (sortKey === column.key) setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc')
+    else {
+      setSortKey(column.key)
+      setSortDirection('asc')
     }
   }
 
-  const sorted = React.useMemo(() => {
-    if (!sortKey) return data
-    return [...data].sort((a, b) => {
-      const av = a[sortKey]
-      const bv = b[sortKey]
-      const cmp = String(av ?? '').localeCompare(String(bv ?? ''))
-      return sortDir === 'asc' ? cmp : -cmp
+  const toggleRow = (id: string) => {
+    setSelectedRows((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
     })
-  }, [data, sortKey, sortDir])
+  }
+
+  const toggleVisible = () => {
+    setSelectedRows((current) => {
+      const next = new Set(current)
+      visibleIds.forEach((id) => {
+        if (allVisibleSelected) next.delete(id)
+        else next.add(id)
+      })
+      return next
+    })
+  }
 
   return (
-    <div className={`overflow-x-auto rounded-lg border border-border ${className}`}>
-      <table className="w-full text-sm">
-        <thead className="bg-surface border-b border-border">
-          <tr>
-            {columns.map(col => (
-              <th
-                key={String(col.key)}
-                className={`px-4 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide ${col.sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
-                onClick={col.sortable ? () => handleSort(col.key) : undefined}
-              >
-                {col.header}
-                {col.sortable && sortKey === col.key && (
-                  <span className="ml-1">{sortDir === 'asc' ? '↑' : '↓'}</span>
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {sorted.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-muted text-xs">
-                {emptyMessage}
-              </td>
+    <div className="overflow-hidden rounded-lg border border-border bg-surface text-foreground">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <thead className={stickyHeader ? 'sticky top-0 z-10 bg-surface' : 'bg-surface'}>
+            <tr className="border-b border-border text-left text-xs uppercase text-foreground-muted">
+              {selectable ? (
+                <th className={densityClasses[density]}>
+                  <input ref={headerCheckboxRef} type="checkbox" checked={allVisibleSelected} onChange={toggleVisible} aria-label="Select all visible rows" className="h-4 w-4 rounded border-border focus-visible:ring-2 focus-visible:ring-primary/50" />
+                </th>
+              ) : null}
+              {columns.map((column) => (
+                <th key={String(column.key)} className={`${densityClasses[density]} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`} style={undefined}>
+                  <button type="button" onClick={() => toggleSort(column)} disabled={!column.sortable} className="inline-flex items-center gap-1 font-semibold focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-default">
+                    {column.header}
+                    {sortKey === column.key ? <span>{sortDirection === 'asc' ? '↑' : '↓'}</span> : null}
+                  </button>
+                </th>
+              ))}
+              {actions.length > 0 ? <th className={densityClasses[density]}><span className="sr-only">Actions</span></th> : null}
             </tr>
-          ) : (
-            sorted.map((row, i) => (
-              <tr key={i} className="hover:bg-surface transition-colors">
-                {columns.map(col => (
-                  <td key={String(col.key)} className="px-4 py-3 text-foreground">
-                    {col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '')}
-                  </td>
-                ))}
+          </thead>
+          <tbody>
+            {loading ? Array.from({ length: pageSize }).map((_, rowIndex) => (
+              <tr key={`loading-${rowIndex}`} className="border-b border-border">
+                {selectable ? <td className={densityClasses[density]}><div className="h-4 w-4 animate-shimmer rounded bg-surface" /></td> : null}
+                {columns.map((column) => <td key={String(column.key)} className={densityClasses[density]}><div className="h-4 w-full animate-shimmer rounded bg-surface" /></td>)}
+                {actions.length > 0 ? <td className={densityClasses[density]}><div className="h-4 w-16 animate-shimmer rounded bg-surface" /></td> : null}
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            )) : visibleRows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length + (selectable ? 1 : 0) + (actions.length > 0 ? 1 : 0)} className="px-6 py-12 text-center text-foreground-muted">
+                  <div className="mx-auto flex max-w-sm flex-col items-center gap-3">{emptyIcon}{emptyMessage}</div>
+                </td>
+              </tr>
+            ) : visibleRows.map((row) => {
+              const rowId = getRowId(row)
+              return (
+                <tr key={rowId} className="border-b border-border last:border-0 hover:bg-primary/5">
+                  {selectable ? <td className={densityClasses[density]}><input type="checkbox" checked={selectedRows.has(rowId)} onChange={() => toggleRow(rowId)} aria-label="Select row" className="h-4 w-4 rounded border-border focus-visible:ring-2 focus-visible:ring-primary/50" /></td> : null}
+                  {columns.map((column) => (
+                    <td key={String(column.key)} className={`${densityClasses[density]} ${column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left'}`}>
+                      {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '')}
+                    </td>
+                  ))}
+                  {actions.length > 0 ? (
+                    <td className={`${densityClasses[density]} text-right`}>
+                      <div className="inline-flex items-center gap-2">
+                        {actions.map((action) => (
+                          <button key={action.label} type="button" onClick={() => action.onClick(row)} className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary/50 ${action.variant === 'danger' ? 'text-red-600 hover:bg-red-50' : 'text-foreground hover:bg-primary/10'}`}>
+                            {action.icon}{action.label}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-foreground-muted">
+        <span>{sortedData.length} total</span>
+        <div className="flex items-center gap-3">
+          <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} className="h-8 rounded border border-border bg-surface px-2 focus-visible:ring-2 focus-visible:ring-primary/50">
+            {[5, 10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+          <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={currentPage === 1} className="rounded px-3 py-1 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50">Prev</button>
+          <span>{currentPage} / {totalPages}</span>
+          <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage === totalPages} className="rounded px-3 py-1 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50">Next</button>
+        </div>
+      </div>
     </div>
   )
 }
@@ -205,71 +522,439 @@ export function {{ component_name }}<T extends Record<string, unknown>>({
 export interface {{ component_name }}Props {
   open: boolean
   onClose: () => void
-  title?: string
+  title: string
+  description?: string
   children: React.ReactNode
+  footer?: React.ReactNode
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
+  variant?: 'default' | 'destructive'
+}
+
+const modalSizeClasses: Record<NonNullable<{{ component_name }}Props['size']>, string> = {
+  sm: 'max-w-[384px]',
+  md: 'max-w-[512px]',
+  lg: 'max-w-[640px]',
+  xl: 'max-w-[800px]',
+  full: 'max-w-[95vw] h-[95vh]',
+}
+
+const focusableSelector = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+export function {{ component_name }}({ open, onClose, title, description, children, footer, size = 'md', variant = 'default' }: {{ component_name }}Props) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const titleId = useMemo(() => `modal-title-${title.replace(/\s+/g, '-').toLowerCase()}`, [title])
+  const descriptionId = description ? `${titleId}-description` : undefined
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector)
+    const first = focusables?.[0] ?? dialogRef.current
+    first?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+      openerRef.current?.focus()
+    }
+  }, [open])
+
+  const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') onClose()
+    if (event.key !== 'Tab') return
+    const focusables = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])
+    if (focusables.length === 0) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }, [onClose])
+
+  if (!open || typeof document === 'undefined') return null
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={onClose}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onMouseDown={(event) => event.stopPropagation()}
+        className={`flex w-full animate-scale-in flex-col rounded-lg border border-border bg-surface text-foreground shadow-xl outline-none ${modalSizeClasses[size]}`}
+      >
+        <header className={`border-b border-border px-5 py-4 ${variant === 'destructive' ? 'bg-red-50 text-red-900' : ''}`}>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+          {description ? <p id={descriptionId} className="mt-1 text-sm text-foreground-muted">{description}</p> : null}
+        </header>
+        <div className="max-h-[70vh] flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer ? <footer className="border-t border-border px-5 py-4">{footer}</footer> : null}
+      </div>
+    </div>,
+    document.body
+  )
+}
+{% elif component_type == 'Button' %}
+type ButtonAsButton = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  as?: 'button'
+  href?: never
+}
+
+type ButtonAsAnchor = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+  as: 'a'
+  href: string
+}
+
+export type {{ component_name }}Props = (ButtonAsButton | ButtonAsAnchor) & {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  loading?: boolean
+  leftIcon?: React.ReactNode
+  rightIcon?: React.ReactNode
+  fullWidth?: boolean
+}
+
+const buttonVariants = {
+  primary: 'bg-primary text-primary-foreground hover:opacity-90',
+  secondary: 'bg-foreground-muted/15 text-foreground hover:bg-foreground-muted/20',
+  outline: 'border border-border bg-surface text-foreground hover:bg-primary/5',
+  ghost: 'text-foreground hover:bg-primary/10',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
+} as const
+
+const buttonSizes = {
+  xs: 'h-7 px-2.5 text-xs',
+  sm: 'h-8 px-3 text-sm',
+  md: 'h-9 px-4 text-sm',
+  lg: 'h-10 px-5 text-base',
+  xl: 'h-11 px-6 text-base',
+} as const
+
+export function {{ component_name }}(props: {{ component_name }}Props) {
+  const { as = 'button', variant = 'primary', size = 'md', loading = false, leftIcon, rightIcon, fullWidth = false, className = '', children, ...rest } = props
+  const classes = `inline-flex items-center justify-center gap-2 rounded-md font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${loading ? 'cursor-wait' : ''} ${fullWidth ? 'w-full' : ''} ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`
+  const content = (
+    <>
+      {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/40 border-t-current" /> : leftIcon}
+      <span>{children}</span>
+      {rightIcon}
+    </>
+  )
+  if (as === 'a') {
+    const anchorProps = rest as React.AnchorHTMLAttributes<HTMLAnchorElement>
+    return <a className={classes} aria-disabled={loading || anchorProps['aria-disabled'] ? true : undefined} {...anchorProps}>{content}</a>
+  }
+  const buttonProps = rest as React.ButtonHTMLAttributes<HTMLButtonElement>
+  return <button type="button" className={classes} disabled={loading || buttonProps.disabled} {...buttonProps}>{content}</button>
+}
+{% elif component_type == 'Badge' %}
+export interface {{ component_name }}Props {
+  children: React.ReactNode
+  variant?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'outline'
+  size?: 'sm' | 'md' | 'lg'
+  dot?: boolean
+  icon?: React.ReactNode
+  onDismiss?: () => void
   className?: string
 }
 
-export function {{ component_name }}({ open, onClose, title, children, className = '' }: {{ component_name }}Props) {
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    if (open) {
-      document.addEventListener('keydown', handleKey)
-      document.body.style.overflow = 'hidden'
-    }
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = ''
-    }
-  }, [open, onClose])
+const badgeVariants = {
+  default: 'bg-foreground-muted/15 text-foreground',
+  primary: 'bg-primary text-primary-foreground',
+  success: 'bg-emerald-100 text-emerald-800',
+  warning: 'bg-amber-100 text-amber-800',
+  danger: 'bg-red-100 text-red-800',
+  info: 'bg-sky-100 text-sky-800',
+  outline: 'border border-border bg-surface text-foreground',
+} as const
 
-  if (!open) return null
+const badgeSizes = {
+  sm: 'h-5 px-2 text-[11px]',
+  md: 'h-6 px-2.5 text-xs',
+  lg: 'h-7 px-3 text-sm',
+} as const
+
+export function {{ component_name }}({ children, variant = 'default', size = 'md', dot = false, icon, onDismiss, className = '' }: {{ component_name }}Props) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full font-medium ${badgeVariants[variant]} ${badgeSizes[size]} ${className}`}>
+      {dot ? <span className="h-1.5 w-1.5 animate-shimmer rounded-full bg-current" /> : null}
+      {icon}
+      <span>{children}</span>
+      {onDismiss ? <button type="button" aria-label="Dismiss" onClick={onDismiss} className="-mr-1 rounded-full px-1 focus-visible:ring-2 focus-visible:ring-primary/50">×</button> : null}
+    </span>
+  )
+}
+{% elif component_type == 'Input' %}
+export interface {{ component_name }}Props extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'size'> {
+  label?: string
+  prefix?: React.ReactNode
+  suffix?: React.ReactNode
+  error?: string
+  hint?: string
+  size?: 'sm' | 'md' | 'lg'
+  showCount?: boolean
+}
+
+const inputSizes = {
+  sm: 'h-8 text-sm',
+  md: 'h-9 text-sm',
+  lg: 'h-10 text-base',
+} as const
+
+export function {{ component_name }}({ label, prefix, suffix, error, hint, size = 'md', showCount = false, className = '', id, type = 'text', maxLength, value, defaultValue, onChange, ...props }: {{ component_name }}Props) {
+  const generatedId = useMemo(() => id ?? `input-${Math.random().toString(36).slice(2)}`, [id])
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const [internalValue, setInternalValue] = useState(defaultValue ? String(defaultValue) : '')
+  const currentValue = value !== undefined ? String(value) : internalValue
+  const describedBy = error ? `${generatedId}-error` : hint ? `${generatedId}-hint` : undefined
+  const inputType = type === 'password' && passwordVisible ? 'text' : type
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (value === undefined) setInternalValue(event.target.value)
+    onChange?.(event)
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        className={`relative z-10 w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-2xl mx-4 ${className}`}
-      >
-        {title && (
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            <button
-              onClick={onClose}
-              className="rounded p-1 text-muted hover:text-foreground transition-colors"
-              aria-label="Close"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-        {children}
+    <div className="w-full space-y-1.5">
+      {label ? <label htmlFor={generatedId} className="block text-sm font-medium text-foreground">{label}</label> : null}
+      <div className="relative">
+        {prefix ? <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground-muted">{prefix}</div> : null}
+        <input
+          id={generatedId}
+          type={inputType}
+          value={value}
+          defaultValue={value === undefined ? defaultValue : undefined}
+          onChange={handleChange}
+          maxLength={maxLength}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`w-full rounded-md border border-border bg-surface px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${inputSizes[size]} ${prefix ? 'pl-9' : ''} ${suffix || type === 'password' ? 'pr-10' : ''} ${error ? 'border-red-500' : ''} ${className}`}
+          {...props}
+        />
+        {suffix && type !== 'password' ? <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-foreground-muted">{suffix}</div> : null}
+        {type === 'password' ? (
+          <button type="button" aria-label={passwordVisible ? 'Hide password' : 'Show password'} onClick={() => setPasswordVisible((visible) => !visible)} className="absolute inset-y-0 right-2 rounded px-2 text-sm text-foreground-muted focus-visible:ring-2 focus-visible:ring-primary/50">
+            {passwordVisible ? 'Hide' : 'Show'}
+          </button>
+        ) : null}
       </div>
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <span id={error ? `${generatedId}-error` : `${generatedId}-hint`} role={error ? 'alert' : undefined} className={error ? 'text-red-600' : 'text-foreground-muted'}>{error ?? hint}</span>
+        {showCount && maxLength ? <span className="text-foreground-muted">{currentValue.length}/{maxLength}</span> : null}
+      </div>
+    </div>
+  )
+}
+{% elif component_type == 'Skeleton' %}
+export interface {{ component_name }}Props {
+  width?: string
+  height?: string
+  className?: string
+}
+
+export function {{ component_name }}({ width = 'w-full', height = 'h-4', className = '' }: {{ component_name }}Props) {
+  return <div aria-hidden="true" className={`animate-shimmer rounded bg-surface ${width} ${height} ${className}`} />
+}
+
+export interface SkeletonTextProps {
+  lines?: number
+  className?: string
+}
+
+export function SkeletonText({ lines = 3, className = '' }: SkeletonTextProps) {
+  return (
+    <div className={`space-y-2 ${className}`}>
+      {Array.from({ length: lines }).map((_, index) => <{{ component_name }} key={index} width={index === lines - 1 ? 'w-2/3' : 'w-full'} />)}
+    </div>
+  )
+}
+
+export interface SkeletonCardProps {
+  className?: string
+}
+
+export function SkeletonCard({ className = '' }: SkeletonCardProps) {
+  return (
+    <div className={`rounded-lg border border-border bg-surface p-5 ${className}`}>
+      <{{ component_name }} height="h-32" className="mb-4" />
+      <SkeletonText lines={3} />
+    </div>
+  )
+}
+
+export interface SkeletonTableProps {
+  rows?: number
+  columns?: number
+  className?: string
+}
+
+export function SkeletonTable({ rows = 5, columns = 4, className = '' }: SkeletonTableProps) {
+  return (
+    <div className={`space-y-3 ${className}`}>
+      {Array.from({ length: rows }).map((_, row) => (
+        <div key={row} className="grid gap-3" style={undefined}>
+          {Array.from({ length: columns }).map((__, column) => <{{ component_name }} key={column} />)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export interface SkeletonAvatarProps {
+  size?: 'sm' | 'md' | 'lg'
+  lines?: number
+  className?: string
+}
+
+const avatarSizes = {
+  sm: 'h-8 w-8',
+  md: 'h-10 w-10',
+  lg: 'h-12 w-12',
+} as const
+
+export function SkeletonAvatar({ size = 'md', lines = 2, className = '' }: SkeletonAvatarProps) {
+  return (
+    <div className={`flex items-center gap-3 ${className}`}>
+      <{{ component_name }} width={avatarSizes[size]} height="" className="rounded-full" />
+      <SkeletonText lines={lines} className="flex-1" />
+    </div>
+  )
+}
+{% elif component_type == 'Tabs' %}
+export interface TabItem {
+  value: string
+  label: string
+  content: React.ReactNode
+  disabled?: boolean
+  badge?: React.ReactNode
+  count?: number
+}
+
+export interface {{ component_name }}Props {
+  tabs: TabItem[]
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
+  variant?: 'line' | 'pills' | 'boxed'
+  orientation?: 'horizontal' | 'vertical'
+  className?: string
+}
+
+const tabVariantClasses = {
+  line: 'border-b border-border',
+  pills: 'gap-1 rounded-lg bg-foreground-muted/10 p-1',
+  boxed: 'gap-1 rounded-lg border border-border bg-surface p-1',
+} as const
+
+export function {{ component_name }}({ tabs, value, defaultValue, onChange, variant = 'line', orientation = 'horizontal', className = '' }: {{ component_name }}Props) {
+  const firstEnabled = tabs.find((tab) => !tab.disabled)?.value ?? ''
+  const [internalValue, setInternalValue] = useState(defaultValue ?? firstEnabled)
+  const activeValue = value ?? internalValue
+  const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.value === activeValue))
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  const activate = useCallback((nextValue: string) => {
+    if (value === undefined) setInternalValue(nextValue)
+    onChange?.(nextValue)
+  }, [onChange, value])
+
+  const moveFocus = useCallback((direction: 1 | -1) => {
+    if (tabs.length === 0) return
+    let nextIndex = activeIndex
+    for (let step = 0; step < tabs.length; step += 1) {
+      nextIndex = (nextIndex + direction + tabs.length) % tabs.length
+      if (!tabs[nextIndex].disabled) {
+        activate(tabs[nextIndex].value)
+        tabRefs.current[nextIndex]?.focus()
+        break
+      }
+    }
+  }, [activeIndex, activate, tabs])
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const previousKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
+    const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
+    if (event.key === previousKey) {
+      event.preventDefault()
+      moveFocus(-1)
+    }
+    if (event.key === nextKey) {
+      event.preventDefault()
+      moveFocus(1)
+    }
+    if (event.key === 'Home') {
+      event.preventDefault()
+      const index = tabs.findIndex((tab) => !tab.disabled)
+      if (index >= 0) {
+        activate(tabs[index].value)
+        tabRefs.current[index]?.focus()
+      }
+    }
+    if (event.key === 'End') {
+      event.preventDefault()
+      const reversedIndex = [...tabs].reverse().findIndex((tab) => !tab.disabled)
+      const index = reversedIndex >= 0 ? tabs.length - 1 - reversedIndex : -1
+      if (index >= 0) {
+        activate(tabs[index].value)
+        tabRefs.current[index]?.focus()
+      }
+    }
+  }
+
+  const activeTab = tabs[activeIndex]
+  const vertical = orientation === 'vertical'
+
+  return (
+    <div className={`${vertical ? 'flex gap-4' : ''} ${className}`}>
+      <div role="tablist" aria-orientation={orientation} onKeyDown={handleKeyDown} className={`relative flex ${vertical ? 'w-48 flex-col' : 'items-center'} ${tabVariantClasses[variant]}`}>
+        {tabs.map((tab, index) => {
+          const selected = tab.value === activeValue
+          return (
+            <button
+              key={tab.value}
+              ref={(node) => { tabRefs.current[index] = node } }
+              type="button"
+              role="tab"
+              id={`tab-${tab.value}`}
+              aria-selected={selected}
+              aria-controls={`panel-${tab.value}`}
+              tabIndex={selected ? 0 : -1}
+              disabled={tab.disabled}
+              onClick={() => activate(tab.value)}
+              className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'text-foreground' : 'text-foreground-muted'} ${variant === 'line' ? 'rounded-none' : selected ? 'bg-surface shadow-sm' : ''}`}
+            >
+              {tab.label}
+              {tab.badge ? <span>{tab.badge}</span> : null}
+              {tab.count !== undefined ? <span className="rounded-full bg-primary px-1.5 text-[11px] text-primary-foreground">{tab.count}</span> : null}
+            </button>
+          )
+        })}
+        {variant === 'line' && !vertical ? <span className="absolute bottom-0 h-0.5 bg-primary transition-all duration-200" style={undefined} /> : null}
+      </div>
+      {activeTab ? (
+        <div role="tabpanel" id={`panel-${activeTab.value}`} aria-labelledby={`tab-${activeTab.value}`} tabIndex={0} className="mt-4 outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          {activeTab.content}
+        </div>
+      ) : null}
     </div>
   )
 }
 {% else %}
 export interface {{ component_name }}Props {
-  className?: string
   children?: React.ReactNode
+  className?: string
 }
 
-export function {{ component_name }}({ className = '', children }: {{ component_name }}Props) {
-  return (
-    <div className={`rounded-lg border border-border bg-surface p-4 ${className}`}>
-      {children}
-    </div>
-  )
+export function {{ component_name }}({ children, className = '' }: {{ component_name }}Props) {
+  return <div className={className}>{children}</div>
 }
 {% endif %}
