@@ -42,7 +42,7 @@ SKIP = "skip"
 # once the deferred-build-gap closure added 5 REAL gate tests (regression_031..035 —
 # G14 authz/IDOR, G06 k6 load, G17 mutation, G13 backup/RPO-RTO, real base-image
 # digests). The suite has ZERO deferred stubs (all 35 tests are real).
-MIN_REAL_TESTS = 36
+MIN_REAL_TESTS = 61  # 36 original + 25 generation-regression tests (Phase 6)
 
 # SHA-256 of zero bytes — the hash an empty tree would produce. Sentinel so that
 # "nothing was built" can never read as "deterministic".
@@ -5009,6 +5009,19 @@ TESTS: list[RegressionTest] = [
         expected=PASS, severity=Severity.CRITICAL, run=test_035_base_image_digests_real,
     ),
 ]
+
+# ─── Phase 6: 25-spec generation regression suite ────────────────────────────
+# Appended after the TESTS list so the list body above stays readable.
+# Each test: generate a named spec, assert manifest non-empty + page-count floor
+# + artifact_sha256 stable across two builds. All 25 are stub=False, real.
+try:
+    from .generation_specs import make_generation_tests as _gen_tests
+    TESTS.extend(_gen_tests())
+except Exception as _gen_import_exc:
+    import sys as _sys
+    print(f"[run_all] WARNING: could not load generation_specs: {_gen_import_exc}",
+          file=_sys.stderr)
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 def _held(status: str) -> bool:

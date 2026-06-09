@@ -1,0 +1,227 @@
+[
+  {
+    "id": "todo_app",
+    "spec": "A todo app with a Tasks page and an Archive page.",
+    "expected_pages": ["Tasks", "Archive"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 2
+  },
+  {
+    "id": "kanban_drag_drop",
+    "spec": "A kanban board with a Board page and a Projects page. Users can drag and drop cards between swim lanes.",
+    "expected_pages": ["Board", "Projects"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 2
+  },
+  {
+    "id": "ecommerce_cart",
+    "spec": "An e-commerce store with a Products page, a Cart page, a Checkout page, and an Order Confirmation page. Uses stripe.",
+    "expected_pages": ["Products", "Cart", "Checkout", "OrderConfirmation"],
+    "expected_has_auth": false,
+    "expected_has_stripe": true,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "metrics_dashboard",
+    "spec": "A metrics dashboard with a Dashboard page, an Analytics page, and a Reports page.",
+    "expected_pages": ["Dashboard", "Analytics", "Reports"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "blog_platform",
+    "spec": "A blog platform with a Home page, a Posts page, a Post Detail page, and an Admin page. Uses auth.",
+    "expected_pages": ["Home", "Posts", "PostDetail", "Admin"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "booking_platform",
+    "spec": "A booking platform with a Services page, a Calendar page, and a Booking Confirmation page.",
+    "expected_pages": ["Services", "Calendar", "BookingConfirmation"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "chat_app",
+    "spec": "A chat application with a Channels page, a Messages page, and a Members page. Uses auth.",
+    "expected_pages": ["Channels", "Messages", "Members"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "auth_gated_saas",
+    "spec": "An auth-gated SaaS app with a Login page, a Dashboard page, a Settings page, and a Billing page. Uses auth and stripe.",
+    "expected_pages": ["Login", "Dashboard", "Settings", "Billing"],
+    "expected_has_auth": true,
+    "expected_has_stripe": true,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "file_upload_manager",
+    "spec": "A file upload manager with an Uploads page, a Files page, and a Trash page. Uses auth.",
+    "expected_pages": ["Uploads", "Files", "Trash"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "realtime_monitor",
+    "spec": "A realtime monitoring app with a Live Feed page, an Alerts page, and a Configuration page.",
+    "expected_pages": ["LiveFeed", "Alerts", "Configuration"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "multi_step_form",
+    "spec": "A multi-step onboarding wizard with a Welcome page, a Profile page, a Plan Selection page, and a Confirmation page.",
+    "expected_pages": ["Welcome", "Profile", "PlanSelection", "Confirmation"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "data_table",
+    "spec": "A data management tool with a Data Table page, a Import page, and an Export page.",
+    "expected_pages": ["DataTable", "Import", "Export"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 3
+  },
+  {
+    "id": "calendar_app",
+    "spec": "A calendar application with a Month View page, a Week View page, an Event Detail page, and a Create Event page.",
+    "expected_pages": ["MonthView", "WeekView", "EventDetail", "CreateEvent"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "landing_page",
+    "spec": "A product landing page with a Hero page, a Features page, a Pricing page, and a Contact page.",
+    "expected_pages": ["Hero", "Features", "Pricing", "Contact"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "docs_site",
+    "spec": "A documentation site with a Home page, a Getting Started page, an API Reference page, and a Changelog page.",
+    "expected_pages": ["Home", "GettingStarted", "ApiReference", "Changelog"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "social_media",
+    "spec": "A social media app with a Feed page, a Profile page, a Notifications page, and a Explore page. Uses auth.",
+    "expected_pages": ["Feed", "Profile", "Notifications", "Explore"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "recipe_app",
+    "spec": "A recipe platform with a Recipes page, a Recipe Detail page, a Favorites page, and a Create Recipe page. Uses auth.",
+    "expected_pages": ["Recipes", "RecipeDetail", "Favorites", "CreateRecipe"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "project_management",
+    "spec": "A project management tool with a Projects page, a Tasks page, a Team page, and a Settings page. Uses auth.",
+    "expected_pages": ["Projects", "Tasks", "Team", "Settings"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "event_platform",
+    "spec": "An event platform with an Events page, an Event Detail page, a Tickets page, and a My Events page. Uses stripe.",
+    "expected_pages": ["Events", "EventDetail", "Tickets", "MyEvents"],
+    "expected_has_auth": false,
+    "expected_has_stripe": true,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "finance_tracker",
+    "spec": "A personal finance tracker with a Dashboard page, a Transactions page, a Budgets page, and a Reports page. Uses auth.",
+    "expected_pages": ["Dashboard", "Transactions", "Budgets", "Reports"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "job_board",
+    "spec": "A job board with a Jobs page, a Job Detail page, an Applications page, and a Post a Job page.",
+    "expected_pages": ["Jobs", "JobDetail", "Applications", "PostJob"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "portfolio",
+    "spec": "A developer portfolio with a Home page, a Projects page, a Blog page, and a Contact page.",
+    "expected_pages": ["Home", "Projects", "Blog", "Contact"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "analytics_platform",
+    "spec": "An analytics platform with an Overview page, a Funnels page, a Retention page, and a Audiences page. Uses auth.",
+    "expected_pages": ["Overview", "Funnels", "Retention", "Audiences"],
+    "expected_has_auth": true,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "lms",
+    "spec": "A learning management system with a Courses page, a Lessons page, a Progress page, and a Certificates page. Uses auth and stripe.",
+    "expected_pages": ["Courses", "Lessons", "Progress", "Certificates"],
+    "expected_has_auth": true,
+    "expected_has_stripe": true,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  },
+  {
+    "id": "weather_app",
+    "spec": "A weather app with a Current Conditions page, a Forecast page, a Radar page, and a Alerts page.",
+    "expected_pages": ["CurrentConditions", "Forecast", "Radar", "Alerts"],
+    "expected_has_auth": false,
+    "expected_has_stripe": false,
+    "expected_has_supabase": false,
+    "min_page_count": 4
+  }
+]

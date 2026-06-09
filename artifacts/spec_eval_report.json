@@ -1,0 +1,451 @@
+{
+  "tier": "deterministic",
+  "total_specs": 25,
+  "avg_page_recall": 0.2033,
+  "avg_integration_recall": 0.9734,
+  "kpi3_target": 0.9,
+  "kpi3_target_met": null,
+  "note": "Deterministic tier: 20.3% page recall (KPI target applies to AI tier)",
+  "results": [
+    {
+      "id": "todo_app",
+      "page_recall": 0.5,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Tasks",
+        "AndAnArchivePage"
+      ],
+      "expected_pages": [
+        "Tasks",
+        "Archive"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "kanban_drag_drop",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "AndAProjectsPage"
+      ],
+      "expected_pages": [
+        "Board",
+        "Projects"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "ecommerce_cart",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "Products",
+        "Cart",
+        "Checkout",
+        "OrderConfirmation"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": true,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "metrics_dashboard",
+      "page_recall": 1.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Dashboard",
+        "Reports",
+        "Analytics"
+      ],
+      "expected_pages": [
+        "Dashboard",
+        "Analytics",
+        "Reports"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "blog_platform",
+      "page_recall": 0.5,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Home",
+        "Detail",
+        "Form",
+        "Admin"
+      ],
+      "expected_pages": [
+        "Home",
+        "Posts",
+        "PostDetail",
+        "Admin"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "booking_platform",
+      "page_recall": 0.333,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Form",
+        "Calendar"
+      ],
+      "expected_pages": [
+        "Services",
+        "Calendar",
+        "BookingConfirmation"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "chat_app",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login"
+      ],
+      "expected_pages": [
+        "Channels",
+        "Messages",
+        "Members"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "auth_gated_saas",
+      "page_recall": 0.75,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Dashboard",
+        "Settings"
+      ],
+      "expected_pages": [
+        "Login",
+        "Dashboard",
+        "Settings",
+        "Billing"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": true,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "file_upload_manager",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login"
+      ],
+      "expected_pages": [
+        "Uploads",
+        "Files",
+        "Trash"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "realtime_monitor",
+      "page_recall": 0.0,
+      "integration_recall": 0.667,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "LiveFeed",
+        "Alerts",
+        "Configuration"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": true
+    },
+    {
+      "id": "multi_step_form",
+      "page_recall": 0.25,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Profile",
+        "Onboarding"
+      ],
+      "expected_pages": [
+        "Welcome",
+        "Profile",
+        "PlanSelection",
+        "Confirmation"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "data_table",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "DataTable",
+        "Import",
+        "Export"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "calendar_app",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Detail",
+        "Calendar",
+        "Page"
+      ],
+      "expected_pages": [
+        "MonthView",
+        "WeekView",
+        "EventDetail",
+        "CreateEvent"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "landing_page",
+      "page_recall": 0.0,
+      "integration_recall": 0.667,
+      "actual_pages": [
+        "Home",
+        "WithAHeroPage"
+      ],
+      "expected_pages": [
+        "Hero",
+        "Features",
+        "Pricing",
+        "Contact"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": true,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "docs_site",
+      "page_recall": 0.25,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "Home",
+        "GettingStarted",
+        "ApiReference",
+        "Changelog"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "social_media",
+      "page_recall": 0.25,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Profile"
+      ],
+      "expected_pages": [
+        "Feed",
+        "Profile",
+        "Notifications",
+        "Explore"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "recipe_app",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Detail",
+        "Form"
+      ],
+      "expected_pages": [
+        "Recipes",
+        "RecipeDetail",
+        "Favorites",
+        "CreateRecipe"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "project_management",
+      "page_recall": 0.5,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Settings",
+        "Tasks"
+      ],
+      "expected_pages": [
+        "Projects",
+        "Tasks",
+        "Team",
+        "Settings"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "event_platform",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Detail",
+        "Form"
+      ],
+      "expected_pages": [
+        "Events",
+        "EventDetail",
+        "Tickets",
+        "MyEvents"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": true,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "finance_tracker",
+      "page_recall": 0.5,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Dashboard",
+        "Reports"
+      ],
+      "expected_pages": [
+        "Dashboard",
+        "Transactions",
+        "Budgets",
+        "Reports"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "job_board",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Detail"
+      ],
+      "expected_pages": [
+        "Jobs",
+        "JobDetail",
+        "Applications",
+        "PostJob"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "portfolio",
+      "page_recall": 0.25,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "Home",
+        "Projects",
+        "Blog",
+        "Contact"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "analytics_platform",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login",
+        "Form",
+        "Analytics",
+        "Page"
+      ],
+      "expected_pages": [
+        "Overview",
+        "Funnels",
+        "Retention",
+        "Audiences"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "lms",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Login"
+      ],
+      "expected_pages": [
+        "Courses",
+        "Lessons",
+        "Progress",
+        "Certificates"
+      ],
+      "actual_has_auth": true,
+      "actual_has_stripe": true,
+      "actual_has_supabase": false
+    },
+    {
+      "id": "weather_app",
+      "page_recall": 0.0,
+      "integration_recall": 1.0,
+      "actual_pages": [
+        "Home"
+      ],
+      "expected_pages": [
+        "CurrentConditions",
+        "Forecast",
+        "Radar",
+        "Alerts"
+      ],
+      "actual_has_auth": false,
+      "actual_has_stripe": false,
+      "actual_has_supabase": false
+    }
+  ]
+}
