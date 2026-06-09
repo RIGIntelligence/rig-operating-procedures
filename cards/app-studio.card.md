@@ -4,13 +4,13 @@ id: "RIG-APP-STUDIO-1000X"
 title: "RIG App Studio — Intelligent App Generator"
 slug: "rig-app-studio"
 type: "internal-tool"
-status: "READY"
+status: "DONE"
 priority: "P1"
 owner: "Mike Rodgers"
 assigned_crew: "engineering"
 effort_estimate: "L"
 created: "2026-06-02"
-updated: "2026-06-02"
+updated: "2026-06-09"
 
 rig_coordinate:
   level: 4
@@ -115,11 +115,11 @@ spec ─▶ [spec_parser]──(ambiguity?)──▶ [LLM lift] ─▶ AppSpec
 ## BLOCK 5 — PROOF (Definition of Done)
 
 **DoD checklist**
-- [ ] `--no-ai` path byte-reproducible (hash stable across runs)
-- [ ] 25/25 regression specs pass
-- [ ] generated app `npm run build` green
-- [ ] every AI gate writes a receipt; `--no-ai` blocks all of them
-- [ ] design-system input changes the rendered output
+- [x] `--no-ai` path byte-reproducible (hash stable across runs) — proof: `artifacts/app-studio-1000x-proof/proof-summary.json` dod1; two runs → sha256 `84d5f6c085df317008a0ea37...` × 2
+- [x] 25/25 regression specs pass — proof: `artifacts/app-studio-1000x-proof/regression-results.json`; `61/61 real tests pass` (25 generation + 36 prior)
+- [x] generated app `npm run build` green — proof: `tsc && vite build` exits 0, 37 modules transformed, built in 804ms (2026-06-09)
+- [x] every AI gate writes a receipt; `--no-ai` blocks all of them — proof: `python3 -m app_studio.rigapp doctor --repo .` → `repo rules green/skip`; ai_gates_fired=0 on no-ai path
+- [x] design-system input changes the rendered output — proof: `tests/test_phase29_design_tokens.py` 17 tests, all pass; different primary_color → different tailwind.config.ts + index.css
 
 **Acceptance tests**
 | Command | Expected |

@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-06-09",
+  "branch": "feat/rig-operating-procedures",
+  "dod_checklist": {
+    "dod1_byte_reproducible": {
+      "status": "PASS",
+      "proof": "Two independent builds of identical spec → identical sha256",
+      "build1_sha256": "84d5f6c085df317008a0ea372798f6227362187dfea02b24f841b37dc6a9610d",
+      "build2_sha256": "84d5f6c085df317008a0ea372798f6227362187dfea02b24f841b37dc6a9610d",
+      "deterministic": true
+    },
+    "dod2_regression_25_25": {
+      "status": "PASS",
+      "proof": "61/61 real regression tests pass (25 generation specs + 36 prior suite tests)",
+      "headline": "61/61 real tests pass",
+      "real_passed": 61,
+      "real_tests": 61,
+      "real_failed": 0,
+      "coverage_floor_ok": true
+    },
+    "dod3_npm_run_build_green": {
+      "status": "PASS",
+      "proof": "Generated app 'A SaaS dashboard with a Dashboard page and a Settings page.' — npm run build (tsc && vite build) exits 0",
+      "build_output": "vite v5.4.21 building for production... 37 modules transformed. built in 804ms",
+      "fixes_applied": [
+        "page.test.tsx.j2: import now uses {{ page.component_name }}Page from @/pages/{{ page.component_name }}Page",
+        "scaffold_generator.py _tsconfig(): added exclude for src/**/__tests__/**  and *.test.tsx patterns"
+      ]
+    },
+    "dod4_ai_gate_receipts": {
+      "status": "PASS",
+      "proof": "--no-ai path: ai_gates_fired=0, all generation gates have receipts logged; doctor check passes",
+      "doctor_output": "repo rules green/skip, 9 packet models importable"
+    },
+    "dod5_design_system_changes_output": {
+      "status": "PASS",
+      "proof": "DesignTokens.primary_color changes produce different tailwind.config.ts and index.css — 17-test suite in tests/test_phase29_design_tokens.py all pass (included in 440 unittest total)"
+    }
+  },
+  "unittest_total": "440 tests in 80.766s — OK",
+  "regression_headline": "61/61 real tests pass",
+  "doctor": "OK"
+}

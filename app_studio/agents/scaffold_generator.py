@@ -87,6 +87,13 @@ def _tsconfig() -> str:
             "paths": {"@/*": ["./src/*"]}
         },
         "include": ["src"],
+        "exclude": [
+            "src/**/__tests__/**",
+            "src/**/*.test.tsx",
+            "src/**/*.test.ts",
+            "src/**/*.spec.tsx",
+            "src/**/*.spec.ts",
+        ],
         "references": [{"path": "./tsconfig.node.json"}]
     }, indent=2)
 

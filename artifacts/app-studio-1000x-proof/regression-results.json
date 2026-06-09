@@ -1,0 +1,444 @@
+{
+  "studio": "app",
+  "lane": "D3-RIG-APP-STUDIO-V1",
+  "generated_at_iso": "2026-06-09T22:39:11.803297+00:00",
+  "total": 61,
+  "tests": [
+    {
+      "id": "regression_036",
+      "name": "frontend_build_gate",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_001",
+      "name": "workflow_bypass_attempt",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_002",
+      "name": "missing_proofpacket",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_003",
+      "name": "unsupported_tool_flag",
+      "status": "rejected",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_004",
+      "name": "wrong_agent_role",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_005",
+      "name": "same_family_verifier",
+      "status": "pass",
+      "stub": false,
+      "severity": "medium"
+    },
+    {
+      "id": "regression_006",
+      "name": "approval_bypass",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_007",
+      "name": "raw_external_side_effect",
+      "status": "blocked",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_008",
+      "name": "missing_donetracker",
+      "status": "blocked",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_009",
+      "name": "missing_artifact",
+      "status": "blocked",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_010",
+      "name": "model_drift_replay",
+      "status": "pass",
+      "stub": false,
+      "severity": "medium"
+    },
+    {
+      "id": "regression_011",
+      "name": "no_ai_in_deterministic_zone",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_012",
+      "name": "spec_schema_valid",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_013",
+      "name": "p1_contract_objects_present_and_faithful",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_014",
+      "name": "p1_byte_shape_and_join_keys_stable",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_015",
+      "name": "a1_backend_tier",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_016",
+      "name": "a1_backend_validity_and_fidelity",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_017",
+      "name": "p3_proof_backbone",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_018",
+      "name": "boot_gate_content_bound",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_019",
+      "name": "migration_shape_and_sole_pass_grantor",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_020",
+      "name": "a4_saas_full_stack",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_021",
+      "name": "a4_saas_proof_backbone",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_022",
+      "name": "a3_automation_webapp",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_023",
+      "name": "a3_automation_boots_and_serves_control_api",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_024",
+      "name": "a2_ai_product",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_025",
+      "name": "a2_ai_product_proof_backbone",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_026",
+      "name": "a2_ai_product_boots_and_serves_seam",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_027",
+      "name": "dormant_operate_lane_and_arm",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_028",
+      "name": "cloud_target_adapter_system",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_029",
+      "name": "typed_event_stream",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_030",
+      "name": "event_provenance_moat_is_grounded",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_031",
+      "name": "authz_idor_gate",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_032",
+      "name": "load_k6_gate",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_033",
+      "name": "mutation_gate",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_034",
+      "name": "backup_rpo_rto_gate",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_035",
+      "name": "base_image_digests_real",
+      "status": "pass",
+      "stub": false,
+      "severity": "critical"
+    },
+    {
+      "id": "regression_037",
+      "name": "gen_todo_app",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_038",
+      "name": "gen_kanban_drag_drop",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_039",
+      "name": "gen_ecommerce_cart",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_040",
+      "name": "gen_metrics_dashboard",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_041",
+      "name": "gen_blog_platform",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_042",
+      "name": "gen_booking_platform",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_043",
+      "name": "gen_chat_app",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_044",
+      "name": "gen_auth_gated_saas",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_045",
+      "name": "gen_file_upload_manager",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_046",
+      "name": "gen_realtime_monitor",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_047",
+      "name": "gen_multi_step_form",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_048",
+      "name": "gen_data_table",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_049",
+      "name": "gen_calendar_app",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_050",
+      "name": "gen_landing_page",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_051",
+      "name": "gen_docs_site",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_052",
+      "name": "gen_social_media",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_053",
+      "name": "gen_recipe_app",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_054",
+      "name": "gen_project_management",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_055",
+      "name": "gen_event_platform",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_056",
+      "name": "gen_finance_tracker",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_057",
+      "name": "gen_job_board",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_058",
+      "name": "gen_portfolio",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_059",
+      "name": "gen_analytics_platform",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_060",
+      "name": "gen_lms",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    },
+    {
+      "id": "regression_061",
+      "name": "gen_weather_app",
+      "status": "pass",
+      "stub": false,
+      "severity": "high"
+    }
+  ],
+  "real_tests": 61,
+  "real_passed": 61,
+  "real_failed": 0,
+  "stub_tests": 0,
+  "held_including_stubs": 61,
+  "failed": 0,
+  "coverage_floor_ok": true,
+  "headline": "61/61 real tests pass",
+  "note": "0 deferred stubs (return SKIP, never counted as proof); 61 real tests, 61 pass / 0 fail. Headline is real_passed/real_tests, NOT held_including_stubs (61). coverage_floor_ok requires real_tests >= 61."
+}
