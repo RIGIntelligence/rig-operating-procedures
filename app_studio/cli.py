@@ -123,6 +123,15 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     p_build.add_argument(
+        "--design", default=None, metavar="PATH",
+        help=(
+            "Path to a design token file (design.md or .json). Accepted formats: "
+            "a fenced ```json block, or key: value lines. Supported keys: "
+            "primary_color / primary, font_family_sans / font, border_radius / radius. "
+            "Missing file → hard error. No flag → today's theme defaults (byte-stable)."
+        ),
+    )
+    p_build.add_argument(
         "--ai", action="store_true",
         help=(
             "Enable the AI lift tier (Intent Architect spec comprehension). "
@@ -183,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
         run_payload["archetype"] = args.archetype
     if getattr(args, "owner", None):
         run_payload["owner"] = args.owner
+    if getattr(args, "design", None):
+        run_payload["design_file"] = args.design
     if getattr(args, "verify_build", False):
         run_payload["verify_build"] = True
         run_payload["run_npm"] = True  # g09 needs node_modules; install first

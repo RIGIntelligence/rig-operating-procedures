@@ -28,8 +28,8 @@ const config: Config = {
           subtle: '#5a5a65',
         },
         primary: {
-          DEFAULT: '#6366f1',
-          hover: '#4f46e5',
+          DEFAULT: '{{ primary_color }}',
+          hover: '{{ primary_color }}',
           foreground: '#ffffff',
           subtle: '#1e1e3f',
         },
@@ -71,8 +71,8 @@ const config: Config = {
           subtle: '#a8a29e',
         },
         primary: {
-          DEFAULT: '#f97316',
-          hover: '#ea580c',
+          DEFAULT: '{{ primary_color }}',
+          hover: '{{ primary_color }}',
           foreground: '#ffffff',
           subtle: '#fff7ed',
         },
@@ -114,8 +114,8 @@ const config: Config = {
           subtle: '#9ca3af',
         },
         primary: {
-          DEFAULT: '#2563eb',
-          hover: '#1d4ed8',
+          DEFAULT: '{{ primary_color }}',
+          hover: '{{ primary_color }}',
           foreground: '#ffffff',
           subtle: '#eff6ff',
         },
@@ -142,7 +142,7 @@ const config: Config = {
 {% endif %}
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: [{% for f in font_family_sans %}'{{ f }}'{% if not loop.last %}, {% endif %}{% endfor %}, 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
         display: ['"Cal Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },

@@ -372,10 +372,31 @@ class AppStudio(Studio):
         all_files: list[str] = []
 
         # ------------------------------------------------------------------ #
+        # Step 1c — Design tokens (OPT-IN via design_file / design_text)
+        # ------------------------------------------------------------------ #
+        # Deterministic — no LLM. When tokens are absent the defaults are used
+        # and the output hash stays byte-identical to a pre-Phase-3 build.
+        _design_tokens = None
+        _design_tokens_path = input_payload.get("design_file") or ""
+        _design_tokens_text = input_payload.get("design_text") or ""
+        if _design_tokens_path:
+            try:
+                from pathlib import Path as _Path
+                from .agents.design_tokens import parse_file as _dt_parse_file
+                _design_tokens = _dt_parse_file(_Path(_design_tokens_path))
+            except FileNotFoundError:
+                raise StudioError(f"--design file not found: {_design_tokens_path}")
+            except Exception as _dt_exc:
+                raise StudioError(f"design_tokens parse error: {_dt_exc}") from _dt_exc
+        elif _design_tokens_text:
+            from .agents.design_tokens import parse_text as _dt_parse_text
+            _design_tokens = _dt_parse_text(_design_tokens_text)
+
+        # ------------------------------------------------------------------ #
         # Step 2 — Scaffold generator
         # ------------------------------------------------------------------ #
         try:
-            scaffold_files = scaffold_create(spec, target_dir)
+            scaffold_files = scaffold_create(spec, target_dir, tokens=_design_tokens)
             all_files.extend(scaffold_files)
         except Exception as exc:
             raise StudioError(f"scaffold_generator failed: {exc}") from exc
@@ -770,6 +791,7 @@ class AppStudio(Studio):
             "build_verified": build_verified,
             "build_verification_path": build_verification_path,
             "ai_lift_receipt": ai_lift_receipt,
+            "design_tokens_used": _design_tokens.to_dict() if _design_tokens else {},
             "files_created": sorted(set(all_files)),
             "file_count": len(set(all_files)),
             "spec": spec.to_dict(),

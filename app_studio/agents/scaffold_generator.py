@@ -130,13 +130,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 """
 
 
-def _index_css(theme: str) -> str:
+def _index_css(theme: str, primary_color: str = "#6366f1",
+               font_family_sans: list | None = None) -> str:
     if theme == "dark":
         bg, fg = "#0f0f0f", "#f5f5f5"
     elif theme == "playful":
         bg, fg = "#fefce8", "#1c1917"
     else:
         bg, fg = "#ffffff", "#111827"
+    font_stack = ", ".join(font_family_sans or ["Inter"]) + ", system-ui, sans-serif"
     return f"""\
 @tailwind base;
 @tailwind components;
@@ -145,6 +147,7 @@ def _index_css(theme: str) -> str:
 :root {{
   --background: {bg};
   --foreground: {fg};
+  --primary: {primary_color};
 }}
 
 * {{
@@ -156,7 +159,7 @@ def _index_css(theme: str) -> str:
 body {{
   background-color: var(--background);
   color: var(--foreground);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: {font_stack};
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }}
@@ -172,7 +175,7 @@ a {{
 # Public API
 # ---------------------------------------------------------------------------
 
-def create(spec: AppSpec, target_dir: Path) -> list[str]:
+def create(spec: AppSpec, target_dir: Path, tokens=None) -> list[str]:
     """
     Render all scaffold files into target_dir.
 
@@ -188,6 +191,15 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
     target_dir = Path(target_dir)
     env = _get_env()
 
+    # Resolve design tokens — tokens arg overrides spec defaults.
+    _primary_color = getattr(spec, "primary_color", "#6366f1")
+    _font_family_sans = ["Inter"]
+    _border_radius = "0.5rem"
+    if tokens is not None:
+        _primary_color = tokens.primary_color
+        _font_family_sans = list(tokens.font_family_sans)
+        _border_radius = tokens.border_radius
+
     context = {
         "app_name": spec.name,
         "app_name_slug": spec.name_slug,
@@ -199,7 +211,9 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
         "has_query": getattr(spec, "has_query", False),
         "has_forms": getattr(spec, "has_forms", False),
         "has_icons": True,  # lucide-react always included
-        "primary_color": getattr(spec, "primary_color", "#6366f1"),
+        "primary_color": _primary_color,
+        "font_family_sans": _font_family_sans,
+        "border_radius": _border_radius,
         "pages": spec.pages,
         "components": spec.components,
         "has_standalone_auth": spec.has_auth,
@@ -225,7 +239,7 @@ def create(spec: AppSpec, target_dir: Path) -> list[str]:
     w("tsconfig.node.json", _tsconfig_node())
     w("postcss.config.js", _postcss_config())
     w("src/main.tsx", _main_tsx(spec))
-    w("src/index.css", _index_css(spec.theme))
+    w("src/index.css", _index_css(spec.theme, _primary_color, _font_family_sans))
 
     # Design system: complete UI component library
     # Generated as src/components/ui/index.tsx — import from '@/components/ui'
