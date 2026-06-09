@@ -547,6 +547,56 @@ class AppStudio(Studio):
             vite_ok, vite_error = _run_vite_build(target_dir)
 
         # ------------------------------------------------------------------ #
+        # Step 8b — G09 frontend-build verification gate (OPT-IN via verify_build)
+        # ------------------------------------------------------------------ #
+        # Runs tsc --noEmit + vite build via the canonical g09 gate.  Honest
+        # status: PASS | FAIL | TSC_UNAVAILABLE (never a pass) | SKIP (no frontend).
+        # Writes a receipt to target_dir/artifacts/build_verification.json so the
+        # DoD can point at real command output, not an assertion.
+        # Generation stays offline: this step is verification-only, runs AFTER
+        # generation is complete, and does not mutate the generated source files.
+        build_verified: str = "NOT_RUN"
+        build_verification_path: str = ""
+        if input_payload.get("verify_build", False):
+            try:
+                import json as _json
+                from .gates.g09_frontend_build import run as _g09_run
+                from .gates._context import GateContext as _G09Ctx
+
+                if has_saas:
+                    _g09_arch = "A4_SAAS"
+                elif has_automation:
+                    _g09_arch = "A3_AUTOMATION"
+                elif has_ai_product:
+                    _g09_arch = "A2_AI_PRODUCT"
+                elif has_backend:
+                    _g09_arch = "A1_BACKEND"
+                else:
+                    _g09_arch = "frontend"
+
+                _g09_ctx = _G09Ctx(
+                    target_dir=target_dir,
+                    archetype=_g09_arch,
+                    owner=owner,
+                    spec_text=spec_text,
+                    spec_hash=spec.spec_hash or "",
+                    run_id=job_id,
+                )
+                _g09_result = _g09_run(_g09_ctx)
+                build_verified = _g09_result.status
+
+                # Write receipt
+                _receipt_dir = target_dir / "artifacts"
+                _receipt_dir.mkdir(exist_ok=True)
+                _receipt_path = _receipt_dir / "build_verification.json"
+                _receipt_path.write_text(_json.dumps(_g09_result.to_dict(), indent=2))
+                build_verification_path = str(_receipt_path)
+            except Exception as _g09_exc:
+                import sys as _sys
+                print(f"[AppStudio] WARNING: g09 build-verify gate error: {_g09_exc}", file=_sys.stderr)
+                build_verified = "ERROR"
+
+        # ------------------------------------------------------------------ #
         # Step 9 — P3 proof backbone (OPT-IN; generation stays offline)
         # ------------------------------------------------------------------ #
         # A full-stack (backend) build can emit a ProofPacket: the content-bound
@@ -688,6 +738,8 @@ class AppStudio(Studio):
             "target_dir": str(target_dir),
             "artifact_sha256": artifact_sha256,
             "events_path": events_path,
+            "build_verified": build_verified,
+            "build_verification_path": build_verification_path,
             "files_created": sorted(set(all_files)),
             "file_count": len(set(all_files)),
             "spec": spec.to_dict(),

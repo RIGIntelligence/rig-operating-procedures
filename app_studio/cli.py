@@ -112,8 +112,29 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument(
         "--owner", default=None, help="owner flag: RIG-internal (default) | client (D7 Axis 2).",
     )
+    p_build.add_argument(
+        "--verify-build", action="store_true",
+        help=(
+            "After generation, install npm deps and run the G09 frontend-build gate "
+            "(tsc --noEmit + vite build). Writes artifacts/build_verification.json. "
+            "Requires node/npm on PATH. Status: PASS | FAIL | TSC_UNAVAILABLE (honest, "
+            "never counts as pass). Generation stays deterministic; this is a verification "
+            "step, not part of the offline core."
+        ),
+    )
+    p_build.add_argument(
+        "--ai", action="store_true",
+        help=(
+            "Enable the AI lift tier (Intent Architect spec comprehension). "
+            "Uses claude-sonnet-4-6, cost-capped at $0.10/run, sha256-cached. "
+            "Falls back to deterministic baseline if the model is unavailable. "
+            "Writes artifacts/ai_receipts/spec_lift.json."
+        ),
+    )
 
     p_parse = sub.add_parser("parse", help="Parse a spec into an AppSpec and print it.")
+    p_parse.add_argument("--ai", action="store_true",
+                         help="Enable AI lift when parsing (shows lifted AppSpec).")
     p_parse.add_argument("--spec", required=True)
 
     # --- Operate lane (P5) — arm / disarm / arm-status -------------------------- #
@@ -162,6 +183,11 @@ def main(argv: list[str] | None = None) -> int:
         run_payload["archetype"] = args.archetype
     if getattr(args, "owner", None):
         run_payload["owner"] = args.owner
+    if getattr(args, "verify_build", False):
+        run_payload["verify_build"] = True
+        run_payload["run_npm"] = True  # g09 needs node_modules; install first
+    if getattr(args, "ai", False):
+        run_payload["ai_lift"] = True
     out = studio.run(run_payload)
     payload = studio.to_dict(out)
     payload["target_dir"] = target
