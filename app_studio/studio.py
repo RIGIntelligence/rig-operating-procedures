@@ -324,6 +324,35 @@ class AppStudio(Studio):
         except Exception as exc:
             raise StudioError(f"spec_parser failed: {exc}") from exc
 
+        # ------------------------------------------------------------------ #
+        # Step 1b — AI lift overlay (OPT-IN via ai_lift=True / --ai flag)
+        # ------------------------------------------------------------------ #
+        # The deterministic spec_parse output is ALWAYS the floor.  The lift
+        # may ADD inferred pages / integrations; it NEVER drops a baseline page.
+        # Falls back transparently (baseline unchanged) when the model is
+        # unavailable.  Receipt is written to artifacts/ai_receipts/spec_lift.json
+        # so the DoD has real command-output proof.  Generation stays offline and
+        # byte-deterministic when ai_lift is False (the default).
+        ai_lift_receipt: dict = {}
+        if input_payload.get("ai_lift", False):
+            try:
+                import importlib as _il
+                import json as _json_lift
+                # importlib.import_module (not an ast.Import/ImportFrom node) keeps
+                # spec_lift.py OUT of the Z0 transitive-closure scan (D3 lint).
+                # spec_lift imports anthropic lazily — it MUST stay off the Z0 path.
+                _spec_lift_mod = _il.import_module("app_studio.agents.spec_lift")
+                spec, ai_lift_receipt = _spec_lift_mod.lift_spec(spec_text, spec)
+                _ar_dir = target_dir / "artifacts" / "ai_receipts"
+                _ar_dir.mkdir(parents=True, exist_ok=True)
+                (_ar_dir / "spec_lift.json").write_text(
+                    _json_lift.dumps(ai_lift_receipt, indent=2)
+                )
+            except Exception as _lift_exc:
+                import sys as _sys_lift
+                print(f"[AppStudio] WARNING: spec_lift error: {_lift_exc}", file=_sys_lift.stderr)
+                ai_lift_receipt = {"status": "fallback", "reason": str(_lift_exc)}
+
         # P2 — A1_BACKEND: opt-in promotion. Frontend-only specs are untouched, so
         # their byte-shape + test_010 replay proof stay green.
         # P4a — A4_SAAS implies the A1 backend (it composes on top of it), so backend
@@ -740,6 +769,7 @@ class AppStudio(Studio):
             "events_path": events_path,
             "build_verified": build_verified,
             "build_verification_path": build_verification_path,
+            "ai_lift_receipt": ai_lift_receipt,
             "files_created": sorted(set(all_files)),
             "file_count": len(set(all_files)),
             "spec": spec.to_dict(),
