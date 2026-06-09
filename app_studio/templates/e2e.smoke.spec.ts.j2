@@ -1,0 +1,17 @@
+import { test, expect } from '@playwright/test'
+
+test.describe('{{ app_name }} smoke tests', () => {
+  test('homepage loads', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).not.toHaveTitle(/Error|404|Not Found/i)
+    await expect(page.locator('body')).toBeVisible()
+  })
+
+{% for page in pages %}
+  test('{{ page.name }} page is reachable', async ({ page: pw }) => {
+    await pw.goto('/{{ page.route_path.lstrip("/") }}')
+    await expect(pw.locator('body')).toBeVisible()
+    await expect(pw.locator('h1, h2, main, [role="main"]').first()).toBeVisible()
+  })
+{% endfor %}
+})

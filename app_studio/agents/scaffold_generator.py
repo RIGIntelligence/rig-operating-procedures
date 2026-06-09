@@ -248,8 +248,20 @@ def create(spec: AppSpec, target_dir: Path, tokens=None) -> list[str]:
     # App router — imports all page components and wires react-router-dom Routes
     w("src/App.tsx", _render(env, "app.tsx.j2", context))
 
+    # Test infrastructure — vitest (unit) + playwright (e2e)
+    w("vitest.config.ts", _render(env, "vitest.config.ts.j2", context))
+    w("playwright.config.ts", _render(env, "playwright.config.ts.j2", context))
+    w("src/test/setup.ts", _render(env, "test.setup.ts.j2", context))
+    w("e2e/smoke.spec.ts", _render(env, "e2e.smoke.spec.ts.j2", context))
+    for page in spec.pages:
+        page_ctx = {**context, "page": page}
+        w(
+            f"src/pages/__tests__/{page.component_name}.test.tsx",
+            _render(env, "page.test.tsx.j2", page_ctx),
+        )
+
     # .gitignore for generated scaffold
-    w(".gitignore", "node_modules/\ndist/\n.env\n.env.local\n")
+    w(".gitignore", "node_modules/\ndist/\n.env\n.env.local\n.playwright/\ntest-results/\nplaywright-report/\n")
 
     # favicon placeholder
     w("public/favicon.svg", (
