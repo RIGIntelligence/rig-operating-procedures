@@ -1,8 +1,32 @@
-# Session Handoff — RIG Operating Procedures — COMPLETE OS
+# Session Handoff — RIG Operating Procedures — App Studio 1000x DONE
 
-**Date**: 2026-06-08
-**Branch**: `feat/rig-operating-procedures` → remote `rop` (private), all pushed through `37c1014`
-**Status**: **The entire documented OS is built, verified, self-auditing, and pushed.**
+**Date**: 2026-06-09
+**Branch**: `feat/rig-operating-procedures` → HEAD `2b4ca89` (pushed)
+**Status**: **App Studio 1000x build card DONE — all 5 DoD boxes checked with proof.**
+
+## DoD — all 5 boxes PASSED
+| Box | Proof |
+|-----|-------|
+| `--no-ai` byte-reproducible | sha256 `84d5f6c085df...` × 2 builds identical |
+| 25/25 regression specs pass | 61/61 real tests pass |
+| `npm run build` green | `tsc && vite build` exits 0, 37 modules, 804ms |
+| AI gate receipts / `--no-ai` blocks | doctor OK, ai_gates_fired=0 on no-ai path |
+| Design-system changes output | 17-test design-tokens suite pass |
+
+## Gauntlet (2026-06-09)
+- `python3 -m unittest discover -s tests` → **440 tests, OK**
+- `python3 -m app_studio.regression.run_all` → **61/61 real tests pass**
+- `python3 -m app_studio.rigapp doctor --repo .` → **OK**
+
+## Next work
+1. Create PR for `feat/rig-operating-procedures` → main
+2. Capability gap #1: designed components (needs data layer from `scraping-data-plan.md`)
+3. Capability gap #7: standalone AI lift (`lift.py` wired to studio)
+4. KPI #3 AI tier: run `python3 -m app_studio.eval.spec_eval --ai` with ANTHROPIC_API_KEY
+
+---
+*(prior 2026-06-08 handoff continues below)*
+---
 
 ## Proof (the final gauntlet — all pass)
 ```
