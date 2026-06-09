@@ -9,6 +9,8 @@ This composes all of them into one verdict over a mission directory:
   self_verify  g11 Generator≠Verifier        (SKIP if no provenance.json)
   governance   g13 P1 processes for the route (SKIP if no EvolveRoutePacket)
   energy_plan  PLANFORGE energy-bridge        (SKIP if no PlanPacket)
+  visual       g12 visual proof re-hashed FROM DISK against the persisted manifest
+               (SKIP if nothing was captured; FAIL if a sealed screenshot was tampered/removed)
 
 Overall PASS iff no gate FAILs. A gate that cannot run reports a DISTINCT SKIP (never a fake PASS),
 and a SKIP does not pass the mission — it is surfaced so the gap is visible.
@@ -122,6 +124,19 @@ def enforce_mission(mission_dir: str | Path) -> EnforcementReport:
         from ..planforge.bridge import bridge_energy
         br = bridge_energy(plan)
         rep.verdicts.append(GateVerdict("energy_plan", PASS if br.ok else FAIL, br.detail))
+
+    # visual proof (g12) — re-verify captured screenshots FROM DISK against the persisted manifest.
+    # No manifest / no available capture → honest SKIP (never a fake PASS). Tamper/missing → FAIL.
+    from ..process.visual_proof import verify_visual_manifest
+    vis_available, vis_failures = verify_visual_manifest(md)
+    if not vis_available:
+        rep.verdicts.append(GateVerdict("visual", SKIP,
+                                        vis_failures[0] if vis_failures else "no visual proof captured"))
+    else:
+        rep.verdicts.append(GateVerdict(
+            "visual", PASS if not vis_failures else FAIL,
+            "hash-bound visual proof re-verified from disk" if not vis_failures
+            else f"tamper/missing: {vis_failures}"))
 
     return rep
 

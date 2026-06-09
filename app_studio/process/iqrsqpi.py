@@ -30,7 +30,7 @@ from typing import Any, Callable, Optional
 
 from ..contracts.v1 import PACKET_BY_FILENAME
 from ..process.rules import packet_order
-from .visual_proof import CaptureFn, VisualProofRequest, capture_visual_proof
+from .visual_proof import CaptureFn, VisualProofRequest, capture_visual_proof, write_visual_manifest
 
 # Mission is imported lazily inside run_loop: mission -> process.guard -> process/__init__ ->
 # iqrsqpi would otherwise re-enter a partially-initialized app_studio.mission.
@@ -173,6 +173,9 @@ def run_loop(
                 mdir, capture_fn=capture_fn)
             for p in procs
         }
+        # Persist the binding records to disk so the visual seal is independently re-verifiable
+        # later (recorded shas otherwise live only in this ephemeral report).
+        write_visual_manifest(mdir, proofs)
         prove = prove_critical(
             cps.packet, results_by_id=results,
             observed_counts_by_id={p["id"]: counts for p in procs},

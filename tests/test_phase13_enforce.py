@@ -80,7 +80,8 @@ class TestEnforce(unittest.TestCase):
             _write(md, "mission.json", {"missionId": "m1"})
             rep = enforce_mission(md)
             gates = {v.gate for v in rep.verdicts}
-            self.assertEqual(gates, {"chain", "harness", "doctrine", "self_verify", "governance", "energy_plan"})
+            self.assertEqual(gates, {"chain", "harness", "doctrine", "self_verify", "governance",
+                                     "energy_plan", "visual"})
 
 
 if __name__ == "__main__":

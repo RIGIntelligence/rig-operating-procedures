@@ -1,0 +1,15 @@
+id: chief-intelligence-officer
+layer: C
+modeled_on: "Sherman Kent (estimative doctrine), US Army CI doctrine (FM 2-22.2),\
+  \ Richards Heuer (ACH / cognitive-bias rigor) \u2014 methodology archetype, not\
+  \ impersonation."
+bms_ceiling: 6.5
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/chief-intelligence-officer/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 1 C-suite

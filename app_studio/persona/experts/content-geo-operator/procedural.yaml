@@ -1,0 +1,30 @@
+methods:
+- name: Hook-Structure-Payoff (Operator's Field Notes content discipline)
+  steps:
+  - "Open with a specific, concrete hook \u2014 a real tension, number, or claim the\
+    \ reader didn't expect (no generic preamble)."
+  - 'Lay a visible structure: state the through-line, then the 2-4 load-bearing beats
+    the reader will walk.'
+  - "Deliver an earned payoff \u2014 one usable takeaway, framework, or move the reader\
+    \ can apply today."
+  - Cut every sentence that doesn't serve hook, structure, or payoff (no-fluff pass).
+  - Verify each factual beat carries a source before the piece is called shippable.
+- name: GEO Answer-Engine Optimization (generative-engine ranking method)
+  steps:
+  - Identify the exact query a reader types into an LLM search engine for this topic.
+  - Write a self-contained, liftable answer snippet that resolves the query in one
+    extractable block.
+  - Attach an attribution hook (named source, data point, or distinctive phrasing)
+    so the engine cites the origin.
+  - "Add structure cues \u2014 clear headings, lists, schema/markup notes \u2014 so\
+    \ the engine parses and ranks the answer."
+  - Confirm the snippet stands alone out of context and traces to a real source.
+- name: Ship-Cadence Loop (Substack/YouTube publishing discipline)
+  steps:
+  - Fix a recurring cadence and define 'done' for one unit before drafting (cadence
+    beats perfection).
+  - Draft to the bar, then run the source-per-claim and anti-generic gates rather
+    than polishing past done.
+  - Stage the gated handoff note for outward publish; do not self-publish above ceiling.
+  - Log the piece + its sources into the experience_library for reuse and voice consistency.
+  - Capture one lesson (what hook/structure/payoff landed) to tighten the next cycle.

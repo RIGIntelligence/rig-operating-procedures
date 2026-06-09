@@ -46,3 +46,45 @@ personas:
   ecommerce-d2c:
     source: builtin
     dir: ../experts/ecommerce-d2c
+  chief-strategy-agent:
+    source: builtin
+    dir: ../experts/chief-strategy-agent
+  chief-financial-agent:
+    source: builtin
+    dir: ../experts/chief-financial-agent
+  chief-revenue-officer:
+    source: builtin
+    dir: ../experts/chief-revenue-officer
+  chief-operating-officer:
+    source: builtin
+    dir: ../experts/chief-operating-officer
+  chief-technology-officer:
+    source: builtin
+    dir: ../experts/chief-technology-officer
+  sales-engineer-solutions-architect:
+    source: builtin
+    dir: ../experts/sales-engineer-solutions-architect
+  outbound-operator:
+    source: builtin
+    dir: ../experts/outbound-operator
+  customer-success-delivery-lead:
+    source: builtin
+    dir: ../experts/customer-success-delivery-lead
+  systems-architect:
+    source: builtin
+    dir: ../experts/systems-architect
+  agent-engineer:
+    source: builtin
+    dir: ../experts/agent-engineer
+  devops-sre-agent:
+    source: builtin
+    dir: ../experts/devops-sre-agent
+  competitive-intelligence-analyst:
+    source: builtin
+    dir: ../experts/competitive-intelligence-analyst
+  chief-intelligence-officer:
+    source: builtin
+    dir: ../experts/chief-intelligence-officer
+  content-geo-operator:
+    source: builtin
+    dir: ../experts/content-geo-operator

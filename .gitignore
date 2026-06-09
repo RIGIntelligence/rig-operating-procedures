@@ -36,3 +36,6 @@ examples/**/proof/
 
 # mission runtime state written by `rigapp run`
 examples/**/.rig/
+
+# session visual proof board (regenerable)
+.proofboard/

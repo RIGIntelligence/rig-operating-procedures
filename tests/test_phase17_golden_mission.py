@@ -56,11 +56,17 @@ class TestGoldenMission(unittest.TestCase):
             tmp.cleanup()
 
     def test_no_skips_remaining(self):
-        # the golden mission exercises every gate — none should SKIP (provenance/route/plan all present)
+        # the golden mission exercises every STATIC gate — none should SKIP (provenance/route/plan
+        # all present). The one exception is `visual`, which honestly requires a live Chromium seal
+        # (run separately via `rigapp run full --serve`) and is UNAVAILABLE → SKIP in static CI. So
+        # the only permitted skip is `visual`, and every non-visual gate must be GREEN.
         tmp, dest = _build_temp_copy()
         try:
             rep = enforce_mission(dest)
-            self.assertEqual(rep.skipped, [], f"unexpected SKIPs: {rep.skipped}")
+            self.assertLessEqual(set(rep.skipped), {"visual"}, f"unexpected SKIPs: {rep.skipped}")
+            non_visual = [v for v in rep.verdicts if v.gate != "visual"]
+            self.assertTrue(all(v.status == "PASS" for v in non_visual),
+                            f"non-visual gates not all PASS: {[(v.gate, v.status) for v in non_visual]}")
         finally:
             tmp.cleanup()
 

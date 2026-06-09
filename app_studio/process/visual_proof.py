@@ -19,12 +19,14 @@ Proof store layout (mirrors the generator's proof/screenshots + proof/traces):
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 SCREENSHOT_DIR = "proof/screenshots"
 TRACE_DIR = "proof/traces"
+VISUAL_MANIFEST = "proof/visual_proof.json"  # durable binding record — recorded shas, re-verifiable from disk
 
 # A capture adapter takes a request and returns raw (screenshot_bytes, trace_bytes). The
 # Interceptor bridge supplies a real one; tests supply a deterministic fake that writes real
@@ -116,7 +118,61 @@ def verify_visual_proof(proof: VisualProof, mission_dir: str | Path) -> list[str
     return failures
 
 
+def write_visual_manifest(mission_dir: str | Path, proofs: dict[str, VisualProof]) -> str:
+    """Persist the visual-proof binding records to `<mission>/proof/visual_proof.json`.
+
+    The recorded shas otherwise live ONLY in the ephemeral run report; without this the seal
+    is not independently re-verifiable from disk. Written canonically (sorted keys) so the
+    manifest is byte-stable. Unavailable proofs are recorded too (honest, never dropped)."""
+    from ..proof import _canonical_json
+
+    mission = Path(mission_dir)
+    manifest = {pid: proofs[pid].to_dict() for pid in sorted(proofs)}
+    p = mission / VISUAL_MANIFEST
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(_canonical_json(manifest), encoding="utf-8")
+    return VISUAL_MANIFEST
+
+
+def load_visual_manifest(mission_dir: str | Path) -> dict[str, VisualProof]:
+    """Reconstruct the persisted VisualProof records from disk ({} if no manifest)."""
+    p = Path(mission_dir) / VISUAL_MANIFEST
+    if not p.exists():
+        return {}
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    out: dict[str, VisualProof] = {}
+    for pid, d in raw.items():
+        out[pid] = VisualProof(
+            process_id=d.get("processId", pid), available=bool(d.get("available")),
+            screenshot_rel=d.get("screenshot"), trace_rel=d.get("trace"),
+            screenshot_sha256=d.get("screenshotSha256"), trace_sha256=d.get("traceSha256"),
+            reason=d.get("reason", ""),
+        )
+    return out
+
+
+def verify_visual_manifest(mission_dir: str | Path) -> tuple[bool, list[str]]:
+    """Re-verify every captured visual proof FROM DISK against the persisted manifest.
+
+    Returns ``(available, failures)``. ``available`` is False when there is no manifest, or the
+    manifest holds no available capture — an honest non-pass, never a fake green. A non-empty
+    ``failures`` means a recorded screenshot/trace is now missing or its bytes no longer hash to
+    what was sealed (tamper/recapture → RED)."""
+    proofs = load_visual_manifest(mission_dir)
+    if not proofs:
+        return False, ["no visual_proof manifest on disk — nothing was captured/sealed"]
+    available = [vp for vp in proofs.values() if vp.available]
+    if not available:
+        return False, [f"{vp.process_id}: {vp.reason}" for vp in proofs.values()]
+    failures: list[str] = []
+    for vp in available:
+        failures.extend(verify_visual_proof(vp, mission_dir))
+    return True, failures
+
+
 __all__ = [
     "VisualProofRequest", "VisualProof", "CaptureFn",
-    "capture_visual_proof", "verify_visual_proof", "SCREENSHOT_DIR", "TRACE_DIR",
+    "capture_visual_proof", "verify_visual_proof",
+    "write_visual_manifest", "load_visual_manifest", "verify_visual_manifest",
+    "SCREENSHOT_DIR", "TRACE_DIR", "VISUAL_MANIFEST",
 ]

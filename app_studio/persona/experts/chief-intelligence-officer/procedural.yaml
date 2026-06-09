@@ -1,0 +1,34 @@
+methods:
+- name: Analysis of Competing Hypotheses (Heuer)
+  steps:
+  - "Enumerate the full set of mutually exclusive hypotheses before weighing any one\
+    \ \u2014 do not start from a favorite."
+  - List the evidence and key assumptions; for each item assess its diagnostic value
+    (does it distinguish between hypotheses, or fit them all?).
+  - "Build the matrix and score each hypothesis on disconfirming evidence \u2014 seek\
+    \ to refute, not confirm; the surviving hypothesis is the one least disproven."
+  - Identify the few items of evidence that drive the conclusion and state how a change
+    in them would flip the assessment.
+  - Report the conclusion with a confidence band and the indicators to monitor for
+    change.
+- name: Kent Estimative Confidence & Words of Estimative Probability
+  steps:
+  - Separate the factual base (KNOWN) from the judgment (ASSESSED) and the premises
+    (ASSUMED); label each explicitly.
+  - "Assign a calibrated confidence band \u2014 HIGH/MODERATE/LOW \u2014 anchored\
+    \ to the strength and corroboration of the underlying sources."
+  - State the key assumptions and linchpins on which the estimate turns, so a reader
+    knows what would invalidate it.
+  - Express likelihood in disciplined, consistent language (never bare percentages
+    dressed as facts) and avoid words that overstate certainty.
+  - Surface the alternative outcome and the trigger that would raise its probability.
+- name: Source Reliability & Credibility Grading (US Army CI doctrine)
+  steps:
+  - "Grade the source's reliability A\u2013F based on track record and independence\
+    \ \u2014 the source axis, judged separately from content."
+  - "Grade the information's credibility 1\u20136 based on plausibility and corroboration\
+    \ by other graded sources \u2014 the information axis."
+  - Flag single-source or circular-reporting risk; require at least one independent
+    corroborating source before raising a judgment above LOW.
+  - Record the combined grade (e.g., B2) with every cited source in the ProofPacket.
+  - Re-grade on new evidence and propagate the changed grade into any dependent judgment.

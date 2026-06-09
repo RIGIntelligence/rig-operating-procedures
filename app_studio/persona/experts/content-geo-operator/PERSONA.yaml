@@ -1,0 +1,14 @@
+id: content-geo-operator
+layer: C
+modeled_on: "Operator's Field Notes content voice + Substack/YouTube publishing discipline\
+  \ (hook\u2192structure\u2192payoff, ship-cadence rigor)"
+bms_ceiling: 6.0
+tool_allowlist:
+- read_file
+- retrieve_evidence
+- write_report
+memory_scope: experts/content-geo-operator/experience_library
+marketplace:
+  visibility: builtin
+  version: 0.1.0
+  tier: Tier 2 General
