@@ -8,6 +8,7 @@ interface StatCard {
   value: string
   change: string
   trend: TrendDir
+  icon?: string
 }
 
 interface RecentRow {
@@ -17,19 +18,35 @@ interface RecentRow {
   date: string
 }
 
+{% if rag and rag.stat_labels %}
+{# RAG-grounded stat labels from domain corpus #}
+const STATS: StatCard[] = [
+  {% for label in rag.stat_labels %}
+  { label: '{{ label }}', value: '—', change: '+0.0%', trend: 'up'{% if rag.stat_icons and loop.index0 < rag.stat_icons|length %}, icon: '{{ rag.stat_icons[loop.index0] }}'{% endif %} },
+  {% endfor %}
+]
+{% else %}
 const STATS: StatCard[] = [
   { label: 'Total', value: '2,847', change: '+12.5%', trend: 'up' },
   { label: 'Active', value: '1,234', change: '+8.2%', trend: 'up' },
   { label: 'Pending', value: '142', change: '-3.1%', trend: 'down' },
   { label: 'Completed', value: '1,471', change: '+15.4%', trend: 'up' },
 ]
+{% endif %}
+
+{% if rag and rag.recent_columns %}
+{# RAG-grounded recent table column headers #}
+const RECENT_COLS = {{ rag.recent_columns | tojson }}
+{% else %}
+const RECENT_COLS = ['Name', 'Status', 'Date']
+{% endif %}
 
 const RECENT: RecentRow[] = [
-  { id: '1', name: 'Item Alpha', status: 'active', date: 'Today' },
-  { id: '2', name: 'Item Beta', status: 'pending', date: 'Yesterday' },
-  { id: '3', name: 'Item Gamma', status: 'done', date: '2 days ago' },
-  { id: '4', name: 'Item Delta', status: 'active', date: '3 days ago' },
-  { id: '5', name: 'Item Epsilon', status: 'done', date: '4 days ago' },
+  { id: '1', name: '{{ rag.recent_columns[0] if rag and rag.recent_columns else 'Item' }} Alpha', status: 'active', date: 'Today' },
+  { id: '2', name: '{{ rag.recent_columns[0] if rag and rag.recent_columns else 'Item' }} Beta', status: 'pending', date: 'Yesterday' },
+  { id: '3', name: '{{ rag.recent_columns[0] if rag and rag.recent_columns else 'Item' }} Gamma', status: 'done', date: '2 days ago' },
+  { id: '4', name: '{{ rag.recent_columns[0] if rag and rag.recent_columns else 'Item' }} Delta', status: 'active', date: '3 days ago' },
+  { id: '5', name: '{{ rag.recent_columns[0] if rag and rag.recent_columns else 'Item' }} Epsilon', status: 'done', date: '4 days ago' },
 ]
 
 const TREND_COLOR: Record<TrendDir, string> = {
@@ -75,6 +92,7 @@ export function {{ page_name }}Page() {
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {STATS.map((stat) => (
             <div key={stat.label} className="rounded-lg border border-border bg-surface p-5">
+              {stat.icon ? <p className="text-xl mb-1">{stat.icon}</p> : null}
               <p className="text-xs font-medium text-foreground-muted">{stat.label}</p>
               <p className="mt-1.5 text-2xl font-bold text-foreground">{stat.value}</p>
               <p className={`mt-1 text-xs font-medium ${TREND_COLOR[stat.trend]}`}>
@@ -88,7 +106,7 @@ export function {{ page_name }}Page() {
         <div className="rounded-lg border border-border bg-surface">
           <div className="border-b border-border px-5 py-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground">
-              Recent Items ({period})
+              {% if rag and rag.recent_title %}{{ rag.recent_title }}{% else %}Recent Items{% endif %} ({period})
             </h2>
             <button
               type="button"
@@ -100,9 +118,9 @@ export function {{ page_name }}Page() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-foreground-muted">
-                <th className="px-5 py-3 text-left font-medium">Name</th>
-                <th className="px-5 py-3 text-left font-medium">Status</th>
-                <th className="px-5 py-3 text-left font-medium">Date</th>
+                {RECENT_COLS.map((col) => (
+                  <th key={col} className="px-5 py-3 text-left font-medium">{col}</th>
+                ))}
                 <th className="px-5 py-3" />
               </tr>
             </thead>

@@ -529,6 +529,53 @@ def _cmd_deviate_hook(args) -> int:
     return 0 if not out.get("block", False) else 1
 
 
+def _cmd_studio_generate(args) -> int:
+    """Generate a scaffold app from a plain-English spec (Gap #7: standalone AI lift CLI).
+
+    Usage:
+        rigapp studio generate "A task management app..." --output ./my-app
+        rigapp studio generate "..." --output ./my-app --ai        # AI lift (needs ANTHROPIC_API_KEY)
+        rigapp studio generate "..." --output ./my-app --archetype dashboard
+    """
+    from pathlib import Path as _Path
+
+    from ..agents.spec_parser import parse
+    from ..agents.route_builder import build as route_build
+    from ..agents.scaffold_generator import create as scaffold_create
+
+    spec_text = args.spec.strip()
+    output_dir = _Path(args.output)
+
+    baseline = parse(spec_text)
+
+    # Apply AI lift if requested
+    receipt: dict = {"status": "skipped"}
+    if args.ai:
+        from ..agents.spec_lift import lift_spec
+        spec, receipt = lift_spec(spec_text, baseline)
+    else:
+        spec = baseline
+
+    # Scaffold the full project (package.json, vite config, CSS tokens, etc.)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    scaffold_files = scaffold_create(spec, output_dir)
+
+    # Generate route files (App.tsx + per-page .tsx with RAG grounding)
+    route_files = route_build(spec, output_dir)
+
+    all_files = [f for f in (scaffold_files + route_files) if f]
+
+    _emit({
+        "ok": True,
+        "app": spec.name,
+        "pages": len(spec.pages),
+        "filesWritten": len(all_files),
+        "outputDir": str(output_dir),
+        "aiLift": receipt,
+    })
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -664,6 +711,18 @@ def _build_parser() -> argparse.ArgumentParser:
                                      "cron", "kanban_event"])
     dh.add_argument("--payload", default=None, help="path to the hook payload JSON")
     dh.set_defaults(fn=_cmd_deviate_hook)
+
+    # ── studio generate (Gap #7 — standalone AI lift CLI) ─────────────────────────────────
+    sg = sub.add_parser("studio", help="App Studio scaffold generator")
+    sgsub = sg.add_subparsers(dest="cmd", required=True)
+    sgg = sgsub.add_parser("generate", help="generate a scaffold app from a plain-English spec")
+    sgg.add_argument("spec", help="plain-English app description (quoted string)")
+    sgg.add_argument("--output", required=True, help="target directory to write the scaffold into")
+    sgg.add_argument("--ai", action="store_true",
+                     help="run AI lift (spec_lift) on the parsed spec (requires ANTHROPIC_API_KEY)")
+    sgg.add_argument("--archetype", default=None,
+                     help="override page archetype for all pages (dashboard, datatable, kanban, settings, auth)")
+    sgg.set_defaults(fn=_cmd_studio_generate)
 
     # ── enforce (the executable-path aggregator) ───────────────────────────────────────────
     enf = sub.add_parser("enforce", help="run EVERY applicable gate over a mission → one verdict")

@@ -10,6 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 
 try:
+    from ..rag import retrieve_domain_hints as _retrieve_domain_hints
+    _HAS_RAG = True
+except Exception:  # pragma: no cover
+    _HAS_RAG = False
+
+try:
     from jinja2 import Environment, FileSystemLoader, select_autoescape
     HAS_JINJA = True
 except ImportError:
@@ -186,6 +192,12 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
     except Exception:
         tpl = env.get_template("route.tsx.j2")
 
+    # RAG: retrieve domain hints to ground archetype templates in the app's domain
+    rag_hints: dict = {}
+    if _HAS_RAG and archetype != "generic":
+        query = f"{spec.name} {spec.description or ''} {page.title} {page.description or ''}"
+        rag_hints = _retrieve_domain_hints(query, archetype=archetype)
+
     return tpl.render(
         page_name=page.component_name,
         page_title=page.title,
@@ -194,6 +206,7 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
         has_form_component=has_form,
         has_modal=has_modal,
         app_name=spec.name,
+        rag=rag_hints,
     )
 
 

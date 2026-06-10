@@ -9,18 +9,24 @@ interface Column {
 
 interface DataRow {
   id: string
-  name: string
-  status: string
-  value: string
-  updated: string
+  [key: string]: string
 }
 
+{% if rag and rag.table_columns %}
+{# RAG-grounded columns from domain corpus #}
+const COLUMNS: Column[] = [
+  {% for col in rag.table_columns %}
+  { key: '{{ col }}', label: '{{ col | replace("_", " ") | title }}' },
+  {% endfor %}
+]
+{% else %}
 const COLUMNS: Column[] = [
   { key: 'name', label: 'Name' },
   { key: 'status', label: 'Status' },
   { key: 'value', label: 'Value' },
   { key: 'updated', label: 'Last Updated' },
 ]
+{% endif %}
 
 const ALL_ROWS: DataRow[] = [
   { id: '1', name: 'Alpha Record', status: 'Active', value: '$1,240', updated: 'Jun 9, 2026' },
@@ -40,22 +46,33 @@ const STATUS_BADGE: Record<string, string> = {
 }
 
 const PAGE_SIZE = 5
+{% if rag and rag.search_placeholder %}
+const SEARCH_PLACEHOLDER = '{{ rag.search_placeholder }}'
+{% else %}
+const SEARCH_PLACEHOLDER = 'Search...'
+{% endif %}
+{% if rag and rag.empty_message %}
+const EMPTY_MESSAGE = '{{ rag.empty_message }}'
+{% else %}
+const EMPTY_MESSAGE = 'No results found.'
+{% endif %}
 
 export function {{ page_name }}Page() {
   const [query, setQuery] = useState('')
-  const [sortCol, setSortCol] = useState<string>('name')
+  const [sortCol, setSortCol] = useState<string>(COLUMNS[0]?.key ?? 'name')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [page, setPage] = useState(0)
 
   const filtered = ALL_ROWS.filter(
     (r) =>
-      r.name.toLowerCase().includes(query.toLowerCase()) ||
-      r.status.toLowerCase().includes(query.toLowerCase()),
+      Object.values(r).some((v) =>
+        String(v).toLowerCase().includes(query.toLowerCase()),
+      ),
   )
 
   const sorted = [...filtered].sort((a, b) => {
-    const av = a[sortCol as keyof DataRow] ?? ''
-    const bv = b[sortCol as keyof DataRow] ?? ''
+    const av = a[sortCol] ?? ''
+    const bv = b[sortCol] ?? ''
     return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
   })
 
@@ -101,7 +118,7 @@ export function {{ page_name }}Page() {
               type="text"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(0) }}
-              placeholder="Search..."
+              placeholder={SEARCH_PLACEHOLDER}
               className="w-full rounded-md border border-border bg-surface py-1.5 pl-7 pr-3 text-sm placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
           </div>
@@ -142,7 +159,7 @@ export function {{ page_name }}Page() {
                     colSpan={COLUMNS.length + 1}
                     className="px-5 py-10 text-center text-sm text-foreground-muted"
                   >
-                    No results found.
+                    {EMPTY_MESSAGE}
                   </td>
                 </tr>
               ) : (
@@ -151,17 +168,34 @@ export function {{ page_name }}Page() {
                     key={row.id}
                     className="border-b border-border last:border-0 hover:bg-primary/5 transition-colors"
                   >
-                    <td className="px-5 py-3 font-medium text-foreground">{row.name}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[row.status] ?? 'bg-slate-100 text-slate-600'}`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-foreground">{row.value}</td>
-                    <td className="px-5 py-3 text-foreground-muted">{row.updated}</td>
+                    {COLUMNS.map((col, idx) => (
+                      idx === 0 ? (
+                        <td key={col.key} className="px-5 py-3 font-medium text-foreground">
+                          {row[col.key] ?? row.name}
+                        </td>
+                      ) : col.key === 'status' ? (
+                        <td key={col.key} className="px-5 py-3">
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[row[col.key]] ?? 'bg-slate-100 text-slate-600'}`}>
+                            {row[col.key] ?? '—'}
+                          </span>
+                        </td>
+                      ) : (
+                        <td key={col.key} className="px-5 py-3 text-foreground-muted">
+                          {row[col.key] ?? '—'}
+                        </td>
+                      )
+                    ))}
                     <td className="px-5 py-3 text-right">
+                      {% if rag and rag.row_actions %}
+                      {% for action in rag.row_actions %}
+                      <button
+                        type="button"
+                        className="mr-2 text-xs {{ 'text-red-500' if 'delete' in action | lower or 'remove' in action | lower or 'deactivate' in action | lower else 'text-primary' }} hover:underline focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        {{ action }}
+                      </button>
+                      {% endfor %}
+                      {% else %}
                       <button
                         type="button"
                         className="mr-2 text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/50"
@@ -174,6 +208,7 @@ export function {{ page_name }}Page() {
                       >
                         Delete
                       </button>
+                      {% endif %}
                     </td>
                   </tr>
                 ))
