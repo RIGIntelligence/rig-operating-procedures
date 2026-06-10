@@ -184,8 +184,9 @@ class TestArchetypeTemplateRender(unittest.TestCase):
 
     def test_15_kanban_has_columns(self):
         out = self._render("kanban")
-        self.assertIn("COLUMNS", out)
-        self.assertIn("ColId", out)
+        # Template uses COLUMN_DEFS (RAG-aware dynamic columns) or COLUMNS (legacy)
+        self.assertTrue("COLUMN_DEFS" in out or "COLUMNS" in out)
+        self.assertIn("KanbanCard", out)
 
     def test_16_auth_has_email_password(self):
         out = self._render("auth")

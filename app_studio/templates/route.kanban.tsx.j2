@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-type ColId = 'todo' | 'inprogress' | 'done'
+type ColId = string
 
 interface KanbanCard {
   id: string
@@ -16,6 +16,31 @@ const PRIORITY_COLOR: Record<KanbanCard['priority'], string> = {
   low: 'bg-sky-100 text-sky-700',
 }
 
+{% if rag and rag.column_labels %}
+{# RAG-grounded column labels from domain corpus #}
+const COLUMN_DEFS = [
+  {% for label in rag.column_labels %}
+  { id: '{{ label | lower | replace(" ", "_") | replace("/", "_") }}', label: '{{ label }}', color: '{{ ["bg-slate-400", "bg-amber-400", "bg-blue-400", "bg-emerald-400", "bg-violet-400"][loop.index0 % 5] }}' },
+  {% endfor %}
+]
+{% set col0 = rag.column_labels[0] | lower | replace(" ", "_") | replace("/", "_") %}
+{% set col1 = rag.column_labels[1] | lower | replace(" ", "_") | replace("/", "_") if rag.column_labels | length > 1 else col0 %}
+{% set colN = rag.column_labels[-1] | lower | replace(" ", "_") | replace("/", "_") %}
+{% set entity = rag.table_entity | title if rag.table_entity else 'Item' %}
+const INITIAL_CARDS: KanbanCard[] = [
+  { id: 'c1', title: '{{ entity }} #1001', tag: '{{ entity }}', priority: 'high', col: '{{ col0 }}' },
+  { id: 'c2', title: '{{ entity }} #1002', tag: '{{ entity }}', priority: 'medium', col: '{{ col0 }}' },
+  { id: 'c3', title: '{{ entity }} #1003', tag: '{{ entity }}', priority: 'high', col: '{{ col1 }}' },
+  { id: 'c4', title: '{{ entity }} #1004', tag: '{{ entity }}', priority: 'low', col: '{{ col1 }}' },
+  { id: 'c5', title: '{{ entity }} #1005', tag: '{{ entity }}', priority: 'medium', col: '{{ colN }}' },
+  { id: 'c6', title: '{{ entity }} #1006', tag: '{{ entity }}', priority: 'low', col: '{{ colN }}' },
+]
+{% else %}
+const COLUMN_DEFS = [
+  { id: 'todo', label: 'To Do', color: 'bg-slate-400' },
+  { id: 'inprogress', label: 'In Progress', color: 'bg-amber-400' },
+  { id: 'done', label: 'Done', color: 'bg-emerald-400' },
+]
 const INITIAL_CARDS: KanbanCard[] = [
   { id: 'c1', title: 'Design new landing page', tag: 'Design', priority: 'high', col: 'todo' },
   { id: 'c2', title: 'Write API documentation', tag: 'Docs', priority: 'medium', col: 'todo' },
@@ -26,18 +51,7 @@ const INITIAL_CARDS: KanbanCard[] = [
   { id: 'c7', title: 'Database schema v2', tag: 'Backend', priority: 'medium', col: 'done' },
   { id: 'c8', title: 'Logo & brand assets', tag: 'Design', priority: 'low', col: 'done' },
 ]
-
-interface Column {
-  id: ColId
-  label: string
-  color: string
-}
-
-const COLUMNS: Column[] = [
-  { id: 'todo', label: 'To Do', color: 'bg-slate-400' },
-  { id: 'inprogress', label: 'In Progress', color: 'bg-amber-400' },
-  { id: 'done', label: 'Done', color: 'bg-emerald-400' },
-]
+{% endif %}
 
 export function {{ page_name }}Page() {
   const [cards, setCards] = useState<KanbanCard[]>(INITIAL_CARDS)
@@ -76,7 +90,7 @@ export function {{ page_name }}Page() {
           type="button"
           className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition focus-visible:ring-2 focus-visible:ring-primary/50"
         >
-          + Add Card
+          + Add {% if rag and rag.table_entity %}{{ rag.table_entity | title }}{% else %}Card{% endif %}
         </button>
       </nav>
 
@@ -87,8 +101,8 @@ export function {{ page_name }}Page() {
         </div>
 
         {/* Board columns */}
-        <div className="grid grid-cols-3 gap-5 items-start">
-          {COLUMNS.map((col) => {
+        <div className="grid {% if rag and rag.column_labels %}{% if rag.column_labels | length == 4 %}grid-cols-4{% elif rag.column_labels | length == 5 %}grid-cols-5{% else %}grid-cols-3{% endif %}{% else %}grid-cols-3{% endif %} items-start gap-5">
+          {COLUMN_DEFS.map((col) => {
             const colCards = cards.filter((c) => c.col === col.id)
             return (
               <div

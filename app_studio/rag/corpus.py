@@ -1134,7 +1134,7 @@ PATTERNS: list[dict] = [
         "id": "user-profile",
         "domain": "auth",
         "keywords": ["profile", "account", "user", "avatar", "bio", "personal info"],
-        "archetype": "profile",
+        "archetype": "settings",
         "hints": {
             "sections": ["Personal Info", "Security", "Notifications", "Connected Accounts"],
             "avatar_field": True,
@@ -1153,7 +1153,7 @@ PATTERNS: list[dict] = [
         "id": "user-login",
         "domain": "auth",
         "keywords": ["login", "signin", "sign in", "authenticate", "password", "credentials"],
-        "archetype": "login",
+        "archetype": "auth",
         "hints": {
             "form_fields": [
                 {"name": "email", "label": "Email", "type": "email", "required": True},
@@ -1168,7 +1168,7 @@ PATTERNS: list[dict] = [
         "id": "user-onboarding",
         "domain": "auth",
         "keywords": ["onboarding", "signup", "register", "setup", "welcome", "wizard"],
-        "archetype": "wizard",
+        "archetype": "generic",
         "hints": {
             "steps": ["Account Info", "Company Details", "Team Setup", "Preferences", "Done"],
             "form_fields": [
@@ -1210,6 +1210,548 @@ PATTERNS: list[dict] = [
                 {"name": "theme", "label": "Theme", "type": "select",
                  "options": ["Light", "Dark", "System"]},
             ],
+        },
+    },
+
+    # ── Social / Community ───────────────────────────────────────────────────
+    {
+        "id": "social-feed",
+        "domain": "social",
+        "keywords": ["social", "feed", "post", "comment", "like", "follow",
+                     "community", "forum", "discussion", "thread"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Posts", "Followers", "Following", "Likes"],
+            "stat_icons":  ["📝", "👥", "➕", "❤️"],
+            "recent_title": "Recent Posts",
+            "recent_columns": ["Post", "Author", "Likes", "Comments", "Posted"],
+            "table_entity": "posts",
+            "table_columns": ["id", "title", "author", "likes", "comments", "created_at"],
+            "empty_message": "No posts yet. Be the first to share something.",
+        },
+    },
+    {
+        "id": "social-members",
+        "domain": "social",
+        "keywords": ["member", "user", "profile", "follow", "community", "social"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "members",
+            "table_columns": ["id", "username", "display_name", "followers", "posts", "joined"],
+            "row_actions": ["View Profile", "Follow", "Message"],
+            "search_placeholder": "Search members by name or username…",
+            "empty_message": "No members found.",
+        },
+    },
+    {
+        "id": "social-notifications",
+        "domain": "social",
+        "keywords": ["notification", "alert", "mention", "inbox", "activity", "social"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "notifications",
+            "table_columns": ["type", "message", "from", "time", "read"],
+            "row_actions": ["Mark Read", "View"],
+            "search_placeholder": "Search notifications…",
+            "empty_message": "You're all caught up!",
+        },
+    },
+
+    # ── Blog / CMS ───────────────────────────────────────────────────────────
+    {
+        "id": "blog-dashboard",
+        "domain": "blog",
+        "keywords": ["blog", "article", "post", "cms", "content", "publish",
+                     "draft", "editor", "writer", "newsletter"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total Posts", "Published", "Drafts", "Total Views"],
+            "stat_icons":  ["📄", "✅", "📝", "👁️"],
+            "recent_title": "Recent Articles",
+            "recent_columns": ["Title", "Author", "Status", "Views", "Published"],
+            "table_entity": "articles",
+            "table_columns": ["id", "title", "author", "status", "views", "published_at"],
+            "empty_message": "No articles yet. Write your first post.",
+        },
+    },
+    {
+        "id": "blog-posts-list",
+        "domain": "blog",
+        "keywords": ["blog", "post", "article", "draft", "publish", "cms"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "posts",
+            "table_columns": ["id", "title", "author", "category", "status", "views", "created_at"],
+            "row_actions": ["Edit", "Preview", "Publish", "Delete"],
+            "search_placeholder": "Search posts by title or author…",
+            "empty_message": "No posts yet. Create your first article.",
+        },
+    },
+
+    # ── Booking / Reservation ────────────────────────────────────────────────
+    {
+        "id": "booking-dashboard",
+        "domain": "booking",
+        "keywords": ["booking", "reservation", "appointment", "schedule", "calendar",
+                     "slot", "availability", "book"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total Bookings", "Today", "Upcoming", "Revenue"],
+            "stat_icons":  ["📅", "🗓️", "⏰", "💰"],
+            "recent_title": "Recent Bookings",
+            "recent_columns": ["Guest", "Service", "Date", "Time", "Status"],
+            "table_entity": "bookings",
+            "table_columns": ["id", "guest_name", "service", "date", "time", "status", "amount"],
+            "empty_message": "No bookings yet.",
+        },
+    },
+    {
+        "id": "booking-list",
+        "domain": "booking",
+        "keywords": ["booking", "reservation", "appointment", "schedule"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "bookings",
+            "table_columns": ["id", "guest_name", "service", "date", "time", "status", "amount"],
+            "row_actions": ["View", "Confirm", "Cancel", "Reschedule"],
+            "search_placeholder": "Search bookings by guest or service…",
+            "empty_message": "No bookings found for the selected period.",
+        },
+    },
+    {
+        "id": "booking-kanban",
+        "domain": "booking",
+        "keywords": ["booking", "reservation", "appointment", "schedule", "kanban"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Pending", "Confirmed", "In Progress", "Completed"],
+            "card_fields": ["guest", "service", "time", "amount"],
+            "table_entity": "bookings",
+        },
+    },
+
+    # ── Subscription Management ──────────────────────────────────────────────
+    {
+        "id": "subscription-dashboard",
+        "domain": "subscription",
+        "keywords": ["subscription", "billing", "plan", "pricing", "mrr",
+                     "churn", "revenue", "saas", "renewal"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["MRR", "Active Subs", "Churn Rate", "LTV"],
+            "stat_icons":  ["💳", "✅", "📉", "💡"],
+            "recent_title": "Recent Subscriptions",
+            "recent_columns": ["Customer", "Plan", "Started", "Renewal", "Status"],
+            "table_entity": "subscriptions",
+            "table_columns": ["id", "customer", "plan", "amount", "started", "renewal", "status"],
+            "empty_message": "No active subscriptions.",
+        },
+    },
+    {
+        "id": "subscription-list",
+        "domain": "subscription",
+        "keywords": ["subscription", "plan", "billing", "renewal", "customer"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "subscriptions",
+            "table_columns": ["id", "customer", "plan", "amount", "started", "renewal", "status"],
+            "row_actions": ["View", "Upgrade", "Cancel", "Refund"],
+            "search_placeholder": "Search subscriptions by customer or plan…",
+            "empty_message": "No subscriptions found.",
+        },
+    },
+
+    # ── Gaming / Leaderboard ────────────────────────────────────────────────
+    {
+        "id": "gaming-dashboard",
+        "domain": "gaming",
+        "keywords": ["game", "gaming", "player", "score", "leaderboard", "achievement",
+                     "level", "quest", "reward", "rank"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Players", "Avg Score", "Sessions Today", "Top Rank"],
+            "stat_icons":  ["🎮", "🏆", "📊", "⭐"],
+            "recent_title": "Recent Activity",
+            "recent_columns": ["Player", "Score", "Level", "Session", "Date"],
+            "table_entity": "scores",
+            "table_columns": ["rank", "player", "score", "level", "achievements", "last_played"],
+            "empty_message": "No scores yet. Start playing to appear here.",
+        },
+    },
+    {
+        "id": "gaming-leaderboard",
+        "domain": "gaming",
+        "keywords": ["leaderboard", "ranking", "top", "score", "player", "game"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "players",
+            "table_columns": ["rank", "player", "score", "level", "wins", "losses"],
+            "row_actions": ["View Profile", "Challenge"],
+            "search_placeholder": "Search players…",
+            "empty_message": "No players on the leaderboard yet.",
+        },
+    },
+
+    # ── Marketplace ──────────────────────────────────────────────────────────
+    {
+        "id": "marketplace-dashboard",
+        "domain": "marketplace",
+        "keywords": ["marketplace", "vendor", "seller", "buyer", "listing",
+                     "auction", "bid", "product", "gig", "freelance"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Listings", "Sales Today", "Buyers", "Revenue"],
+            "stat_icons":  ["🛍️", "💰", "👤", "📈"],
+            "recent_title": "Recent Transactions",
+            "recent_columns": ["Item", "Seller", "Buyer", "Price", "Status"],
+            "table_entity": "listings",
+            "table_columns": ["id", "title", "seller", "category", "price", "status", "views"],
+            "empty_message": "No listings yet. Be the first to sell.",
+        },
+    },
+    {
+        "id": "marketplace-listings",
+        "domain": "marketplace",
+        "keywords": ["listing", "product", "item", "marketplace", "sell", "auction"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "listings",
+            "table_columns": ["id", "title", "category", "price", "seller", "status", "created_at"],
+            "row_actions": ["View", "Edit", "Promote", "Remove"],
+            "search_placeholder": "Search listings by title or category…",
+            "empty_message": "No listings found. Try a different search.",
+        },
+    },
+
+    # ── Food Delivery ────────────────────────────────────────────────────────
+    {
+        "id": "food-delivery-dashboard",
+        "domain": "food_delivery",
+        "keywords": ["food", "delivery", "restaurant", "order", "menu", "chef",
+                     "courier", "dispatch", "meal", "cuisine"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Orders Today", "Delivered", "Avg Delivery Time", "Revenue"],
+            "stat_icons":  ["🍕", "✅", "⏱️", "💰"],
+            "recent_title": "Live Orders",
+            "recent_columns": ["Order", "Customer", "Items", "Driver", "ETA", "Status"],
+            "table_entity": "orders",
+            "table_columns": ["id", "customer", "items", "total", "driver", "eta", "status"],
+            "empty_message": "No active orders right now.",
+        },
+    },
+    {
+        "id": "food-delivery-kanban",
+        "domain": "food_delivery",
+        "keywords": ["food", "delivery", "order", "kitchen", "dispatch", "courier"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["New", "Accepted", "Preparing", "Out for Delivery", "Delivered"],
+            "card_fields": ["order_id", "items", "customer", "address"],
+            "table_entity": "orders",
+        },
+    },
+    {
+        "id": "food-delivery-menu",
+        "domain": "food_delivery",
+        "keywords": ["menu", "item", "dish", "food", "cuisine", "category"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "menu items",
+            "table_columns": ["id", "name", "category", "price", "available", "prep_time"],
+            "row_actions": ["Edit", "Toggle Available", "Delete"],
+            "search_placeholder": "Search menu items…",
+            "empty_message": "No menu items. Add your first dish.",
+        },
+    },
+
+    # ── Property Management ──────────────────────────────────────────────────
+    {
+        "id": "property-dashboard",
+        "domain": "property_management",
+        "keywords": ["property", "tenant", "lease", "rent", "unit", "landlord",
+                     "maintenance", "building", "apartment"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Properties", "Occupied Units", "Open Requests", "Monthly Rent"],
+            "stat_icons":  ["🏢", "🔑", "🔧", "💰"],
+            "recent_title": "Recent Maintenance Requests",
+            "recent_columns": ["Unit", "Tenant", "Issue", "Priority", "Status"],
+            "table_entity": "properties",
+            "table_columns": ["id", "address", "unit", "tenant", "rent", "lease_end", "status"],
+            "empty_message": "No properties added yet.",
+        },
+    },
+    {
+        "id": "property-tenants",
+        "domain": "property_management",
+        "keywords": ["tenant", "renter", "lease", "property", "unit", "apartment"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "tenants",
+            "table_columns": ["id", "name", "unit", "email", "phone", "lease_start", "lease_end", "rent"],
+            "row_actions": ["View", "Send Notice", "Renew Lease", "Evict"],
+            "search_placeholder": "Search tenants by name or unit…",
+            "empty_message": "No tenants found.",
+        },
+    },
+    {
+        "id": "property-maintenance",
+        "domain": "property_management",
+        "keywords": ["maintenance", "repair", "ticket", "request", "property", "tenant"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Reported", "Assigned", "In Progress", "Resolved"],
+            "card_fields": ["unit", "issue", "tenant", "priority"],
+            "table_entity": "requests",
+        },
+    },
+
+    # ── Nonprofit / Donations ────────────────────────────────────────────────
+    {
+        "id": "nonprofit-dashboard",
+        "domain": "nonprofit",
+        "keywords": ["nonprofit", "donation", "donor", "fundraising", "charity",
+                     "volunteer", "campaign", "grant", "impact"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total Raised", "Donors", "Active Campaigns", "Goal %"],
+            "stat_icons":  ["💝", "👥", "🎯", "📊"],
+            "recent_title": "Recent Donations",
+            "recent_columns": ["Donor", "Amount", "Campaign", "Date"],
+            "table_entity": "donations",
+            "table_columns": ["id", "donor_name", "amount", "campaign", "date", "status"],
+            "empty_message": "No donations yet. Share your campaign to get started.",
+        },
+    },
+    {
+        "id": "nonprofit-campaigns",
+        "domain": "nonprofit",
+        "keywords": ["campaign", "fundraising", "goal", "nonprofit", "charity"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "campaigns",
+            "table_columns": ["id", "name", "goal", "raised", "donors", "start", "end", "status"],
+            "row_actions": ["View", "Edit", "Share", "Close"],
+            "search_placeholder": "Search campaigns…",
+            "empty_message": "No campaigns found. Create your first fundraiser.",
+        },
+    },
+
+    # ── Travel (expanded) ────────────────────────────────────────────────────
+    {
+        "id": "travel-dashboard-v2",
+        "domain": "travel",
+        "keywords": ["travel", "trip", "vacation", "flight", "hotel", "itinerary",
+                     "destination", "tour", "passport", "visa"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Upcoming Trips", "Destinations Visited", "Miles Traveled", "Saved Trips"],
+            "stat_icons":  ["✈️", "🌍", "📏", "🔖"],
+            "recent_title": "Upcoming Itineraries",
+            "recent_columns": ["Destination", "Depart", "Return", "Travelers", "Status"],
+            "table_entity": "trips",
+            "table_columns": ["id", "destination", "depart_date", "return_date", "travelers", "budget", "status"],
+            "empty_message": "No trips planned. Start your next adventure.",
+        },
+    },
+    {
+        "id": "travel-itinerary",
+        "domain": "travel",
+        "keywords": ["itinerary", "trip", "booking", "travel", "flight", "hotel", "tour"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "bookings",
+            "table_columns": ["id", "type", "destination", "date", "confirmation", "cost", "status"],
+            "row_actions": ["View", "Download", "Cancel"],
+            "search_placeholder": "Search bookings…",
+            "empty_message": "No bookings found for this trip.",
+        },
+    },
+
+    # ── Survey / Forms ───────────────────────────────────────────────────────
+    {
+        "id": "survey-dashboard-v2",
+        "domain": "survey",
+        "keywords": ["survey", "form", "questionnaire", "poll", "response", "feedback",
+                     "nps", "quiz", "vote"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Surveys", "Total Responses", "Avg Completion", "NPS Score"],
+            "stat_icons":  ["📋", "📊", "✅", "⭐"],
+            "recent_title": "Recent Responses",
+            "recent_columns": ["Survey", "Respondent", "Score", "Completed", "Date"],
+            "table_entity": "surveys",
+            "table_columns": ["id", "title", "responses", "completion_rate", "avg_score", "created_at"],
+            "empty_message": "No surveys yet. Create your first survey.",
+        },
+    },
+    {
+        "id": "survey-responses",
+        "domain": "survey",
+        "keywords": ["response", "answer", "submission", "survey", "form", "respondent"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "responses",
+            "table_columns": ["id", "respondent", "survey", "score", "completed_at", "status"],
+            "row_actions": ["View", "Export", "Delete"],
+            "search_placeholder": "Search responses…",
+            "empty_message": "No responses collected yet.",
+        },
+    },
+    {
+        "id": "survey-kanban",
+        "domain": "survey",
+        "keywords": ["survey", "form", "workflow", "review", "publish"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Draft", "Under Review", "Published", "Archived"],
+            "card_fields": ["title", "responses", "completion_rate"],
+            "table_entity": "surveys",
+        },
+    },
+
+    # ── Crypto / Trading ─────────────────────────────────────────────────────
+    {
+        "id": "crypto-dashboard",
+        "domain": "crypto",
+        "keywords": ["crypto", "bitcoin", "ethereum", "blockchain", "wallet", "token",
+                     "defi", "nft", "trading", "portfolio", "exchange"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Portfolio Value", "24h Change", "Total Assets", "P&L"],
+            "stat_icons":  ["💎", "📈", "🪙", "💹"],
+            "recent_title": "Recent Transactions",
+            "recent_columns": ["Asset", "Type", "Amount", "Price", "Total", "Date"],
+            "table_entity": "assets",
+            "table_columns": ["asset", "symbol", "quantity", "price", "value", "change_24h"],
+            "empty_message": "No assets in portfolio. Add your first trade.",
+        },
+    },
+    {
+        "id": "crypto-transactions",
+        "domain": "crypto",
+        "keywords": ["transaction", "trade", "swap", "transfer", "crypto", "wallet"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "transactions",
+            "table_columns": ["id", "type", "asset", "amount", "price", "total", "fee", "date"],
+            "row_actions": ["View", "Export"],
+            "search_placeholder": "Search transactions by asset or type…",
+            "empty_message": "No transactions found.",
+        },
+    },
+
+    # ── LMS / E-Learning ─────────────────────────────────────────────────────
+    {
+        "id": "lms-dashboard",
+        "domain": "lms",
+        "keywords": ["lms", "learning", "course", "lesson", "student", "instructor",
+                     "curriculum", "quiz", "certificate", "enrollment", "e-learning", "elearning"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Enrolled", "Completed", "In Progress", "Avg Score"],
+            "stat_icons":  ["📚", "🎓", "▶️", "⭐"],
+            "recent_title": "Recent Enrollments",
+            "recent_columns": ["Student", "Course", "Progress", "Score", "Enrolled"],
+            "table_entity": "courses",
+            "table_columns": ["id", "title", "instructor", "students", "duration", "rating", "status"],
+            "empty_message": "No courses published yet.",
+        },
+    },
+    {
+        "id": "lms-students",
+        "domain": "lms",
+        "keywords": ["student", "learner", "enrollment", "lms", "course", "progress"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "students",
+            "table_columns": ["id", "name", "email", "courses_enrolled", "completed", "avg_score", "joined"],
+            "row_actions": ["View", "Message", "Unenroll"],
+            "search_placeholder": "Search students by name or email…",
+            "empty_message": "No students enrolled yet.",
+        },
+    },
+    {
+        "id": "lms-progress-kanban",
+        "domain": "lms",
+        "keywords": ["course", "module", "lesson", "progress", "kanban", "lms"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Not Started", "In Progress", "Under Review", "Completed"],
+            "card_fields": ["title", "student", "due_date", "score"],
+            "table_entity": "assignments",
+        },
+    },
+
+    # ── Fleet / Transportation ───────────────────────────────────────────────
+    {
+        "id": "fleet-dashboard",
+        "domain": "fleet",
+        "keywords": ["fleet", "vehicle", "driver", "route", "dispatch", "gps",
+                     "truck", "van", "transportation", "shipment", "tracking"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Vehicles", "On Route", "Idle", "Miles Today"],
+            "stat_icons":  ["🚛", "🛣️", "⏸️", "📏"],
+            "recent_title": "Active Dispatches",
+            "recent_columns": ["Vehicle", "Driver", "Route", "Status", "ETA"],
+            "table_entity": "vehicles",
+            "table_columns": ["id", "plate", "driver", "route", "status", "fuel", "mileage"],
+            "empty_message": "No vehicles in fleet.",
+        },
+    },
+    {
+        "id": "fleet-dispatch-kanban",
+        "domain": "fleet",
+        "keywords": ["dispatch", "route", "vehicle", "driver", "fleet", "delivery"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Scheduled", "Dispatched", "En Route", "Delivered"],
+            "card_fields": ["vehicle", "driver", "destination", "load"],
+            "table_entity": "dispatches",
+        },
+    },
+
+    # ── Patient / Clinic ─────────────────────────────────────────────────────
+    {
+        "id": "clinic-kanban",
+        "domain": "healthcare",
+        "keywords": ["patient", "clinic", "appointment", "doctor", "nurse", "triage", "queue"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Check-In", "Waiting", "In Consultation", "Discharged"],
+            "card_fields": ["patient", "complaint", "doctor", "wait_time"],
+            "table_entity": "patients",
+        },
+    },
+
+    # ── Job Board / Hiring ───────────────────────────────────────────────────
+    {
+        "id": "hiring-dashboard",
+        "domain": "hiring",
+        "keywords": ["job", "hiring", "candidate", "recruiter", "applicant", "interview",
+                     "offer", "position", "opening", "ats"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Open Positions", "Applicants", "Interviews Scheduled", "Hires This Month"],
+            "stat_icons":  ["📋", "👤", "📅", "🎉"],
+            "recent_title": "Recent Applications",
+            "recent_columns": ["Candidate", "Position", "Stage", "Applied", "Score"],
+            "table_entity": "candidates",
+            "table_columns": ["id", "name", "position", "email", "stage", "score", "applied_at"],
+            "empty_message": "No applications yet.",
+        },
+    },
+    {
+        "id": "hiring-pipeline-kanban",
+        "domain": "hiring",
+        "keywords": ["hiring", "ats", "pipeline", "stage", "candidate", "interview"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Applied", "Phone Screen", "Interview", "Offer", "Hired"],
+            "card_fields": ["name", "position", "score", "applied_date"],
+            "table_entity": "candidates",
         },
     },
 ]
