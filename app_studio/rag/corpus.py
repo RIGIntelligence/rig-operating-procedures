@@ -331,4 +331,885 @@ PATTERNS: list[dict] = [
             "empty_message": "No records found.",
         },
     },
+
+    # ── Task / Project management (extra archetypes) ─────────────────────────
+    {
+        "id": "task-management-settings",
+        "domain": "task_management",
+        "keywords": ["task", "project", "workflow", "settings", "preferences"],
+        "archetype": "settings",
+        "hints": {
+            "sections": ["General", "Notifications", "Integrations", "Team"],
+            "form_fields": [
+                {"name": "project_name", "label": "Project Name", "type": "text"},
+                {"name": "default_assignee", "label": "Default Assignee", "type": "text"},
+                {"name": "sprint_length", "label": "Sprint Length (days)", "type": "number"},
+                {"name": "notifications", "label": "Email Notifications", "type": "checkbox"},
+            ],
+        },
+    },
+
+    # ── E-commerce (extra archetypes) ────────────────────────────────────────
+    {
+        "id": "ecommerce-products",
+        "domain": "ecommerce",
+        "keywords": ["product", "catalog", "inventory", "sku", "variant", "listing"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "products",
+            "table_columns": ["id", "name", "sku", "price", "stock", "category", "status"],
+            "row_actions": ["Edit", "Duplicate", "Archive"],
+            "search_placeholder": "Search products by name or SKU…",
+            "empty_message": "No products yet. Add your first product to get started.",
+        },
+    },
+    {
+        "id": "ecommerce-fulfillment-kanban",
+        "domain": "ecommerce",
+        "keywords": ["order", "fulfillment", "shipping", "pick", "pack", "dispatch"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["New Orders", "Processing", "Shipped", "Delivered"],
+            "card_fields": ["order_id", "customer", "items", "total"],
+            "table_entity": "orders",
+        },
+    },
+
+    # ── CRM (extra archetypes) ───────────────────────────────────────────────
+    {
+        "id": "crm-pipeline-kanban",
+        "domain": "crm",
+        "keywords": ["crm", "pipeline", "deal", "kanban", "stage", "funnel", "opportunity"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["New", "Contacted", "Qualified", "Proposal", "Closed"],
+            "card_fields": ["name", "company", "value", "owner"],
+            "table_entity": "deals",
+        },
+    },
+    {
+        "id": "crm-contacts",
+        "domain": "crm",
+        "keywords": ["contact", "lead", "prospect", "account", "customer"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "contacts",
+            "table_columns": ["id", "name", "company", "email", "phone", "stage", "owner"],
+            "row_actions": ["View", "Edit", "Log Call", "Send Email"],
+            "search_placeholder": "Search contacts by name, company, or email…",
+            "empty_message": "No contacts yet. Import or add your first contact.",
+        },
+    },
+
+    # ── Analytics (extra) ────────────────────────────────────────────────────
+    {
+        "id": "analytics-event-log",
+        "domain": "analytics",
+        "keywords": ["event", "log", "audit", "activity", "tracking", "telemetry"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "events",
+            "table_columns": ["id", "event_name", "user", "properties", "timestamp"],
+            "row_actions": ["View Details"],
+            "search_placeholder": "Filter events by name or user…",
+            "empty_message": "No events recorded yet.",
+        },
+    },
+
+    # ── HR (extra archetypes) ────────────────────────────────────────────────
+    {
+        "id": "hr-recruiting-kanban",
+        "domain": "hr",
+        "keywords": ["recruiting", "hiring", "candidate", "applicant", "interview", "offer"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Applied", "Screening", "Interview", "Offer", "Hired"],
+            "card_fields": ["name", "role", "source", "interviewer"],
+            "table_entity": "candidates",
+        },
+    },
+    {
+        "id": "hr-settings",
+        "domain": "hr",
+        "keywords": ["hr", "employee", "payroll", "settings", "policy", "benefits"],
+        "archetype": "settings",
+        "hints": {
+            "sections": ["Company", "Leave Policy", "Payroll", "Integrations"],
+            "form_fields": [
+                {"name": "company_name", "label": "Company Name", "type": "text"},
+                {"name": "fiscal_year_start", "label": "Fiscal Year Start", "type": "text"},
+                {"name": "default_leave_days", "label": "Default Leave Days", "type": "number"},
+                {"name": "payroll_cycle", "label": "Payroll Cycle", "type": "select",
+                 "options": ["Weekly", "Bi-weekly", "Monthly"]},
+            ],
+        },
+    },
+
+    # ── Finance (extra archetypes) ────────────────────────────────────────────
+    {
+        "id": "finance-invoices",
+        "domain": "finance",
+        "keywords": ["invoice", "bill", "receipt", "payment", "accounts receivable"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "invoices",
+            "table_columns": ["invoice_no", "client", "amount", "due_date", "status"],
+            "row_actions": ["View", "Send", "Mark Paid", "Download PDF"],
+            "search_placeholder": "Search invoices by client or number…",
+            "empty_message": "No invoices found. Create your first invoice.",
+        },
+    },
+    {
+        "id": "finance-approval-kanban",
+        "domain": "finance",
+        "keywords": ["invoice", "payment", "approval", "expense", "review", "workflow"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Draft", "Pending Approval", "Sent", "Paid", "Overdue"],
+            "card_fields": ["invoice_no", "client", "amount", "due_date"],
+            "table_entity": "invoices",
+        },
+    },
+
+    # ── Content (extra archetypes) ────────────────────────────────────────────
+    {
+        "id": "content-editorial-kanban",
+        "domain": "content",
+        "keywords": ["blog", "editorial", "content", "review", "draft", "publish"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Ideas", "Writing", "Review", "Scheduled", "Published"],
+            "card_fields": ["title", "author", "due_date", "channel"],
+            "table_entity": "posts",
+        },
+    },
+
+    # ── SaaS (extra archetypes) ───────────────────────────────────────────────
+    {
+        "id": "saas-settings",
+        "domain": "saas",
+        "keywords": ["saas", "workspace", "account", "billing", "team", "settings", "api key"],
+        "archetype": "settings",
+        "hints": {
+            "sections": ["General", "Team & Permissions", "Billing", "API", "Security"],
+            "form_fields": [
+                {"name": "workspace_name", "label": "Workspace Name", "type": "text"},
+                {"name": "slug", "label": "URL Slug", "type": "text"},
+                {"name": "timezone", "label": "Timezone", "type": "select",
+                 "options": ["UTC", "America/New_York", "America/Los_Angeles", "Europe/London"]},
+                {"name": "plan", "label": "Plan", "type": "select",
+                 "options": ["Free", "Starter", "Pro", "Enterprise"]},
+            ],
+        },
+    },
+
+    # ── Support (extra archetypes) ────────────────────────────────────────────
+    {
+        "id": "support-tickets-kanban",
+        "domain": "support",
+        "keywords": ["support", "ticket", "incident", "triage", "resolve"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["New", "Triaged", "In Progress", "Waiting", "Resolved"],
+            "card_fields": ["subject", "customer", "priority", "agent"],
+            "table_entity": "tickets",
+        },
+    },
+
+    # ── Healthcare / Medical ─────────────────────────────────────────────────
+    {
+        "id": "healthcare-dashboard",
+        "domain": "healthcare",
+        "keywords": ["health", "medical", "patient", "doctor", "appointment", "clinic",
+                     "hospital", "ehr", "emr", "diagnosis", "prescription", "care"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total Patients", "Appointments Today", "Active Cases", "Pending Labs"],
+            "stat_icons":  ["🏥", "📅", "🩺", "🧪"],
+            "recent_title": "Recent Appointments",
+            "recent_columns": ["Patient", "Doctor", "Type", "Time"],
+            "table_entity": "patients",
+            "table_columns": ["id", "name", "dob", "doctor", "last_visit", "status"],
+            "form_fields": [
+                {"name": "patient_name", "label": "Patient Name", "type": "text", "required": True},
+                {"name": "dob", "label": "Date of Birth", "type": "text", "required": True},
+                {"name": "phone", "label": "Phone", "type": "tel"},
+                {"name": "doctor", "label": "Primary Doctor", "type": "text"},
+                {"name": "insurance", "label": "Insurance Provider", "type": "text"},
+            ],
+        },
+    },
+    {
+        "id": "healthcare-appointments",
+        "domain": "healthcare",
+        "keywords": ["appointment", "schedule", "booking", "slot", "calendar", "visit"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "appointments",
+            "table_columns": ["id", "patient", "doctor", "type", "date", "time", "status"],
+            "row_actions": ["Confirm", "Reschedule", "Cancel", "Add Notes"],
+            "search_placeholder": "Search appointments by patient or doctor…",
+            "empty_message": "No appointments scheduled.",
+        },
+    },
+    {
+        "id": "healthcare-triage-kanban",
+        "domain": "healthcare",
+        "keywords": ["patient", "care", "triage", "admit", "discharge", "ward"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Check-in", "Triage", "With Doctor", "Labs", "Discharge"],
+            "card_fields": ["patient_name", "complaint", "doctor", "arrival_time"],
+            "table_entity": "patients",
+        },
+    },
+
+    # ── Education / LMS ──────────────────────────────────────────────────────
+    {
+        "id": "education-dashboard",
+        "domain": "education",
+        "keywords": ["course", "student", "learning", "lms", "lesson", "quiz", "grade",
+                     "enrollment", "curriculum", "class", "instructor", "education", "school"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total Students", "Active Courses", "Completion Rate", "Avg Score"],
+            "stat_icons":  ["🎓", "📚", "✅", "⭐"],
+            "recent_title": "Recent Enrollments",
+            "recent_columns": ["Student", "Course", "Progress", "Score"],
+            "table_entity": "students",
+            "table_columns": ["id", "name", "email", "courses", "progress", "last_active"],
+            "form_fields": [
+                {"name": "course_name", "label": "Course Name", "type": "text", "required": True},
+                {"name": "instructor", "label": "Instructor", "type": "text"},
+                {"name": "duration", "label": "Duration (hours)", "type": "number"},
+                {"name": "level", "label": "Level", "type": "select",
+                 "options": ["Beginner", "Intermediate", "Advanced"]},
+                {"name": "description", "label": "Description", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "education-courses",
+        "domain": "education",
+        "keywords": ["course", "lesson", "curriculum", "module", "content", "syllabus"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "courses",
+            "table_columns": ["id", "title", "instructor", "students", "rating", "status"],
+            "row_actions": ["View", "Edit", "Publish", "Archive"],
+            "search_placeholder": "Search courses by title or instructor…",
+            "empty_message": "No courses yet. Create your first course to get started.",
+        },
+    },
+    {
+        "id": "education-content-kanban",
+        "domain": "education",
+        "keywords": ["lesson", "assignment", "grading", "review", "publish", "draft"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Draft", "In Review", "Approved", "Published", "Archived"],
+            "card_fields": ["title", "instructor", "module", "due_date"],
+            "table_entity": "lessons",
+        },
+    },
+
+    # ── Real Estate ──────────────────────────────────────────────────────────
+    {
+        "id": "realestate-dashboard",
+        "domain": "realestate",
+        "keywords": ["property", "listing", "real estate", "rent", "lease", "tenant",
+                     "landlord", "mortgage", "unit", "apartment", "house", "agent",
+                     "showing", "offer"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Listings", "Properties Sold", "Avg Price", "Pending Offers"],
+            "stat_icons":  ["🏠", "✅", "💰", "📋"],
+            "recent_title": "Recent Listings",
+            "recent_columns": ["Address", "Type", "Price", "Status"],
+            "table_entity": "properties",
+            "table_columns": ["id", "address", "type", "price", "bedrooms", "status", "agent"],
+            "form_fields": [
+                {"name": "address", "label": "Address", "type": "text", "required": True},
+                {"name": "price", "label": "Price ($)", "type": "number", "required": True},
+                {"name": "type", "label": "Property Type", "type": "select",
+                 "options": ["House", "Apartment", "Condo", "Commercial", "Land"]},
+                {"name": "bedrooms", "label": "Bedrooms", "type": "number"},
+                {"name": "bathrooms", "label": "Bathrooms", "type": "number"},
+                {"name": "description", "label": "Description", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "realestate-listings",
+        "domain": "realestate",
+        "keywords": ["listing", "property", "mls", "for sale", "for rent"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "listings",
+            "table_columns": ["id", "address", "type", "price", "beds", "baths", "status", "agent"],
+            "row_actions": ["View", "Edit", "Schedule Showing", "Mark Sold"],
+            "search_placeholder": "Search listings by address or city…",
+            "empty_message": "No listings found. Add your first property.",
+        },
+    },
+    {
+        "id": "realestate-deal-kanban",
+        "domain": "realestate",
+        "keywords": ["property", "lead", "showing", "offer", "contract", "close"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Lead", "Showing Scheduled", "Offer Received", "Under Contract", "Closed"],
+            "card_fields": ["address", "price", "client", "agent"],
+            "table_entity": "deals",
+        },
+    },
+
+    # ── Logistics / Shipping ─────────────────────────────────────────────────
+    {
+        "id": "logistics-dashboard",
+        "domain": "logistics",
+        "keywords": ["shipment", "delivery", "logistics", "freight", "carrier", "tracking",
+                     "warehouse", "route", "driver", "fleet", "dispatch", "cargo"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Shipments", "Delivered Today", "On Route", "Delayed"],
+            "stat_icons":  ["🚛", "✅", "🗺️", "⚠️"],
+            "recent_title": "Recent Shipments",
+            "recent_columns": ["Tracking #", "Destination", "Status", "ETA"],
+            "table_entity": "shipments",
+            "table_columns": ["tracking_no", "origin", "destination", "carrier", "status", "eta"],
+            "form_fields": [
+                {"name": "origin", "label": "Origin", "type": "text", "required": True},
+                {"name": "destination", "label": "Destination", "type": "text", "required": True},
+                {"name": "carrier", "label": "Carrier", "type": "text"},
+                {"name": "weight_kg", "label": "Weight (kg)", "type": "number"},
+                {"name": "notes", "label": "Notes", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "logistics-fulfillment-kanban",
+        "domain": "logistics",
+        "keywords": ["shipment", "delivery", "pick", "pack", "dispatch", "in-transit"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Pending", "Picked", "Packed", "Dispatched", "Delivered"],
+            "card_fields": ["tracking_no", "destination", "carrier", "eta"],
+            "table_entity": "shipments",
+        },
+    },
+
+    # ── Inventory / Warehouse ─────────────────────────────────────────────────
+    {
+        "id": "inventory-dashboard",
+        "domain": "inventory",
+        "keywords": ["inventory", "stock", "warehouse", "sku", "reorder", "supply chain",
+                     "asset", "item", "goods", "bin", "location", "quantity"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Total SKUs", "Low Stock Alerts", "Value on Hand", "Orders Pending"],
+            "stat_icons":  ["📦", "⚠️", "💰", "🛒"],
+            "recent_title": "Low Stock Alerts",
+            "recent_columns": ["Item", "SKU", "Qty on Hand", "Reorder Point"],
+            "table_entity": "items",
+            "table_columns": ["id", "sku", "name", "category", "qty_on_hand", "reorder_point", "location"],
+            "form_fields": [
+                {"name": "sku", "label": "SKU", "type": "text", "required": True},
+                {"name": "name", "label": "Item Name", "type": "text", "required": True},
+                {"name": "category", "label": "Category", "type": "text"},
+                {"name": "qty_on_hand", "label": "Quantity on Hand", "type": "number"},
+                {"name": "reorder_point", "label": "Reorder Point", "type": "number"},
+                {"name": "unit_cost", "label": "Unit Cost ($)", "type": "number"},
+            ],
+        },
+    },
+    {
+        "id": "inventory-items",
+        "domain": "inventory",
+        "keywords": ["inventory", "sku", "stock", "item", "product", "warehouse"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "items",
+            "table_columns": ["sku", "name", "category", "qty_on_hand", "reorder_point", "location"],
+            "row_actions": ["Edit", "Adjust Stock", "View History"],
+            "search_placeholder": "Search items by name, SKU, or category…",
+            "empty_message": "No inventory items. Add your first item to get started.",
+        },
+    },
+
+    # ── Restaurant / Food & Beverage ─────────────────────────────────────────
+    {
+        "id": "restaurant-dashboard",
+        "domain": "restaurant",
+        "keywords": ["restaurant", "food", "menu", "order", "table", "reservation",
+                     "kitchen", "pos", "receipt", "waiter", "delivery", "beverage"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Orders Today", "Revenue Today", "Tables Occupied", "Avg Order Value"],
+            "stat_icons":  ["🍽️", "💰", "🪑", "📊"],
+            "recent_title": "Active Orders",
+            "recent_columns": ["Table", "Items", "Status", "Total"],
+            "table_entity": "orders",
+            "table_columns": ["order_id", "table", "items", "status", "total", "time"],
+            "form_fields": [
+                {"name": "item_name", "label": "Menu Item", "type": "text", "required": True},
+                {"name": "price", "label": "Price ($)", "type": "number", "required": True},
+                {"name": "category", "label": "Category", "type": "select",
+                 "options": ["Appetizer", "Main", "Dessert", "Beverage", "Special"]},
+                {"name": "description", "label": "Description", "type": "textarea"},
+                {"name": "available", "label": "Available", "type": "checkbox"},
+            ],
+        },
+    },
+    {
+        "id": "restaurant-kitchen-kanban",
+        "domain": "restaurant",
+        "keywords": ["kitchen", "order", "cook", "prepare", "ready", "serve", "pos"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["New Order", "Preparing", "Ready", "Served", "Completed"],
+            "card_fields": ["order_id", "table", "items", "time_placed"],
+            "table_entity": "orders",
+        },
+    },
+
+    # ── Event Management ─────────────────────────────────────────────────────
+    {
+        "id": "events-dashboard",
+        "domain": "events",
+        "keywords": ["event", "conference", "meetup", "webinar", "workshop", "ticket",
+                     "registration", "attendee", "venue", "speaker", "session"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Upcoming Events", "Total Registrations", "Tickets Sold", "Revenue"],
+            "stat_icons":  ["📅", "👥", "🎫", "💰"],
+            "recent_title": "Upcoming Events",
+            "recent_columns": ["Event", "Date", "Venue", "Attendees"],
+            "table_entity": "events",
+            "table_columns": ["id", "name", "date", "venue", "capacity", "registered", "status"],
+            "form_fields": [
+                {"name": "name", "label": "Event Name", "type": "text", "required": True},
+                {"name": "date", "label": "Date & Time", "type": "text", "required": True},
+                {"name": "venue", "label": "Venue", "type": "text"},
+                {"name": "capacity", "label": "Capacity", "type": "number"},
+                {"name": "ticket_price", "label": "Ticket Price ($)", "type": "number"},
+                {"name": "description", "label": "Description", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "events-registrations",
+        "domain": "events",
+        "keywords": ["registration", "attendee", "ticket", "rsvp", "check-in"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "registrations",
+            "table_columns": ["id", "name", "email", "event", "ticket_type", "status", "registered_at"],
+            "row_actions": ["View", "Check In", "Cancel", "Resend Ticket"],
+            "search_placeholder": "Search registrations by name or email…",
+            "empty_message": "No registrations yet for this event.",
+        },
+    },
+
+    # ── IT / DevOps ──────────────────────────────────────────────────────────
+    {
+        "id": "devops-dashboard",
+        "domain": "devops",
+        "keywords": ["ci", "cd", "deploy", "pipeline", "build", "server", "service",
+                     "infrastructure", "monitoring", "alert", "incident", "uptime",
+                     "kubernetes", "docker", "microservice", "devops"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Services Up", "Active Alerts", "Deploy Success Rate", "Avg Response"],
+            "stat_icons":  ["🟢", "🚨", "🚀", "⏱️"],
+            "recent_title": "Recent Deployments",
+            "recent_columns": ["Service", "Version", "Status", "Deployed At"],
+            "table_entity": "deployments",
+            "table_columns": ["id", "service", "version", "environment", "status", "deployed_at"],
+            "form_fields": [
+                {"name": "service", "label": "Service Name", "type": "text", "required": True},
+                {"name": "environment", "label": "Environment", "type": "select",
+                 "options": ["development", "staging", "production"]},
+                {"name": "version", "label": "Version", "type": "text"},
+                {"name": "notes", "label": "Release Notes", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "devops-incidents-kanban",
+        "domain": "devops",
+        "keywords": ["incident", "alert", "on-call", "escalation", "resolve", "postmortem"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Detected", "Investigating", "Mitigating", "Resolved", "Postmortem"],
+            "card_fields": ["title", "severity", "service", "owner"],
+            "table_entity": "incidents",
+        },
+    },
+    {
+        "id": "devops-services",
+        "domain": "devops",
+        "keywords": ["service", "api", "endpoint", "uptime", "health", "status page"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "services",
+            "table_columns": ["name", "environment", "status", "uptime_pct", "last_deploy", "team"],
+            "row_actions": ["View Logs", "Restart", "Scale", "Configure"],
+            "search_placeholder": "Search services by name or team…",
+            "empty_message": "No services registered.",
+        },
+    },
+
+    # ── Marketing Automation ─────────────────────────────────────────────────
+    {
+        "id": "marketing-dashboard",
+        "domain": "marketing",
+        "keywords": ["campaign", "email", "marketing", "automation", "audience", "segment",
+                     "click rate", "open rate", "conversion", "ad", "impression", "reach"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Campaigns", "Total Reach", "Avg Open Rate", "Conversions"],
+            "stat_icons":  ["📣", "👥", "📧", "🎯"],
+            "recent_title": "Recent Campaigns",
+            "recent_columns": ["Campaign", "Status", "Sent", "Open Rate"],
+            "table_entity": "campaigns",
+            "table_columns": ["id", "name", "status", "sent", "open_rate", "click_rate", "conversions"],
+            "form_fields": [
+                {"name": "campaign_name", "label": "Campaign Name", "type": "text", "required": True},
+                {"name": "subject", "label": "Subject Line", "type": "text"},
+                {"name": "segment", "label": "Audience Segment", "type": "text"},
+                {"name": "send_date", "label": "Send Date", "type": "text"},
+                {"name": "template", "label": "Template", "type": "select",
+                 "options": ["Newsletter", "Promotional", "Transactional", "Re-engagement"]},
+            ],
+        },
+    },
+    {
+        "id": "marketing-campaigns-kanban",
+        "domain": "marketing",
+        "keywords": ["campaign", "content", "email", "social", "review", "approve", "launch"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Planning", "Creating", "Review", "Approved", "Live"],
+            "card_fields": ["name", "channel", "audience", "send_date"],
+            "table_entity": "campaigns",
+        },
+    },
+
+    # ── Fitness / Health Tracker ──────────────────────────────────────────────
+    {
+        "id": "fitness-dashboard",
+        "domain": "fitness",
+        "keywords": ["fitness", "workout", "exercise", "gym", "training", "nutrition",
+                     "calories", "steps", "weight", "progress", "goal", "health", "wellness"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Workouts This Week", "Calories Burned", "Active Minutes", "Goal Progress"],
+            "stat_icons":  ["💪", "🔥", "⏱️", "🎯"],
+            "recent_title": "Recent Workouts",
+            "recent_columns": ["Workout", "Duration", "Calories", "Date"],
+            "table_entity": "workouts",
+            "table_columns": ["id", "name", "type", "duration_min", "calories", "date"],
+            "form_fields": [
+                {"name": "workout_name", "label": "Workout Name", "type": "text", "required": True},
+                {"name": "type", "label": "Type", "type": "select",
+                 "options": ["Strength", "Cardio", "Flexibility", "HIIT", "Sports"]},
+                {"name": "duration_min", "label": "Duration (minutes)", "type": "number"},
+                {"name": "calories", "label": "Calories Burned", "type": "number"},
+                {"name": "notes", "label": "Notes", "type": "textarea"},
+            ],
+        },
+    },
+    {
+        "id": "fitness-log",
+        "domain": "fitness",
+        "keywords": ["workout log", "exercise log", "training log", "session", "set", "rep"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "workout_logs",
+            "table_columns": ["date", "workout", "duration", "calories", "intensity"],
+            "row_actions": ["View Details", "Repeat Workout", "Delete"],
+            "search_placeholder": "Search workout history…",
+            "empty_message": "No workouts logged yet. Start tracking your first workout!",
+        },
+    },
+
+    # ── Travel / Booking ─────────────────────────────────────────────────────
+    {
+        "id": "travel-dashboard",
+        "domain": "travel",
+        "keywords": ["travel", "booking", "hotel", "flight", "reservation", "trip",
+                     "itinerary", "guest", "check-in", "check-out", "room", "tour"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Bookings Today", "Occupancy Rate", "Revenue", "Upcoming Check-ins"],
+            "stat_icons":  ["✈️", "🏨", "💰", "📋"],
+            "recent_title": "Upcoming Reservations",
+            "recent_columns": ["Guest", "Room/Service", "Check-in", "Check-out"],
+            "table_entity": "reservations",
+            "table_columns": ["id", "guest", "service", "check_in", "check_out", "total", "status"],
+            "form_fields": [
+                {"name": "guest_name", "label": "Guest Name", "type": "text", "required": True},
+                {"name": "email", "label": "Email", "type": "email", "required": True},
+                {"name": "check_in", "label": "Check-in Date", "type": "text", "required": True},
+                {"name": "check_out", "label": "Check-out Date", "type": "text", "required": True},
+                {"name": "room_type", "label": "Room Type", "type": "select",
+                 "options": ["Standard", "Deluxe", "Suite", "Presidential"]},
+            ],
+        },
+    },
+
+    # ── Membership / Club ─────────────────────────────────────────────────────
+    {
+        "id": "membership-dashboard",
+        "domain": "membership",
+        "keywords": ["member", "membership", "club", "subscription", "tier", "loyalty",
+                     "join", "renewal", "expire", "benefit", "badge", "points"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Members", "New This Month", "Renewals Due", "Lapsed"],
+            "stat_icons":  ["👤", "🆕", "🔔", "😢"],
+            "recent_title": "Recent Memberships",
+            "recent_columns": ["Member", "Tier", "Joined", "Expires"],
+            "table_entity": "members",
+            "table_columns": ["id", "name", "email", "tier", "joined_at", "expires_at", "status"],
+            "form_fields": [
+                {"name": "name", "label": "Full Name", "type": "text", "required": True},
+                {"name": "email", "label": "Email", "type": "email", "required": True},
+                {"name": "tier", "label": "Membership Tier", "type": "select",
+                 "options": ["Basic", "Silver", "Gold", "Platinum"]},
+                {"name": "start_date", "label": "Start Date", "type": "text"},
+            ],
+        },
+    },
+    {
+        "id": "membership-members",
+        "domain": "membership",
+        "keywords": ["member", "roster", "directory", "list"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "members",
+            "table_columns": ["id", "name", "email", "tier", "joined_at", "expires_at", "status"],
+            "row_actions": ["View", "Upgrade", "Renew", "Suspend"],
+            "search_placeholder": "Search members by name or email…",
+            "empty_message": "No members yet. Invite your first member.",
+        },
+    },
+
+    # ── Survey / Feedback ─────────────────────────────────────────────────────
+    {
+        "id": "survey-dashboard",
+        "domain": "survey",
+        "keywords": ["survey", "feedback", "form", "poll", "response", "rating",
+                     "nps", "csat", "review", "questionnaire"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Surveys", "Total Responses", "Avg Rating", "NPS Score"],
+            "stat_icons":  ["📋", "💬", "⭐", "📊"],
+            "recent_title": "Recent Responses",
+            "recent_columns": ["Respondent", "Survey", "Score", "Date"],
+            "table_entity": "surveys",
+            "table_columns": ["id", "title", "responses", "avg_score", "status", "created_at"],
+            "form_fields": [
+                {"name": "survey_title", "label": "Survey Title", "type": "text", "required": True},
+                {"name": "description", "label": "Description", "type": "textarea"},
+                {"name": "type", "label": "Survey Type", "type": "select",
+                 "options": ["NPS", "CSAT", "Product Feedback", "General"]},
+                {"name": "close_date", "label": "Close Date", "type": "text"},
+            ],
+        },
+    },
+
+    # ── Legal / Contracts ─────────────────────────────────────────────────────
+    {
+        "id": "legal-dashboard",
+        "domain": "legal",
+        "keywords": ["contract", "agreement", "legal", "compliance", "nda", "sla",
+                     "clause", "signature", "document", "counsel", "matter"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Contracts", "Pending Signature", "Expiring Soon", "Matters Open"],
+            "stat_icons":  ["⚖️", "✍️", "⏰", "📁"],
+            "recent_title": "Recent Contracts",
+            "recent_columns": ["Contract", "Parties", "Status", "Expiry"],
+            "table_entity": "contracts",
+            "table_columns": ["id", "title", "parties", "type", "status", "start_date", "end_date"],
+            "form_fields": [
+                {"name": "title", "label": "Contract Title", "type": "text", "required": True},
+                {"name": "parties", "label": "Parties", "type": "text"},
+                {"name": "type", "label": "Contract Type", "type": "select",
+                 "options": ["NDA", "Service Agreement", "Employment", "SLA", "Partnership"]},
+                {"name": "start_date", "label": "Start Date", "type": "text"},
+                {"name": "end_date", "label": "End Date", "type": "text"},
+            ],
+        },
+    },
+    {
+        "id": "legal-contracts-kanban",
+        "domain": "legal",
+        "keywords": ["contract", "draft", "review", "negotiate", "sign", "execute"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["Draft", "Review", "Negotiation", "Pending Signature", "Executed"],
+            "card_fields": ["title", "parties", "type", "owner"],
+            "table_entity": "contracts",
+        },
+    },
+
+    # ── IoT / Device Management ───────────────────────────────────────────────
+    {
+        "id": "iot-dashboard",
+        "domain": "iot",
+        "keywords": ["device", "sensor", "iot", "telemetry", "firmware", "gateway",
+                     "edge", "fleet", "connectivity", "signal", "monitor", "alert"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Devices Online", "Alerts Active", "Avg Battery", "Data Points/hr"],
+            "stat_icons":  ["📡", "🚨", "🔋", "📊"],
+            "recent_title": "Recent Alerts",
+            "recent_columns": ["Device", "Alert Type", "Severity", "Time"],
+            "table_entity": "devices",
+            "table_columns": ["id", "name", "type", "location", "status", "battery", "last_seen"],
+            "form_fields": [
+                {"name": "device_name", "label": "Device Name", "type": "text", "required": True},
+                {"name": "device_type", "label": "Type", "type": "select",
+                 "options": ["Sensor", "Gateway", "Controller", "Camera", "Actuator"]},
+                {"name": "location", "label": "Location", "type": "text"},
+                {"name": "firmware_version", "label": "Firmware Version", "type": "text"},
+            ],
+        },
+    },
+    {
+        "id": "iot-devices",
+        "domain": "iot",
+        "keywords": ["device", "sensor", "endpoint", "fleet", "firmware"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "devices",
+            "table_columns": ["id", "name", "type", "location", "status", "battery", "last_seen"],
+            "row_actions": ["View Telemetry", "Reboot", "Update Firmware", "Decommission"],
+            "search_placeholder": "Search devices by name or location…",
+            "empty_message": "No devices registered. Add your first device to get started.",
+        },
+    },
+
+    # ── Construction / Field Service ──────────────────────────────────────────
+    {
+        "id": "construction-dashboard",
+        "domain": "construction",
+        "keywords": ["construction", "project", "site", "contractor", "bid", "permit",
+                     "inspection", "schedule", "budget", "rfi", "punch list", "subcontractor"],
+        "archetype": "dashboard",
+        "hints": {
+            "stat_labels": ["Active Projects", "On-Schedule", "Budget Variance", "Open RFIs"],
+            "stat_icons":  ["🏗️", "✅", "💰", "📋"],
+            "recent_title": "Active Projects",
+            "recent_columns": ["Project", "Client", "Status", "Completion %"],
+            "table_entity": "projects",
+            "table_columns": ["id", "name", "client", "budget", "spent", "progress_pct", "status"],
+            "form_fields": [
+                {"name": "project_name", "label": "Project Name", "type": "text", "required": True},
+                {"name": "client", "label": "Client", "type": "text"},
+                {"name": "budget", "label": "Budget ($)", "type": "number"},
+                {"name": "start_date", "label": "Start Date", "type": "text"},
+                {"name": "end_date", "label": "End Date", "type": "text"},
+                {"name": "location", "label": "Site Address", "type": "text"},
+            ],
+        },
+    },
+    {
+        "id": "construction-tasks-kanban",
+        "domain": "construction",
+        "keywords": ["construction", "punch list", "inspection", "rfi", "work order", "task"],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["To Do", "In Progress", "Inspection", "Punch List", "Complete"],
+            "card_fields": ["task_name", "assignee", "due_date", "priority"],
+            "table_entity": "tasks",
+        },
+    },
+
+    # ── User profile / auth ───────────────────────────────────────────────────
+    {
+        "id": "user-profile",
+        "domain": "auth",
+        "keywords": ["profile", "account", "user", "avatar", "bio", "personal info"],
+        "archetype": "profile",
+        "hints": {
+            "sections": ["Personal Info", "Security", "Notifications", "Connected Accounts"],
+            "avatar_field": True,
+            "form_fields": [
+                {"name": "first_name", "label": "First Name", "type": "text"},
+                {"name": "last_name", "label": "Last Name", "type": "text"},
+                {"name": "email", "label": "Email", "type": "email"},
+                {"name": "phone", "label": "Phone", "type": "tel"},
+                {"name": "bio", "label": "Bio", "type": "textarea"},
+                {"name": "timezone", "label": "Timezone", "type": "select",
+                 "options": ["UTC", "America/New_York", "America/Los_Angeles", "Europe/London"]},
+            ],
+        },
+    },
+    {
+        "id": "user-login",
+        "domain": "auth",
+        "keywords": ["login", "signin", "sign in", "authenticate", "password", "credentials"],
+        "archetype": "login",
+        "hints": {
+            "form_fields": [
+                {"name": "email", "label": "Email", "type": "email", "required": True},
+                {"name": "password", "label": "Password", "type": "password", "required": True},
+            ],
+            "social_providers": ["Google", "GitHub", "Microsoft"],
+            "show_remember_me": True,
+            "show_forgot_password": True,
+        },
+    },
+    {
+        "id": "user-onboarding",
+        "domain": "auth",
+        "keywords": ["onboarding", "signup", "register", "setup", "welcome", "wizard"],
+        "archetype": "wizard",
+        "hints": {
+            "steps": ["Account Info", "Company Details", "Team Setup", "Preferences", "Done"],
+            "form_fields": [
+                {"name": "name", "label": "Full Name", "type": "text", "required": True},
+                {"name": "email", "label": "Work Email", "type": "email", "required": True},
+                {"name": "company", "label": "Company Name", "type": "text"},
+                {"name": "role", "label": "Your Role", "type": "select",
+                 "options": ["Founder", "Engineer", "Product", "Designer", "Marketing", "Sales", "Other"]},
+                {"name": "team_size", "label": "Team Size", "type": "select",
+                 "options": ["Just me", "2-10", "11-50", "51-200", "200+"]},
+            ],
+        },
+    },
+
+    # ── Generic extra archetypes ─────────────────────────────────────────────
+    {
+        "id": "generic-kanban",
+        "domain": "generic",
+        "keywords": [],
+        "archetype": "kanban",
+        "hints": {
+            "column_labels": ["To Do", "In Progress", "Review", "Done"],
+            "card_fields": ["title", "assignee", "priority", "due_date"],
+            "table_entity": "items",
+        },
+    },
+    {
+        "id": "generic-settings",
+        "domain": "generic",
+        "keywords": [],
+        "archetype": "settings",
+        "hints": {
+            "sections": ["General", "Notifications", "Integrations", "Danger Zone"],
+            "form_fields": [
+                {"name": "name", "label": "Name", "type": "text"},
+                {"name": "email", "label": "Email", "type": "email"},
+                {"name": "language", "label": "Language", "type": "select",
+                 "options": ["English", "Spanish", "French", "German"]},
+                {"name": "theme", "label": "Theme", "type": "select",
+                 "options": ["Light", "Dark", "System"]},
+            ],
+        },
+    },
 ]

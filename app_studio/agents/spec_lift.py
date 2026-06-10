@@ -44,12 +44,32 @@ _INPUT_COST_PER_TOKEN = 3.0 / 1_000_000
 # Max input tokens before we abort to stay under cap
 _MAX_INPUT_TOKENS_ESTIMATE = int(_COST_CAP_USD / _INPUT_COST_PER_TOKEN)
 
-_SYSTEM_PROMPT = """\
+_SYSTEM_PROMPT_BASE = """\
 You are the Intent Architect for RIG App Studio. You convert a one-paragraph
 app description into a precise, buildable AppSpec. You never invent features the user
 did not imply. You output STRICT JSON matching the AppSpec schema and nothing else.
 No markdown fences, no prose, no explanation — raw JSON only.
 """
+
+_SYSTEM_PROMPT = _SYSTEM_PROMPT_BASE  # may be enriched at runtime via _build_system_prompt()
+
+
+def _build_system_prompt(archetype: str | None = None, domain: str | None = None) -> str:
+    """Construct system prompt, injecting Recall vault doctrine when available."""
+    try:
+        from ..recall import get_doctrine_snippet
+        snippet = get_doctrine_snippet(archetype=archetype, domain=domain)
+    except Exception:
+        snippet = ""
+    if not snippet:
+        return _SYSTEM_PROMPT_BASE
+    return (
+        _SYSTEM_PROMPT_BASE
+        + "\n\n## Authored Experience Doctrine\n"
+        + "Apply these principles when inferring app structure and UX:\n\n"
+        + snippet
+        + "\n"
+    )
 
 _USER_PROMPT_TEMPLATE = """\
 INPUT:
@@ -177,6 +197,8 @@ def lift_spec(
     *,
     cost_cap_usd: float = _COST_CAP_USD,
     api_key: str | None = None,
+    archetype: str | None = None,
+    domain: str | None = None,
 ) -> tuple["AppSpec", dict]:
     """Lift the baseline AppSpec using the Intent Architect.
 
@@ -239,10 +261,11 @@ def lift_spec(
             spec_text=spec_text,
             baseline_json=baseline_json,
         )
+        system_prompt = _build_system_prompt(archetype=archetype, domain=domain)
         response = client.messages.create(
             model=_MODEL,
             max_tokens=_MAX_TOKENS,
-            system=_SYSTEM_PROMPT,
+            system=system_prompt,
             messages=[{"role": "user", "content": user_msg}],
         )
         raw_text = response.content[0].text if response.content else ""

@@ -10,14 +10,21 @@ Ties broken by: archetype_match > pattern order in corpus.
 
 Deterministic: same inputs → same output. No external deps, no embeddings.
 
+Supabase upgrade: when JIB_DATABASE_URL is set and rag_patterns table has rows,
+additional patterns are fetched and merged into the ranking pool. The static
+corpus is ALWAYS the floor — it never drops out.
+
 Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
+import logging
 import re
 from typing import Optional
 
 from .corpus import PATTERNS
+
+logger = logging.getLogger(__name__)
 
 
 def _tokenize(text: str) -> set[str]:
@@ -42,10 +49,81 @@ def _score(pattern: dict, query_tokens: set[str]) -> float:
     return overlap / len(kw_tokens)
 
 
+def _fetch_supabase_patterns(archetype: Optional[str], query_tokens: Optional[set] = None) -> list[dict]:
+    """Fetch patterns from Supabase rag_patterns (returns [] if offline).
+
+    When query_tokens provided, uses full-text search (keywords_tsv) for relevance.
+    Always includes the archetype-filtered pool when archetype is specified.
+    """
+    try:
+        from ..db import get_conn
+        conn = get_conn()
+        if conn is None:
+            return []
+        try:
+            import json as _json
+            cur = conn.cursor()
+            # Build tsquery from query tokens for full-text relevance (optional)
+            tsquery_str = None
+            if query_tokens:
+                safe_tokens = [t for t in query_tokens if t.isalpha() and len(t) >= 3]
+                if safe_tokens:
+                    tsquery_str = " | ".join(safe_tokens[:10])
+
+            if tsquery_str and archetype:
+                cur.execute(
+                    "SELECT domain, archetype, keywords, hints, "
+                    "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
+                    "FROM rag_patterns "
+                    "WHERE archetype=%s AND keywords_tsv @@ to_tsquery('english', %s) "
+                    "ORDER BY rank DESC LIMIT 30",
+                    (tsquery_str, archetype, tsquery_str),
+                )
+            elif tsquery_str:
+                cur.execute(
+                    "SELECT domain, archetype, keywords, hints, "
+                    "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
+                    "FROM rag_patterns "
+                    "WHERE keywords_tsv @@ to_tsquery('english', %s) "
+                    "ORDER BY rank DESC LIMIT 50",
+                    (tsquery_str, tsquery_str),
+                )
+            elif archetype:
+                cur.execute(
+                    "SELECT domain, archetype, keywords, hints, 0.0 as rank "
+                    "FROM rag_patterns WHERE archetype=%s LIMIT 50",
+                    (archetype,),
+                )
+            else:
+                cur.execute(
+                    "SELECT domain, archetype, keywords, hints, 0.0 as rank "
+                    "FROM rag_patterns LIMIT 100"
+                )
+            rows = cur.fetchall()
+            result: list[dict] = []
+            for domain, arch, keywords, hints, _rank in rows:
+                h = hints if isinstance(hints, dict) else (_json.loads(hints) if hints else {})
+                result.append({
+                    "domain": domain,
+                    "archetype": arch or "dashboard",
+                    "keywords": list(keywords or []),
+                    "hints": h,
+                    "_source": "supabase",
+                    "_rank": float(_rank or 0),
+                })
+            return result
+        finally:
+            conn.close()
+    except Exception as exc:
+        logger.debug("retriever: supabase fetch failed: %s", exc)
+        return []
+
+
 def retrieve_domain_hints(
     query: str,
     archetype: Optional[str] = None,
     top_k: int = 1,
+    use_supabase: bool = True,
 ) -> dict:
     """Return the best-matching domain hints for the given query.
 
@@ -71,14 +149,22 @@ def retrieve_domain_hints(
     """
     query_tokens = _tokenize(query)
 
+    # Merge static corpus + Supabase patterns (Supabase is additive — never replaces)
+    all_patterns = list(PATTERNS)
+    if use_supabase:
+        supabase_patterns = _fetch_supabase_patterns(archetype, query_tokens)
+        if supabase_patterns:
+            logger.debug("retriever: merged %d Supabase patterns", len(supabase_patterns))
+            all_patterns = all_patterns + supabase_patterns
+
     # When archetype is specified, rank ONLY matching patterns first.
     # This makes archetype a hard filter, not a soft boost — prevents a datatable
     # pattern with fewer-but-precise keywords outscoring a dashboard pattern.
     if archetype is not None:
-        arch_pool = [p for p in PATTERNS if p.get("archetype") == archetype]
-        other_pool = [p for p in PATTERNS if p.get("archetype") != archetype]
+        arch_pool = [p for p in all_patterns if p.get("archetype") == archetype]
+        other_pool = [p for p in all_patterns if p.get("archetype") != archetype]
     else:
-        arch_pool = list(PATTERNS)
+        arch_pool = list(all_patterns)
         other_pool = []
 
     def _rank(pool: list[dict]) -> list[tuple[float, int, dict]]:

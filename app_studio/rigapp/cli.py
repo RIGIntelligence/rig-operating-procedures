@@ -576,6 +576,86 @@ def _cmd_studio_generate(args) -> int:
     return 0
 
 
+def _cmd_corpus_build(args) -> int:
+    """Build the RAG corpus from scrapers and sync Recall vault to Supabase."""
+    from ..db import is_available
+    from ..recall.sync import sync_to_supabase, count_in_db
+    from ..scrapers.writer import write_patterns, count_patterns, sync_static_corpus
+
+    sources = [s.strip() for s in (args.sources or "recall,shadcn,static").split(",")]
+    result: dict = {"ok": True, "sources": {}}
+
+    # Sync static corpus patterns if 'static' in sources
+    if "static" in sources:
+        if not is_available():
+            result["sources"]["static"] = {"status": "offline", "count": 0}
+        else:
+            n = sync_static_corpus()
+            result["sources"]["static"] = {"status": "ok", "upserted": n, "total": count_patterns("static")}
+
+    # Always sync Recall vault if 'recall' is in sources
+    if "recall" in sources:
+        if not is_available():
+            result["sources"]["recall"] = {"status": "offline", "count": 0}
+        else:
+            n = sync_to_supabase()
+            result["sources"]["recall"] = {"status": "ok", "upserted": n, "total": count_in_db()}
+
+    # shadcn scraper
+    if "shadcn" in sources:
+        try:
+            from ..scrapers.shadcn import scrape_all as shadcn_all
+            records = shadcn_all()
+            if is_available():
+                n = write_patterns(records)
+                result["sources"]["shadcn"] = {"status": "ok", "inserted": n, "total": count_patterns("shadcn")}
+            else:
+                result["sources"]["shadcn"] = {"status": "offline", "scraped": len(records)}
+        except Exception as exc:
+            result["sources"]["shadcn"] = {"status": "error", "error": str(exc)}
+
+    # GitHub scraper (slower, only if explicitly requested)
+    if "github" in sources:
+        try:
+            from ..scrapers.github import scrape_all as github_all
+            archetypes = [a.strip() for a in (args.archetypes or "").split(",") if a.strip()] or None
+            records = github_all(archetypes=archetypes)
+            if is_available():
+                n = write_patterns(records)
+                result["sources"]["github"] = {"status": "ok", "inserted": n, "total": count_patterns("github")}
+            else:
+                result["sources"]["github"] = {"status": "offline", "scraped": len(records)}
+        except Exception as exc:
+            result["sources"]["github"] = {"status": "error", "error": str(exc)}
+
+    _emit(result)
+    return 0
+
+
+def _cmd_corpus_status(args) -> int:
+    """Show corpus status: row counts, DB availability, Recall vault count."""
+    from ..db import is_available
+    from ..recall.sync import count_in_db
+    from ..scrapers.writer import count_patterns
+    from ..rag.corpus import PATTERNS as STATIC_PATTERNS
+
+    db_ok = is_available()
+    status = {
+        "db_available": db_ok,
+        "static_corpus_patterns": len(STATIC_PATTERNS),
+        "supabase_rag_patterns": count_patterns() if db_ok else -1,
+        "supabase_recall_vault": count_in_db() if db_ok else -1,
+        "supabase_by_source": {},
+    }
+    if db_ok:
+        for src in ("static", "github", "shadcn", "tailwind"):
+            n = count_patterns(src)
+            if n > 0:
+                status["supabase_by_source"][src] = n
+    _emit(status)
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -800,6 +880,17 @@ def _build_parser() -> argparse.ArgumentParser:
     mt.set_defaults(fn=_cmd_metrics)
 
     # ── backup / verify / restore ──────────────────────────────────────────────────────────
+    cp = sub.add_parser("corpus", help="RAG corpus management (scrape + Supabase sync)")
+    cpsub = cp.add_subparsers(dest="cmd", required=True)
+    cpb = cpsub.add_parser("build", help="run scrapers and sync to Supabase")
+    cpb.add_argument("--sources", default="recall,shadcn",
+                     help="comma-separated: recall,shadcn,github (default: recall,shadcn)")
+    cpb.add_argument("--archetypes", default="",
+                     help="comma-separated archetype filter for github scraper")
+    cpb.set_defaults(fn=_cmd_corpus_build)
+    cps = cpsub.add_parser("status", help="show corpus row counts and DB availability")
+    cps.set_defaults(fn=_cmd_corpus_status)
+
     bk = sub.add_parser("backup", help="backup/verify/restore the OS state")
     bksub = bk.add_subparsers(dest="cmd", required=True)
     bc = bksub.add_parser("create")

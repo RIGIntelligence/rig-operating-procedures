@@ -62,16 +62,19 @@ Artifacts:
 - ✅ Jinja template library (8 templates) for the full scaffold.
 - ✅ Definition-of-Done contract + tool allowlist + run envelope (gate semantics).
 - ✅ RIG-mesh dispatch runner (`runner/rig_app_studio.py`) — cost-capped ($0.10), `--no-ai`, `--dry-run`, JSON receipts — for use **inside** the RIG monorepo.
+- ✅ **RAG corpus** — 67-pattern static floor (20+ domains, 7 archetypes) + live Supabase table with 125 patterns (67 static + 56 shadcn). Full-text search via GIN-indexed `tsvector`. Offline-safe: falls back to static corpus when DB unavailable.
+- ✅ **Recall vault** — 25 docs synced from `~/.recalldocs/` into `recall_vault` Supabase table; searchable by `spec_lift` for domain-specific retrieval.
+- ✅ **`spec_lift` agent** — RAG-enhanced spec analysis: queries corpus for matching archetypes + retrieves recall docs, folds hints into the final spec before scaffold generation.
 
-## What it doesn't have (gaps → see `docs/` + the build card)
+## What it doesn't have (remaining gaps)
 
-- ❌ No LLM-assisted spec understanding — parser is keyword/regex only, so it misses nuance ("a Kanban board" → it won't infer drag-drop columns).
+- ❌ Retriever not yet wired into the live LLM-assisted build path — RAG enhances spec_lift but LLM codegen doesn't yet pull from corpus at generation time.
 - ❌ No component *intelligence* — components are template stubs, not designed UI.
 - ❌ No live design-system input (no tokens, no brand, no real layout decisions).
 - ❌ Standalone runner is deterministic-only; the gated AI judge + hermes-swarm dispatch live in the monorepo runner.
 - ❌ No test generation for the produced app, no CI scaffold, no E2E.
-- ❌ No data/scraping layer to learn from real component/template corpora (see `docs/scraping-data-plan.md`).
 - ❌ `essence`/`proof_system` quality gates degrade to no-ops outside the monorepo.
+- ❌ No GitHub scraper source yet (static + shadcn only); no vector embeddings for semantic search.
 
 ---
 
@@ -86,23 +89,78 @@ python -m app_studio build --spec "A task tracker with a Dashboard and Tasks pag
 
 # regression (run as a module — relative imports require -m)
 python3 -m app_studio.regression.run_all
+
+# full test suite (545 tests)
+python3 -m pytest --tb=short -q
 ```
+
+## RAG Corpus: Build & Status
+
+The corpus pipeline scrapes component libraries and syncs a static pattern floor to Supabase.
+All commands require `JIB_DATABASE_URL` set (see `.env.example`); everything degrades gracefully
+if the DB is offline.
+
+```bash
+# Build all sources (static + recall + shadcn)
+python3 -m app_studio.rigapp.cli corpus build
+
+# Build specific sources
+python3 -m app_studio.rigapp.cli corpus build --sources static
+python3 -m app_studio.rigapp.cli corpus build --sources recall
+python3 -m app_studio.rigapp.cli corpus build --sources shadcn
+
+# Check live counts
+python3 -m app_studio.rigapp.cli corpus status
+```
+
+**Corpus architecture**:
+```
+spec_text ──▶ spec_parser ──▶ spec_lift (RAG) ──▶ scaffold_generator ──▶ ...
+                                    ↑
+                        retriever.py (full-text search)
+                                    ↑
+                  Static floor: corpus.py (67 patterns, always offline-safe)
+                  Supabase:     rag_patterns (125 rows: 67 static + 56 shadcn)
+                  Supabase:     recall_vault (25 docs from ~/.recalldocs/)
+```
+
+**Adding corpus patterns**: Edit `app_studio/rag/corpus.py` — each pattern is a dict with
+`id`, `domain`, `archetype`, `keywords`, and `hints` (domain-specific metadata). Run
+`corpus build --sources static` to sync to Supabase.
 
 ## Layout
 
 ```
 app_studio/        importable package (pipeline)
-  agents/          the 6 deterministic agents
+  agents/          the 6 deterministic agents + spec_lift (RAG-enhanced)
+  rag/             corpus.py (67 static patterns) + retriever.py (Supabase search)
+  recall/          parser.py (VaultDoc) + sync.py (recall_vault upsert)
+  scrapers/        models.py + writer.py (rag_patterns upsert) + shadcn_scraper.py
+  db.py            Supabase connection (psycopg2, env: JIB_DATABASE_URL)
   templates/       Jinja (.j2) scaffold templates
   contracts/       gev_loop, done_contract, tool_registry
   runtime/         run_envelope.yaml
   workflows/       main.yaml
   regression/      run_all.py (+ 36 cases)
-  cli.py           standalone CLI
+  rigapp/cli.py    standalone CLI (corpus build/status, generate)
 runner/            rig_app_studio.py — RIG-mesh glue (monorepo only)
 cards/             the 1000x build card
 docs/              capability + scraping/data plans
+tests/             545 tests (all green)
 ```
+
+## Environment
+
+```bash
+# Required for Supabase features (RAG corpus, recall vault)
+export JIB_DATABASE_URL="postgresql://postgres.<project>:<password>@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+
+# Copy from example
+cp .env.example .env
+```
+
+The pipeline runs fully offline without `JIB_DATABASE_URL` — corpus defaults to the 67-pattern
+static floor, Supabase writes are silently skipped.
 
 ## Provenance
 Extracted 2026-06-02 from `Startup-Intelligence-OS/services/studios/app` (canonical) +
