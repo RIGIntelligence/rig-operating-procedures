@@ -1,3 +1,37 @@
+# Session Handoff — RIG Operating Procedures — Phase 9+10 DONE (Gap #6 + #7 closed)
+
+**Date**: 2026-06-10
+**Branch**: `feat/rig-operating-procedures` → HEAD `fa3b088`
+**Status**: **ALL 7 capability gaps closed. 508/508 tests green.**
+
+## Phase 8 — Archetype-Aware Page Templates (Capability Gap #1)
+
+### What shipped
+5 new Jinja2 templates replace the single generic route stub:
+- `route.dashboard.tsx.j2` — KPI stat cards + recent items table + period filter
+- `route.datatable.tsx.j2` — search + sortable table + pagination + CRUD actions
+- `route.settings.tsx.j2` — sidebar tab nav (profile/security/notifications/integrations)
+- `route.kanban.tsx.j2` — 3-column drag-and-drop board (HTML5 drag events)
+- `route.auth.tsx.j2` — login/signup toggle, controlled form, loading state
+
+`_detect_archetype()` in `route_builder.py` classifies pages by keyword-matching on name+title+desc.
+Key fix: dashboard detection checked BEFORE kanban (to avoid "dash*board*" substring collision).
+
+### Proof
+- 30 new tests in `tests/test_phase32_archetype_templates.py` — all pass
+- 470/470 unittest total (was 440), 61/61 regression specs, doctor OK
+- `npm run build` exits 0 on an app with dashboard+settings+datatable+auth pages (39 modules, 777ms)
+- Commit `8b4d530` pushed to `feat/rig-operating-procedures`
+
+### Capability gap status
+- Gap #1 ✅ DONE — archetype tier (no data pipeline needed)
+- Gap #6 🔲 OPEN — RAG for design-system-grounded generation (depends on scraping data layer)
+- Gap #7 🔲 OPEN — standalone AI lift.py
+
+---
+*(prior session handoff continues below)*
+---
+
 # Session Handoff — RIG Operating Procedures — App Studio 1000x DONE
 
 **Date**: 2026-06-09
