@@ -4,6 +4,38 @@
 import { {{ comp }} } from '../components/{{ comp }}'
 {% endfor %}
 
+{% if has_table_comp %}
+{% if rag and rag.table_columns %}
+const TABLE_COLUMNS = [
+  {% for col in rag.table_columns %}
+  { key: '{{ col | lower | replace(" ", "_") }}', header: '{{ col }}', sortable: true },
+  {% endfor %}
+]
+{% else %}
+const TABLE_COLUMNS = [
+  { key: 'id', header: 'ID', sortable: true },
+  { key: 'title', header: 'Title', sortable: true },
+  { key: 'status', header: 'Status', sortable: true },
+  { key: 'created_at', header: 'Created', sortable: true },
+]
+{% endif %}
+{% endif %}
+
+{% if has_form_comp %}
+{% if rag and rag.form_fields and rag.form_fields[0] is string %}
+const FORM_FIELDS = [
+  {% for field in rag.form_fields %}
+  { name: '{{ field | lower | replace(" ", "_") }}', label: '{{ field }}', type: 'text', required: true },
+  {% endfor %}
+]
+{% else %}
+const FORM_FIELDS = [
+  { name: 'title', label: 'Title', type: 'text', required: true },
+  { name: 'description', label: 'Description', type: 'textarea' },
+]
+{% endif %}
+{% endif %}
+
 export function {{ page_name }}Page() {
 {% if has_modal %}
   const [modalOpen, setModalOpen] = useState(false)
@@ -29,7 +61,7 @@ export function {{ page_name }}Page() {
             onClick={() => setModalOpen(true)}
             className="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover transition-colors"
           >
-            + Add New
+            + Add New {% if rag and rag.table_entity %}{{ rag.table_entity }}{% else %}Item{% endif %}
           </button>
 {% endif %}
         </div>
@@ -39,27 +71,19 @@ export function {{ page_name }}Page() {
 {% for comp in page_components %}
           <{{ comp }}
 {% if comp.endswith('Table') %}
-            columns={[
-              { key: 'id', header: 'ID', sortable: true },
-              { key: 'title', header: 'Title', sortable: true },
-              { key: 'status', header: 'Status', sortable: true },
-              { key: 'created_at', header: 'Created', sortable: true },
-            ]}
+            columns={TABLE_COLUMNS}
             data={[]}
-            emptyMessage="No items yet."
+            emptyMessage="{{ rag.empty_message if rag and rag.empty_message else 'No items yet.' }}"
 {% elif comp.endswith('Card') %}
-            title="{{ page_title }} Item"
-            description="Placeholder content for this section."
+            title="{{ rag.table_entity if rag and rag.table_entity else page_title }}"
+            description="{{ rag.empty_message if rag and rag.empty_message else 'Placeholder content for this section.' }}"
 {% elif comp.endswith('Form') %}
-            fields={[
-              { name: 'title', label: 'Title', type: 'text', required: true },
-              { name: 'description', label: 'Description', type: 'textarea' },
-            ]}
+            fields={FORM_FIELDS}
             onSubmit={() => {}}
 {% elif comp.endswith('Modal') %}
             open={modalOpen}
             onClose={() => setModalOpen(false)}
-            title="Add New Item"
+            title="Add New {% if rag and rag.table_entity %}{{ rag.table_entity }}{% else %}Item{% endif %}"
           >
             <p className="text-sm text-muted">Form content goes here.</p>
           </{{ comp }}>

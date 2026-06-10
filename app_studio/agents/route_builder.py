@@ -192,11 +192,15 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
     except Exception:
         tpl = env.get_template("route.tsx.j2")
 
-    # RAG: retrieve domain hints to ground archetype templates in the app's domain
+    # RAG: retrieve domain hints to ground archetype templates in the app's domain.
+    # Fetch for ALL archetypes including generic — the generic template uses hints
+    # for table_columns, form_fields, table_entity, empty_message etc. when present.
     rag_hints: dict = {}
-    if _HAS_RAG and archetype != "generic":
+    if _HAS_RAG:
         query = f"{spec.name} {spec.description or ''} {page.title} {page.description or ''}"
-        rag_hints = _retrieve_domain_hints(query, archetype=archetype)
+        # For generic pages query without archetype filter so we still get the best domain match
+        _arch_filter = archetype if archetype != "generic" else None
+        rag_hints = _retrieve_domain_hints(query, archetype=_arch_filter)
 
     return tpl.render(
         page_name=page.component_name,
@@ -205,6 +209,8 @@ def _build_page_tsx(page: PageSpec, spec: AppSpec) -> str:
         page_components=emitted,
         has_form_component=has_form,
         has_modal=has_modal,
+        has_table_comp=any(c.endswith("Table") for c in emitted),
+        has_form_comp=any(c.endswith("Form") for c in emitted),
         app_name=spec.name,
         rag=rag_hints,
     )
