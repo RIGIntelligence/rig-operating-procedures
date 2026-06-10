@@ -174,6 +174,15 @@ app_studio/        importable package (pipeline)
 runner/            rig_app_studio.py — RIG-mesh glue (monorepo only)
 cards/             the 1000x build card
 docs/              capability + scraping/data plans
+  authored-experience/  Authored Experience doctrine (21 docs)
+    README.md            master index + command reference
+    00-ROOT-DOCTRINE.md  Prime Directive + Universal Skeleton
+    vehicle-cards/       6 output-type doctrines (website/app/process/etc.)
+    studio-cards/        3 studio doctrines + operational harnesses (strategy/gtm/linkedin)
+    build-cards/         6 build-system doctrines (HED/phronema/perspective-engine/etc.)
+    intelligence/        COINVENT theory (conceptual blending math)
+.claude/commands/  15 slash commands (/ae, /strategy-run, /gtm-run, /linkedin-run,
+                   /build-slice, /phronema-ingest, /perspective-blend, etc.)
 tests/             632 tests (all green)
 examples/          rig-v1000-mission/ reference mission
 ```
