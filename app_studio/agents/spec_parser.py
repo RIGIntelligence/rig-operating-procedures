@@ -708,6 +708,142 @@ def _extract_theme(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Domain detection + page completion
+# ---------------------------------------------------------------------------
+
+# Domain signals: keyword sets that strongly indicate an app domain
+_DOMAIN_SIGNALS: dict[str, frozenset[str]] = {
+    "healthcare": frozenset(["patient", "doctor", "clinic", "hospital", "medical", "prescription",
+                             "ehr", "emr", "appointment", "healthcare"]),
+    "food_delivery": frozenset(["food delivery", "restaurant", "meal", "menu", "chef", "courier",
+                                "food app", "delivery app", "order food"]),
+    "fleet": frozenset(["fleet", "vehicle", "truck", "driver", "dispatch", "gps tracking",
+                        "transportation", "logistics", "route management"]),
+    "lms": frozenset(["lms", "e-learning", "elearning", "online learning", "learning management",
+                      "course platform", "student portal", "lesson", "curriculum"]),
+    "hiring": frozenset(["applicant tracking", "ats", "recruitment", "hiring platform",
+                         "job board", "candidate management", "hr recruitment"]),
+    "property": frozenset(["property management", "real estate", "tenant", "landlord",
+                           "rental", "lease", "property portal"]),
+    "gym": frozenset(["gym", "fitness center", "membership management", "personal trainer",
+                      "workout tracking", "gym management"]),
+    "crm": frozenset(["crm", "customer relationship", "sales pipeline", "lead management",
+                      "sales platform", "prospect management"]),
+}
+
+# Domain → guaranteed page set (added when detected AND not already extracted)
+_DOMAIN_PAGES: dict[str, list[tuple[str, str, str]]] = {
+    # (name, title, description)
+    "healthcare": [
+        ("appointments", "Appointments", "Schedule and manage patient appointments"),
+        ("patients", "Patients", "Patient registry and records"),
+        ("dashboard", "Dashboard", "Healthcare overview and key metrics"),
+    ],
+    "food_delivery": [
+        ("orders", "Orders", "Incoming and active orders"),
+        ("menu", "Menu", "Restaurant menu management"),
+        ("drivers", "Drivers", "Driver assignment and tracking"),
+        ("dashboard", "Dashboard", "Live order overview and metrics"),
+    ],
+    "fleet": [
+        ("vehicles", "Vehicles", "Fleet vehicle registry"),
+        ("drivers", "Drivers", "Driver assignments and schedules"),
+        ("routes", "Routes", "Route planning and tracking"),
+        ("dashboard", "Dashboard", "Fleet status and dispatch overview"),
+    ],
+    "lms": [
+        ("courses", "Courses", "Course catalog and management"),
+        ("students", "Students", "Student roster and progress"),
+        ("assignments", "Assignments", "Assignment management and grading"),
+        ("dashboard", "Dashboard", "Learning progress overview"),
+    ],
+    "hiring": [
+        ("candidates", "Candidates", "Applicant tracking and status"),
+        ("jobs", "Jobs", "Open positions and job postings"),
+        ("dashboard", "Dashboard", "Hiring pipeline overview"),
+    ],
+    "property": [
+        ("properties", "Properties", "Property listings and management"),
+        ("tenants", "Tenants", "Tenant information and leases"),
+        ("leases", "Leases", "Lease agreements and renewals"),
+        ("dashboard", "Dashboard", "Property portfolio overview"),
+    ],
+    "gym": [
+        ("members", "Members", "Gym membership management"),
+        ("classes", "Classes", "Group fitness classes and schedules"),
+        ("dashboard", "Dashboard", "Membership and revenue overview"),
+    ],
+    "crm": [
+        ("contacts", "Contacts", "Contact and lead management"),
+        ("deals", "Deals", "Sales pipeline and deal tracking"),
+        ("dashboard", "Dashboard", "Sales pipeline and revenue overview"),
+    ],
+}
+
+
+def _detect_domain(text: str) -> Optional[str]:
+    """Detect the app's primary domain from spec text. Returns None for generic/unknown apps."""
+    text_lower = text.lower()
+    scores: dict[str, int] = {}
+    for domain, signals in _DOMAIN_SIGNALS.items():
+        score = sum(1 for kw in signals if kw in text_lower)
+        if score > 0:
+            scores[domain] = score
+    if not scores:
+        return None
+    return max(scores, key=lambda d: scores[d])
+
+
+def _make_page_spec(name: str, title: str, description: str) -> "PageSpec":
+    """Create a PageSpec from raw (name, title, description) — same logic as _extract_pages."""
+    component_name = "".join(w.title() for w in re.split(r"[\s\-_]+", name) if w)
+    route_path = "/" + re.sub(r"\s+", "-", name.lower().strip()).strip("/")
+    return PageSpec(
+        name=name,
+        title=title,
+        component_name=component_name,
+        route_path=route_path,
+        description=description,
+    )
+
+
+def _norm_name(name: str) -> str:
+    """Normalize a page name for dedup comparison: lowercase + strip trailing 's'."""
+    return name.lower().rstrip("s")
+
+
+def _complete_domain_pages(
+    pages: list["PageSpec"],
+    domain: str,
+) -> list["PageSpec"]:
+    """Add domain-standard pages that are missing from the extracted page set.
+
+    Preserves all already-extracted pages. Only adds pages whose route_path
+    doesn't already exist in the set. Uses stem-normalized names so "patient"
+    blocks "patients" and vice versa. Dashboard is only added when no other
+    dashboard-like page already exists.
+    """
+    if domain not in _DOMAIN_PAGES:
+        return pages
+
+    existing_routes = {p.route_path for p in pages}
+    existing_stems = {_norm_name(p.name) for p in pages}
+
+    result = list(pages)
+    for name, title, description in _DOMAIN_PAGES[domain]:
+        route = "/" + re.sub(r"\s+", "-", name.lower().strip())
+        # Skip if this page (or its singular/plural variant) is already present
+        if route in existing_routes or _norm_name(name) in existing_stems:
+            continue
+        # Dashboard: only add if no dashboard-like page exists
+        if name == "dashboard":
+            if any(kw in n for n in existing_stems for kw in ("dashboard", "home", "overview")):
+                continue
+        result.append(_make_page_spec(name, title, description))
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
@@ -731,6 +867,12 @@ def parse(spec_text: str, override_name: Optional[str] = None) -> AppSpec:
     name = override_name or _extract_app_name(text)
     slug = _slugify(name)
     pages = _extract_pages(text)
+
+    # Domain inference: detect app domain and add any missing standard pages.
+    detected_domain = _detect_domain(text)
+    if detected_domain:
+        pages = _complete_domain_pages(pages, detected_domain)
+
     components = _extract_components(text)
     integration_names = _extract_integrations(text)   # legacy bare-string detection
     theme = _extract_theme(text)

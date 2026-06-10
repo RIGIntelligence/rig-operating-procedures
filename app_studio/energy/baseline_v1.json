@@ -18,7 +18,7 @@
         1,
         3,
         1,
-        4,
+        5,
         3,
         3,
         3,
@@ -30,8 +30,8 @@
       "n": 12,
       "max": 5,
       "model": "poisson",
-      "mean": 2.583333,
-      "var": 1.409722,
+      "mean": 2.666667,
+      "var": 1.722222,
       "r": null,
       "p": null
     },
@@ -59,5 +59,5 @@
       "p": null
     }
   },
-  "content_sha256": "b973b2d7b3ff40ad06b9863cf8f67d5d1d0d0b3115fd0b645cd9464edad06cde"
+  "content_sha256": "87c7c7869f94a36687188bc99a45f878d08714e30bd8f89c757710e9216ec259"
 }
