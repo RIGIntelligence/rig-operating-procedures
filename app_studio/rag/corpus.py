@@ -542,7 +542,7 @@ PATTERNS: list[dict] = [
     {
         "id": "healthcare-appointments",
         "domain": "healthcare",
-        "keywords": ["appointment", "schedule", "booking", "slot", "calendar", "visit"],
+        "keywords": ["appointment", "patient", "doctor", "physician", "clinic", "medical", "hospital", "schedule", "visit"],
         "archetype": "datatable",
         "hints": {
             "table_entity": "appointments",
@@ -1308,7 +1308,7 @@ PATTERNS: list[dict] = [
     {
         "id": "booking-list",
         "domain": "booking",
-        "keywords": ["booking", "reservation", "appointment", "schedule"],
+        "keywords": ["booking", "reservation", "hospitality", "hotel", "guest", "service"],
         "archetype": "datatable",
         "hints": {
             "table_entity": "bookings",
@@ -1449,6 +1449,19 @@ PATTERNS: list[dict] = [
             "column_labels": ["New", "Accepted", "Preparing", "Out for Delivery", "Delivered"],
             "card_fields": ["order_id", "items", "customer", "address"],
             "table_entity": "orders",
+        },
+    },
+    {
+        "id": "food-delivery-orders",
+        "domain": "food_delivery",
+        "keywords": ["order", "delivery", "food", "customer", "driver", "restaurant", "courier", "meal"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "orders",
+            "table_columns": ["id", "customer", "restaurant", "items", "total", "driver", "eta", "status"],
+            "row_actions": ["View", "Assign Driver", "Mark Delivered", "Cancel"],
+            "search_placeholder": "Search orders by customer or restaurant…",
+            "empty_message": "No orders yet.",
         },
     },
     {
@@ -1699,6 +1712,32 @@ PATTERNS: list[dict] = [
             "table_entity": "vehicles",
             "table_columns": ["id", "plate", "driver", "route", "status", "fuel", "mileage"],
             "empty_message": "No vehicles in fleet.",
+        },
+    },
+    {
+        "id": "fleet-vehicles",
+        "domain": "fleet",
+        "keywords": ["vehicle", "driver", "fleet", "truck", "route", "plate", "fuel", "mileage"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "vehicles",
+            "table_columns": ["id", "plate", "type", "driver", "route", "status", "fuel", "mileage"],
+            "row_actions": ["Assign Driver", "View Route", "Service Record", "Retire"],
+            "search_placeholder": "Search vehicles by plate or driver…",
+            "empty_message": "No vehicles in fleet.",
+        },
+    },
+    {
+        "id": "fleet-drivers",
+        "domain": "fleet",
+        "keywords": ["driver", "fleet", "route", "delivery", "truck", "dispatch", "license"],
+        "archetype": "datatable",
+        "hints": {
+            "table_entity": "drivers",
+            "table_columns": ["id", "name", "license", "vehicle", "route", "status", "trips_today"],
+            "row_actions": ["Assign Vehicle", "View Schedule", "Message", "Deactivate"],
+            "search_placeholder": "Search drivers by name or license…",
+            "empty_message": "No drivers found.",
         },
     },
     {

@@ -27,12 +27,43 @@ from .corpus import PATTERNS
 logger = logging.getLogger(__name__)
 
 
+def _stem(word: str) -> str:
+    """Lightweight suffix stemmer to reduce plural/gerund/noun form collisions.
+    Handles the most common English inflections that appear in spec text and corpus keywords.
+    Deterministic: same input → same output (no ML, no randomness).
+    """
+    if len(word) < 5:
+        return word
+    # Common derivational suffixes (longest-match first)
+    if word.endswith("ations") and len(word) > 8:
+        return word[:-6] + "ate"
+    if word.endswith("ation") and len(word) > 7:
+        return word[:-5] + "ate"
+    if word.endswith("ments") and len(word) > 8:
+        return word[:-5]
+    if word.endswith("ment") and len(word) > 7:
+        return word[:-4]
+    if word.endswith("ing") and len(word) > 6:
+        return word[:-3]
+    if word.endswith("ies") and len(word) > 5:
+        return word[:-3] + "y"
+    if word.endswith("ves") and len(word) > 5:
+        return word[:-3] + "f"
+    if word.endswith("ers") and len(word) > 6:
+        return word[:-1]
+    if word.endswith("es") and len(word) > 5:
+        return word[:-2]
+    if word.endswith("s") and len(word) > 4:
+        return word[:-1]
+    return word
+
+
 def _tokenize(text: str) -> set[str]:
-    """Lowercase-split text into word tokens, dropping short stop-words."""
+    """Lowercase-split text into stemmed word tokens, dropping short stop-words."""
     tokens = re.sub(r"[^a-z0-9 ]+", " ", text.lower()).split()
     stop = {"a", "an", "the", "in", "of", "and", "or", "for", "to", "with",
             "on", "at", "by", "up", "is", "as", "its", "my", "our", "i"}
-    return {t for t in tokens if len(t) >= 3 and t not in stop}
+    return {_stem(t) for t in tokens if len(t) >= 3 and t not in stop}
 
 
 def _score(pattern: dict, query_tokens: set[str]) -> float:
@@ -149,21 +180,42 @@ def _pick_top_patterns(
 
     results: list[dict] = []
     seen_domains: set[str] = set()
+    # Separate fallback tiers:
+    #   weak_fallback — scored > 0 but domain=="generic" or tiny keyword list;
+    #                   never displaces a real specific-domain match.
+    #   generic_zero  — first arch-matching "generic" domain pattern (even at zero score).
+    #   any_zero      — first arch-matching pattern of any domain (absolute last resort).
+    weak_fallback: dict | None = None
+    generic_zero: dict | None = None
+    any_zero: dict | None = None
+
     for p, score in ordered:
+        domain = p.get("domain", "")
+        # Track arch-matching fallbacks for the zero-score case
+        if any_zero is None:
+            any_zero = p
+        if generic_zero is None and domain == "generic":
+            generic_zero = p
+
         if score > 0:
-            domain = p.get("domain", "")
+            keywords = p.get("keywords", [])
+            # "generic" domain and single-keyword patterns are last-resort fallbacks only;
+            # never let them displace a real specific-domain match.
+            if domain == "generic" or len(keywords) < 2:
+                if weak_fallback is None:
+                    weak_fallback = p
+                continue
             if domain not in seen_domains:
                 seen_domains.add(domain)
                 results.append(p)
                 if len(results) >= top_k:
                     return results
 
-    # Generic fallback if nothing scored
     if not results:
-        for p, _ in ordered:
-            if p.get("domain") == "generic":
-                results.append(p)
-                break
+        # Priority: scored generic > generic zero-score > any scored fallback > any zero-score
+        fallback = weak_fallback or generic_zero or any_zero
+        if fallback is not None:
+            results.append(fallback)
 
     return results
 
