@@ -75,7 +75,7 @@ _USER_PROMPT_TEMPLATE = """\
 INPUT:
   spec_text: {spec_text}
   baseline: {baseline_json}
-
+{rag_section}
 TASK:
 1. Identify the app name (concise, product-like — not the literal first words).
 2. Enumerate pages a competent product designer would infer, including ones implied
@@ -88,6 +88,8 @@ TASK:
 
 RULES:
 - Default to the baseline when unsure; never DROP a baseline page.
+- Use the SIMILAR APPS section above as inspiration for page structure and field labels
+  when the domain matches — do NOT copy verbatim, adapt to this specific spec.
 - confidence per field in [0,1]; if < 0.5, fall back to baseline for that field.
 - No prose. STRICT JSON: {{"name", "name_slug", "description", "pages": [{{"name", "title", \
 "route_path", "component_name", "description"}}], "components": [], \
@@ -96,8 +98,43 @@ RULES:
 """
 
 
-def _cache_key(spec_text: str) -> str:
-    payload = f"{_MODEL}||{spec_text}"
+def _fetch_rag_examples(spec_text: str, archetype: str | None, top_k: int = 3) -> list[dict]:
+    """Fetch top_k diverse RAG patterns for use as in-prompt examples. Never raises."""
+    try:
+        from ..rag.retriever import retrieve_top_k_hints
+        return retrieve_top_k_hints(spec_text, archetype=archetype, top_k=top_k)
+    except Exception:
+        return []
+
+
+def _format_rag_section(examples: list[dict]) -> str:
+    """Format RAG examples as a prompt section. Returns '' when examples is empty."""
+    if not examples:
+        return ""
+    lines = ["SIMILAR APPS (use as structural reference):"]
+    for i, ex in enumerate(examples, 1):
+        domain = ex.get("domain", "unknown")
+        stat_labels = ex.get("stat_labels", [])
+        table_entity = ex.get("table_entity", "")
+        table_columns = ex.get("table_columns", [])
+        recent_title = ex.get("recent_title", "")
+        form_fields = ex.get("form_fields", [])
+        lines.append(f"  [{i}] domain={domain}")
+        if stat_labels:
+            lines.append(f"      stats: {', '.join(str(s) for s in stat_labels[:4])}")
+        if table_entity:
+            lines.append(f"      main entity: {table_entity}")
+            if table_columns:
+                lines.append(f"      columns: {', '.join(str(c) for c in table_columns[:5])}")
+        if recent_title:
+            lines.append(f"      recent activity label: {recent_title}")
+        if form_fields:
+            lines.append(f"      key form fields: {', '.join(str(f) for f in form_fields[:5])}")
+    return "\n".join(lines) + "\n"
+
+
+def _cache_key(spec_text: str, rag_fingerprint: str = "") -> str:
+    payload = f"{_MODEL}||{spec_text}||{rag_fingerprint}"
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -207,12 +244,22 @@ def lift_spec(
     returns (baseline_unchanged, receipt with status="fallback").
     """
     t0 = time.time()
-    cache_key = _cache_key(spec_text)
-    receipt_base = {
+
+    # Fetch RAG pattern examples before cache key so different RAG context = different entry
+    rag_examples = _fetch_rag_examples(spec_text, archetype=archetype, top_k=3)
+    rag_fingerprint = hashlib.md5(
+        json.dumps([ex.get("domain") for ex in rag_examples], sort_keys=True).encode()
+    ).hexdigest()[:8]
+    rag_section = _format_rag_section(rag_examples)
+
+    cache_key = _cache_key(spec_text, rag_fingerprint)
+    receipt_base: dict = {
         "model": _MODEL,
         "cache_key": cache_key,
         "cost_cap_usd": cost_cap_usd,
         "elapsed_ms": 0,
+        "rag_examples": [ex.get("domain") for ex in rag_examples],
+        "rag_fingerprint": rag_fingerprint,
     }
 
     # Check cache first
@@ -260,6 +307,7 @@ def lift_spec(
         user_msg = _USER_PROMPT_TEMPLATE.format(
             spec_text=spec_text,
             baseline_json=baseline_json,
+            rag_section=rag_section,
         )
         system_prompt = _build_system_prompt(archetype=archetype, domain=domain)
         response = client.messages.create(
@@ -305,7 +353,11 @@ def lift_spec(
         return baseline, {**receipt_base, "status": "fallback", "reason": str(exc), "elapsed_ms": elapsed}
 
     # Cache the successful result
-    _write_cache(cache_key, {"raw_json": json.dumps(lifted), "model": _MODEL})
+    _write_cache(cache_key, {
+        "raw_json": json.dumps(lifted),
+        "model": _MODEL,
+        "rag_domains": [ex.get("domain") for ex in rag_examples],
+    })
 
     elapsed = round((time.time() - t0) * 1000, 2)
     receipt = {

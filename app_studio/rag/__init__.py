@@ -9,6 +9,6 @@ Public API::
 
 Lane: D3-RIG-APP-STUDIO-V1
 """
-from .retriever import retrieve_domain_hints
+from .retriever import retrieve_domain_hints, retrieve_top_k_hints
 
-__all__ = ["retrieve_domain_hints"]
+__all__ = ["retrieve_domain_hints", "retrieve_top_k_hints"]

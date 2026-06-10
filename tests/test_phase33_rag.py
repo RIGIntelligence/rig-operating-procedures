@@ -344,5 +344,60 @@ class TestStudioRunWithRAG(unittest.TestCase):
                          "RAG broke no-ai determinism: identical specs produced different hashes")
 
 
+class TestRetrieveTopKHints(unittest.TestCase):
+    """retrieve_top_k_hints — multi-result diverse-domain retrieval."""
+
+    def test_returns_list(self):
+        """retrieve_top_k_hints always returns a list."""
+        from app_studio.rag import retrieve_top_k_hints
+        results = retrieve_top_k_hints("A task management app with kanban board", top_k=3)
+        self.assertIsInstance(results, list)
+
+    def test_returns_at_most_top_k(self):
+        """retrieve_top_k_hints never returns more than top_k results."""
+        from app_studio.rag import retrieve_top_k_hints
+        results = retrieve_top_k_hints("healthcare fitness crm logistics inventory ecommerce", top_k=3)
+        self.assertLessEqual(len(results), 3)
+
+    def test_results_have_domain_key(self):
+        """Each returned hint dict includes a 'domain' key."""
+        from app_studio.rag import retrieve_top_k_hints
+        results = retrieve_top_k_hints("ecommerce shop products checkout cart", top_k=2)
+        for r in results:
+            self.assertIn("domain", r, "Every result must have a domain key")
+
+    def test_diverse_domains_for_mixed_query(self):
+        """Multi-keyword query returns diverse domains (not the same domain repeated)."""
+        from app_studio.rag import retrieve_top_k_hints
+        results = retrieve_top_k_hints("healthcare patients clinic fitness workouts crm", top_k=3)
+        domains = [r["domain"] for r in results]
+        # All domains must be distinct
+        self.assertEqual(len(domains), len(set(domains)), f"Duplicate domains found: {domains}")
+
+    def test_top1_matches_retrieve_domain_hints(self):
+        """retrieve_top_k_hints(top_k=1) returns same domain as retrieve_domain_hints."""
+        from app_studio.rag import retrieve_domain_hints, retrieve_top_k_hints
+        query = "An ecommerce store with product catalog and shopping cart"
+        single = retrieve_domain_hints(query)
+        top1 = retrieve_top_k_hints(query, top_k=1)
+        if single and top1:
+            self.assertEqual(single.get("domain"), top1[0].get("domain"),
+                             "top_k=1 should return same domain as retrieve_domain_hints")
+
+    def test_empty_query_returns_list(self):
+        """Empty/garbage query returns a list (may be empty or generic fallback)."""
+        from app_studio.rag import retrieve_top_k_hints
+        results = retrieve_top_k_hints("xyzzy qqq blargh", archetype="dashboard", top_k=3)
+        self.assertIsInstance(results, list)
+
+    def test_deterministic(self):
+        """Same inputs → same output across two calls."""
+        from app_studio.rag import retrieve_top_k_hints
+        q = "A logistics tracking app with shipment management and delivery routes"
+        r1 = retrieve_top_k_hints(q, top_k=3, use_supabase=False)
+        r2 = retrieve_top_k_hints(q, top_k=3, use_supabase=False)
+        self.assertEqual(r1, r2, "retrieve_top_k_hints must be deterministic")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

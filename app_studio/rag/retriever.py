@@ -119,47 +119,13 @@ def _fetch_supabase_patterns(archetype: Optional[str], query_tokens: Optional[se
         return []
 
 
-def retrieve_domain_hints(
-    query: str,
-    archetype: Optional[str] = None,
-    top_k: int = 1,
-    use_supabase: bool = True,
-) -> dict:
-    """Return the best-matching domain hints for the given query.
-
-    Parameters
-    ----------
-    query:
-        Free-text description — typically spec_text + page title + description.
-    archetype:
-        Optional archetype filter (e.g. "dashboard", "datatable"). When set,
-        patterns whose archetype doesn't match are penalised but not excluded
-        (they can still win if they score higher than same-archetype patterns).
-    top_k:
-        Number of top patterns to merge (currently only 1 is used).
-
-    Returns
-    -------
-    dict
-        Merged hints dict from the top pattern.  Empty dict if no pattern
-        scores above 0 AND no generic fallback matches the archetype.
-        Keys: stat_labels, stat_icons, recent_title, recent_columns,
-              table_entity, table_columns, form_fields, row_actions,
-              search_placeholder, empty_message, domain (the domain label).
-    """
-    query_tokens = _tokenize(query)
-
-    # Merge static corpus + Supabase patterns (Supabase is additive — never replaces)
-    all_patterns = list(PATTERNS)
-    if use_supabase:
-        supabase_patterns = _fetch_supabase_patterns(archetype, query_tokens)
-        if supabase_patterns:
-            logger.debug("retriever: merged %d Supabase patterns", len(supabase_patterns))
-            all_patterns = all_patterns + supabase_patterns
-
-    # When archetype is specified, rank ONLY matching patterns first.
-    # This makes archetype a hard filter, not a soft boost — prevents a datatable
-    # pattern with fewer-but-precise keywords outscoring a dashboard pattern.
+def _pick_top_patterns(
+    all_patterns: list[dict],
+    query_tokens: set[str],
+    archetype: Optional[str],
+    top_k: int,
+) -> list[dict]:
+    """Rank all_patterns and return up to top_k best unique-domain matches."""
     if archetype is not None:
         arch_pool = [p for p in all_patterns if p.get("archetype") == archetype]
         other_pool = [p for p in all_patterns if p.get("archetype") != archetype]
@@ -167,37 +133,105 @@ def retrieve_domain_hints(
         arch_pool = list(all_patterns)
         other_pool = []
 
-    def _rank(pool: list[dict]) -> list[tuple[float, int, dict]]:
+    def _rank(pool: list[dict]) -> list[tuple[int, dict, float]]:
         return sorted(
             [(idx, p, _score(p, query_tokens)) for idx, p in enumerate(pool)],
             key=lambda t: (-t[2], t[0]),
         )
 
     arch_ranked = _rank(arch_pool)
+    other_ranked = _rank(other_pool)
 
-    # Take the best archetype-matching pattern (score > 0); fall back to generic
-    # within the same archetype; last resort: cross-archetype.
-    best_pattern: dict | None = None
-    if arch_ranked and arch_ranked[0][2] > 0:
-        best_pattern = arch_ranked[0][1]
-    else:
-        # No domain matched in the archetype pool — use the generic fallback
-        for _, p, _ in arch_ranked:
+    # Arch-matching first, then cross-archetype
+    ordered: list[tuple[dict, float]] = [(p, s) for _, p, s in arch_ranked] + [
+        (p, s) for _, p, s in other_ranked
+    ]
+
+    results: list[dict] = []
+    seen_domains: set[str] = set()
+    for p, score in ordered:
+        if score > 0:
+            domain = p.get("domain", "")
+            if domain not in seen_domains:
+                seen_domains.add(domain)
+                results.append(p)
+                if len(results) >= top_k:
+                    return results
+
+    # Generic fallback if nothing scored
+    if not results:
+        for p, _ in ordered:
             if p.get("domain") == "generic":
-                best_pattern = p
+                results.append(p)
                 break
-        # If still None, fall through to cross-archetype scoring
-        if best_pattern is None and other_pool:
-            other_ranked = _rank(other_pool)
-            if other_ranked and other_ranked[0][2] > 0:
-                best_pattern = other_ranked[0][1]
 
-    if best_pattern is None:
-        return {}
-
-    hints = dict(best_pattern.get("hints", {}))
-    hints["domain"] = best_pattern.get("domain", "generic")
-    return hints
+    return results
 
 
-__all__ = ["retrieve_domain_hints"]
+def retrieve_domain_hints(
+    query: str,
+    archetype: Optional[str] = None,
+    top_k: int = 1,
+    use_supabase: bool = True,
+) -> dict:
+    """Return the best-matching domain hints for the given query (single-result interface).
+
+    For multiple diverse results use retrieve_top_k_hints().
+
+    Returns
+    -------
+    dict
+        Merged hints dict from the top pattern. Empty dict if no match.
+        Keys: stat_labels, stat_icons, recent_title, recent_columns,
+              table_entity, table_columns, form_fields, row_actions,
+              search_placeholder, empty_message, domain (the domain label).
+    """
+    results = retrieve_top_k_hints(query, archetype=archetype, top_k=1, use_supabase=use_supabase)
+    return results[0] if results else {}
+
+
+def retrieve_top_k_hints(
+    query: str,
+    archetype: Optional[str] = None,
+    top_k: int = 3,
+    use_supabase: bool = True,
+) -> list[dict]:
+    """Return up to top_k best-matching domain hint dicts (diverse domains).
+
+    Parameters
+    ----------
+    query:
+        Free-text description — typically spec_text + page title + description.
+    archetype:
+        Optional archetype filter.
+    top_k:
+        Maximum number of distinct-domain patterns to return.
+    use_supabase:
+        Whether to augment the static corpus with Supabase patterns.
+
+    Returns
+    -------
+    list[dict]
+        Up to top_k hint dicts, each enriched with "domain" key.
+        Empty list if nothing scores and no generic fallback.
+    """
+    query_tokens = _tokenize(query)
+
+    all_patterns = list(PATTERNS)
+    if use_supabase:
+        supabase_patterns = _fetch_supabase_patterns(archetype, query_tokens)
+        if supabase_patterns:
+            logger.debug("retriever: merged %d Supabase patterns", len(supabase_patterns))
+            all_patterns = all_patterns + supabase_patterns
+
+    top_patterns = _pick_top_patterns(all_patterns, query_tokens, archetype, top_k)
+
+    results = []
+    for p in top_patterns:
+        hints = dict(p.get("hints", {}))
+        hints["domain"] = p.get("domain", "generic")
+        results.append(hints)
+    return results
+
+
+__all__ = ["retrieve_domain_hints", "retrieve_top_k_hints"]

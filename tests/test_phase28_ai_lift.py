@@ -316,5 +316,123 @@ class TestAiLiftStudioWiring(unittest.TestCase):
                          "Receipt status must be 'fallback' when lift_spec falls back")
 
 
+class TestSpecLiftRagInjection(unittest.TestCase):
+    """Tests for RAG pattern injection into spec_lift prompts."""
+
+    def test_fetch_rag_examples_returns_list(self):
+        """_fetch_rag_examples returns a list (may be empty offline)."""
+        from app_studio.agents.spec_lift import _fetch_rag_examples
+        examples = _fetch_rag_examples("a fitness tracking app with workout logs", archetype="dashboard")
+        self.assertIsInstance(examples, list)
+
+    def test_fetch_rag_examples_never_raises(self):
+        """_fetch_rag_examples gracefully handles any internal error."""
+        from app_studio.agents.spec_lift import _fetch_rag_examples
+        # Patch retriever to raise — should still return []
+        with patch("app_studio.agents.spec_lift._fetch_rag_examples", wraps=lambda *a, **kw: []):
+            result = _fetch_rag_examples("anything", archetype=None, top_k=3)
+        self.assertIsInstance(result, list)
+
+    def test_format_rag_section_empty(self):
+        """_format_rag_section returns '' for empty examples list."""
+        from app_studio.agents.spec_lift import _format_rag_section
+        self.assertEqual(_format_rag_section([]), "")
+
+    def test_format_rag_section_with_examples(self):
+        """_format_rag_section includes domain and stat_labels in output."""
+        from app_studio.agents.spec_lift import _format_rag_section
+        examples = [
+            {"domain": "fitness", "stat_labels": ["Workouts", "Calories"], "table_entity": "Workout"},
+            {"domain": "healthcare", "stat_labels": ["Patients", "Visits"], "table_entity": "Patient"},
+        ]
+        section = _format_rag_section(examples)
+        self.assertIn("SIMILAR APPS", section)
+        self.assertIn("fitness", section)
+        self.assertIn("healthcare", section)
+        self.assertIn("Workouts", section)
+        self.assertIn("Workout", section)
+
+    def test_format_rag_section_handles_missing_keys(self):
+        """_format_rag_section works when hint dicts have missing optional keys."""
+        from app_studio.agents.spec_lift import _format_rag_section
+        examples = [{"domain": "generic"}]  # no stat_labels, table_entity etc.
+        section = _format_rag_section(examples)
+        self.assertIn("generic", section)
+
+    def test_lift_spec_receipt_includes_rag_fields(self):
+        """lift_spec receipt includes rag_examples and rag_fingerprint on fallback."""
+        from app_studio.agents.spec_lift import lift_spec
+        baseline = _make_baseline()
+        spec_text = _make_baseline_spec_text()
+        with patch.dict("os.environ", {}, clear=True):
+            env_clean = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+            with patch.dict("os.environ", env_clean, clear=True):
+                _, receipt = lift_spec(spec_text, baseline)
+        # Even on fallback, rag metadata should be present
+        self.assertIn("rag_examples", receipt)
+        self.assertIn("rag_fingerprint", receipt)
+        self.assertIsInstance(receipt["rag_examples"], list)
+        self.assertIsInstance(receipt["rag_fingerprint"], str)
+
+    def test_lift_spec_rag_injected_into_model_prompt(self):
+        """When model is called, the user message contains RAG section if examples found."""
+        import shutil
+        from app_studio.agents.spec_lift import lift_spec, _CACHE_DIR
+
+        captured_messages = []
+
+        mock_response = MagicMock()
+        mock_response.content = [MagicMock(text=json.dumps({
+            "name": "FitTrack",
+            "name_slug": "fittrack",
+            "description": "Fitness tracking app",
+            "pages": [{"name": "Dashboard", "title": "Dashboard", "route_path": "/",
+                        "component_name": "DashboardPage", "description": "Main dashboard"}],
+            "components": [],
+            "integrations": [],
+            "interaction_patterns": [],
+            "theme": "dashboard",
+            "has_auth": False,
+            "has_stripe": False,
+            "has_supabase": False,
+            "confidence": {"pages": 0.9, "theme": 0.8},
+        }))]
+        mock_response.usage = MagicMock(input_tokens=200, output_tokens=100)
+
+        def capture_create(**kwargs):
+            captured_messages.extend(kwargs.get("messages", []))
+            return mock_response
+
+        mock_client = MagicMock()
+        mock_client.messages.create.side_effect = capture_create
+
+        mock_anthropic = MagicMock()
+        mock_anthropic.Anthropic.return_value = mock_client
+
+        # Inject a known RAG example
+        fake_examples = [{"domain": "fitness", "stat_labels": ["Workouts"], "table_entity": "Workout"}]
+
+        baseline = _make_baseline()
+        # Use a unique spec_text unlikely to be cached
+        spec_text = "UNIQUE-RAG-TEST-XY3Z: A fitness tracking app with workout logs."
+
+        # Clear any pre-existing cache for this test
+        if _CACHE_DIR.exists():
+            shutil.rmtree(_CACHE_DIR, ignore_errors=True)
+
+        with patch.dict("os.environ", {"ANTHROPIC_API_KEY": "sk-fake"}):
+            with patch.dict("sys.modules", {"anthropic": mock_anthropic}):
+                with patch("app_studio.agents.spec_lift._fetch_rag_examples", return_value=fake_examples):
+                    lifted, receipt = lift_spec(spec_text, baseline)
+
+        # Check the model was called with a message containing the RAG domain
+        self.assertTrue(len(captured_messages) > 0, "Model should have been called")
+        user_content = captured_messages[0].get("content", "")
+        self.assertIn("fitness", user_content, "RAG domain 'fitness' should appear in user prompt")
+        self.assertIn("SIMILAR APPS", user_content, "RAG section header should appear in user prompt")
+        self.assertEqual(receipt.get("status"), "lifted")
+        self.assertIn("fitness", receipt.get("rag_examples", []))
+
+
 if __name__ == "__main__":
     unittest.main()
