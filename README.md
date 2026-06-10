@@ -70,7 +70,9 @@ Artifacts:
 - ✅ **Datatable archetype** — 60+ resource-type keywords promote pages to the rich 220+ line datatable template instead of 29-line generic stubs.
 - ✅ **Energy gate (Calibration v2)** — Poisson/NegBinom model on page/integration counts. SHA-verified frozen baseline. Blocks outlier specs statistically.
 - ✅ **Critical Process Spotlight (Phase 5)** — identifies 3-5 critical processes per mission, applies tighter energy SLA, hash-bound visual proof.
-- ✅ **605 tests passing, 0 failures**.
+- ✅ **Domain inference** — `_detect_domain()` scores 8 domain signals (healthcare, food_delivery, fleet, lms, hiring, property, gym, crm). `_complete_domain_pages()` adds standard pages missing from the spec (stem-normalized dedup prevents "patient" / "patients" duplicates).
+- ✅ **100% form_fields coverage** — all 34 datatable corpus patterns have `form_fields` typed field definitions for Add/Edit modal scaffolding.
+- ✅ **632 tests passing, 0 failures** (1 pre-existing skip: Supabase connectivity in test_recall_vault.py).
 
 ## What it doesn't have (remaining gaps)
 
@@ -99,7 +101,7 @@ python -m app_studio build --spec "A task tracker with a Dashboard and Tasks pag
 # Regression harness (run as a module — relative imports require -m)
 python3 -m app_studio.regression.run_all
 
-# Full test suite (605 tests)
+# Full test suite (632 tests)
 python3 -m pytest --tb=short -q
 ```
 
@@ -172,7 +174,7 @@ app_studio/        importable package (pipeline)
 runner/            rig_app_studio.py — RIG-mesh glue (monorepo only)
 cards/             the 1000x build card
 docs/              capability + scraping/data plans
-tests/             605 tests (all green)
+tests/             632 tests (all green)
 examples/          rig-v1000-mission/ reference mission
 ```
 
@@ -193,39 +195,44 @@ static floor, Supabase writes are silently skipped.
 
 ## Handoff — Session State (2026-06-10)
 
-### What was built this session
+### What was built (overnight session 2026-06-09 → 2026-06-10)
 
-**Spec Parser (spec_parser.py)**
+**Phase 36 — Spec Parser v2 (spec_parser.py)**
 - 150+ `_COMMON_PAGES` keyword entries covering 15+ app domains
 - `_MANAGE_VERB_RE` — verb-pattern extraction: "manage orders", "track donations" → page specs
 - Hybrid boundary matching: keywords ≤5 chars use `\bkw\b` regex (prevents "form" → "platform" false match)
 - Plural forms for all critical short keywords (grades, routes, menus, etc.)
 - Stop-word filter for verb pattern to prevent common-word page generation
+- Tests: `tests/test_phase36_spec_parser_v2.py` — 31 tests
 
 **RAG Retriever (retriever.py)**
-- `_stem(word)` — lightweight suffix stemmer: handles plurals (drivers→driver), gerunds (managing→manag), derivations (ations, ments, ers, es, s)
-- Generic domain suppression: patterns with `domain="generic"` or `len(keywords) < 2` cannot displace specific domain matches; they're saved as last-resort fallbacks only
+- `_stem(word)` — lightweight suffix stemmer: handles plurals (drivers→driver), gerunds, derivations
+- Generic domain suppression: patterns with `domain="generic"` or `len(keywords) < 2` cannot displace specific domain matches; saved as last-resort fallbacks only
 
-**RAG Corpus (corpus.py)**
-- `healthcare-appointments` keywords updated to include patient/doctor/physician/clinic/medical/hospital (was: appointment/schedule/booking/slot/calendar/visit — overlapped with booking-list)
-- `booking-list` keywords updated to hospitality-specific terms (was: booking/reservation/appointment/schedule)
-- Added `food-delivery-orders` datatable pattern (keywords: order/delivery/food/customer/driver/restaurant/courier/meal)
-- Added `fleet-vehicles` datatable pattern (keywords: vehicle/driver/fleet/truck/route/plate/fuel/mileage)
-- Added `fleet-drivers` datatable pattern (keywords: driver/fleet/route/delivery/truck/dispatch/license)
+**RAG Corpus Expansion (corpus.py)**
+- `healthcare-appointments` keywords updated to patient/doctor/physician/clinic/medical/hospital
+- `booking-list` keywords updated to hospitality-specific terms
+- Added `food-delivery-orders`, `fleet-vehicles`, `fleet-drivers` datatable patterns
 
 **Route Builder (route_builder.py)**
 - `_DATATABLE_KWS` expanded to 60+ resource-type plurals
 - Plural noun heuristic: page names ending in 's' with ≥5 chars → datatable archetype
-- Appointments/patients/prescriptions now get 220+ line datatable pages instead of 29-line generic
+
+**Phase 37 — Domain Inference (spec_parser.py)**
+- `_DOMAIN_SIGNALS` — frozenset keyword maps for 8 domains: healthcare, food_delivery, fleet, lms, hiring, property, gym, crm
+- `_DOMAIN_PAGES` — standard page tuples per domain added to scaffold when missing from spec
+- `_detect_domain(text)` — scores each domain by signal match count, returns strongest or None
+- `_complete_domain_pages(pages, domain)` — adds missing standard pages with stem-normalized dedup (`_norm_name` strips trailing 's')
+- Tests: `tests/test_phase37_domain_inference.py` — 28 tests (12 unit + 9 unit + 7 integration)
+
+**100% form_fields Coverage (corpus.py)**
+- All 34 datatable patterns now have `form_fields` typed field definitions (was 6/34)
+- Powers Add/Edit modal scaffolding across all domains
 
 **Energy Gate**
-- `baseline_v1.json` SHA: `b973b2d7b3ff40ad06b9863cf8f67d5d1d0d0b3115fd0b645cd9464edad06cde`
-- Tests made distribution-agnostic (dynamically search for blocking count, not hardcoded page numbers)
+- `baseline_v1.json` SHA: `87c7c7869f94a36687188bc99a45f878d08714e30bd8f89c757710e9216ec259`
 
-**Tests**
-- `tests/test_phase36_spec_parser_v2.py` — 31 new tests covering 10 domains
-- All phase 4 + phase 5 energy tests hardened against baseline drift
-- **605 tests, 0 failures**
+**Total: 632 tests, 0 failures** (1 pre-existing skip: Supabase connectivity in test_recall_vault.py)
 
 ### Verified domain resolution
 
@@ -237,16 +244,16 @@ static floor, Supabase writes are silently skipped.
 | lms | "courses assignments grades students" | `students` table |
 | hiring | "employees candidates job applications" | `candidates` table |
 | property_management | "properties tenants leases" | `tenants` table |
-| task_management | "task management todo sprints" | `tasks` table, stat_labels: Total/Completed/In Progress/Overdue |
+| task_management | "task management todo sprints" | `tasks` table |
 | ecommerce | "products inventory orders customers" | `products` table |
 | crm | "leads deals contacts pipeline" | `contacts` table |
 
 ### Next logical improvements
 
-1. **Domain inference in spec_parser**: detect app domain from spec text → ensure complete standard page set is suggested (e.g., healthcare always includes patients + appointments + prescriptions even if not all explicit)
-2. **Form fields in RAG corpus**: most patterns have `table_columns` but sparse `form_fields`. The form/create page templates use `form_fields` from RAG hints. Add these to 10+ domains.
-3. **Multi-page RAG**: `retrieve_top_k_hints(k=3)` could return hints for related pages in the same domain, improving overall scaffold coherence.
-4. **Corpus sync to Supabase**: after adding the 5 new patterns, run `python3 -m app_studio.rigapp.cli corpus build --sources static` to sync them.
+1. **Multi-page RAG**: `retrieve_top_k_hints(k=3)` to return hints for related pages in the same domain, improving scaffold coherence.
+2. **Corpus sync to Supabase**: run `python3 -m app_studio.rigapp.cli corpus build --sources static` to sync new patterns to live DB.
+3. **Component intelligence**: components are template stubs — wire real design tokens and layout decisions into the emitter.
+4. **AI slot execution**: the core is deterministic; wiring an LLM into narrow named slots (copy generation, color token selection) is the next AI-integration tier.
 
 ### Branch and GitHub
 
