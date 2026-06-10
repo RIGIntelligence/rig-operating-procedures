@@ -160,14 +160,36 @@ def _detect_archetype(page: PageSpec) -> str:
         return "kanban"
 
     # Data table / list detection — explicit table keywords
-    if any(kw in combined for kw in ("users", "orders", "transactions",
-                                     "records", "inventory", "data table",
-                                     "spreadsheet")):
+    _DATATABLE_KWS = {
+        "users", "orders", "transactions", "records", "inventory",
+        "data table", "spreadsheet",
+        # Domain resource plurals — each is a typical list/table page
+        "appointments", "patients", "prescriptions", "employees", "candidates",
+        "courses", "lessons", "assignments", "grades", "students", "enrollments",
+        "products", "invoices", "expenses", "tickets", "issues", "projects",
+        "sprints", "milestones", "properties", "tenants", "leases", "requests",
+        "volunteers", "donations", "campaigns", "reports", "integrations",
+        "shipments", "deliveries", "routes", "drivers", "vehicles",
+        "members", "events", "bookings", "reservations", "venues",
+        "articles", "posts", "blogs", "feeds", "notifications",
+        "payments", "subscriptions", "plans", "leads", "deals",
+    }
+    if any(kw in combined for kw in _DATATABLE_KWS):
         return "datatable"
 
     # Data table — page names that are pluralised resource lists
     name_words = set(name.replace("-", " ").split())
     if name_words & {"list", "table", "index", "all", "browse", "directory"}:
+        return "datatable"
+
+    # Heuristic: a page whose name is a bare plural noun (ends in 's', no spaces,
+    # not a verb/adjective) is almost certainly a resource list → datatable.
+    # Exclusions: auth/settings/kanban pages are already caught above.
+    bare_name = name.replace("-", "").replace("_", "").replace(" ", "")
+    if (bare_name.endswith("s")
+            and len(bare_name) >= 5
+            and not any(x in bare_name for x in ("setting", "analytics", "metrics",
+                                                  "status", "address", "process"))):
         return "datatable"
 
     return "generic"

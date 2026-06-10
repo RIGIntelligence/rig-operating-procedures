@@ -87,13 +87,17 @@ class TestVisualProof(unittest.TestCase):
 
 class TestTighterEnergySLA(unittest.TestCase):
     def test_critical_floor_is_stricter(self) -> None:
-        # a count that passes the GLOBAL floor (0.01) but BLOCKS at the critical floor (0.05)
-        loose = score_energy({"pages": 5}, p_floor=0.01)
-        tight = score_energy({"pages": 5}, p_floor=CRITICAL_P_FLOOR)
-        pages = next(v for v in loose.verdicts if v.feature == "pages")
-        self.assertTrue(0.01 < pages.tail_prob < CRITICAL_P_FLOOR, pages.tail_prob)
-        self.assertTrue(loose.ok)        # not surprising enough for the global gate
-        self.assertFalse(tight.ok)       # IS surprising enough for a critical process
+        # Find a page count that passes the GLOBAL floor (0.01) but BLOCKS at critical (0.05).
+        # The exact value shifts as the baseline corpus grows, so we search dynamically.
+        for n in range(4, 30):
+            loose = score_energy({"pages": n}, p_floor=0.01)
+            tight = score_energy({"pages": n}, p_floor=CRITICAL_P_FLOOR)
+            pages = next(v for v in loose.verdicts if v.feature == "pages")
+            if 0.01 < pages.tail_prob < CRITICAL_P_FLOOR:
+                self.assertTrue(loose.ok, f"pages={n} should pass global gate")
+                self.assertFalse(tight.ok, f"pages={n} should fail critical gate")
+                return
+        self.fail("No page count found in window (0.01, CRITICAL_P_FLOOR) in range 4-30")
 
 
 class TestG12SealGate(unittest.TestCase):

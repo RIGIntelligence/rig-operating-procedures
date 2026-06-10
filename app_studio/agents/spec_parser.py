@@ -286,27 +286,231 @@ _NAMED_PAGE_RE = re.compile(
 )
 
 _COMMON_PAGES = {
+    # ── Auth / Identity ───────────────────────────────────────────────
     "login": ("Login", "/login", "Authentication screen"),
     "auth": ("Login", "/login", "Authentication screen"),
     "sign": ("Login", "/login", "Authentication screen"),
     "signup": ("Sign Up", "/signup", "New user registration"),
     "register": ("Sign Up", "/signup", "New user registration"),
+    "forgot": ("Forgot Password", "/forgot-password", "Password recovery"),
+    "reset password": ("Reset Password", "/reset-password", "Set a new password"),
+
+    # ── Core navigation ───────────────────────────────────────────────
     "dashboard": ("Dashboard", "/dashboard", "Main overview and metrics"),
+    "overview": ("Dashboard", "/dashboard", "Main overview and metrics"),
     "home": ("Home", "/", "Landing view"),
     "landing": ("Home", "/", "Landing view"),
     "settings": ("Settings", "/settings", "User preferences and configuration"),
+    "preferences": ("Settings", "/settings", "User preferences"),
     "profile": ("Profile", "/profile", "User profile management"),
-    "task": ("Tasks", "/tasks", "Task management view"),
-    "todo": ("Tasks", "/tasks", "Task list and management"),
-    "list": ("List", "/list", "Item listing view"),
-    "detail": ("Detail", "/detail/:id", "Item detail view"),
-    "form": ("Form", "/form", "Data entry form"),
-    "reports": ("Reports", "/reports", "Analytics and reports"),
-    "analytics": ("Analytics", "/analytics", "Analytics overview"),
+    "account": ("Account", "/account", "Account management"),
     "admin": ("Admin", "/admin", "Administration panel"),
+    "onboarding": ("Onboarding", "/onboarding", "New user onboarding flow"),
     "calendar": ("Calendar", "/calendar", "Calendar and scheduling"),
     "inbox": ("Inbox", "/inbox", "Messages and notifications"),
-    "onboarding": ("Onboarding", "/onboarding", "New user onboarding flow"),
+    "notifications": ("Notifications", "/notifications", "Notification center"),
+    "reports": ("Reports", "/reports", "Analytics and reports"),
+    "analytics": ("Analytics", "/analytics", "Analytics overview"),
+    "search": ("Search", "/search", "Search results"),
+    "help": ("Help", "/help", "Help center"),
+
+    # ── Generic patterns ──────────────────────────────────────────────
+    "task": ("Tasks", "/tasks", "Task management view"),
+    "tasks": ("Tasks", "/tasks", "Task management view"),
+    "todo": ("Tasks", "/tasks", "Task list and management"),
+    "todos": ("Tasks", "/tasks", "Task list and management"),
+    "kanban": ("Board", "/board", "Kanban board"),
+    "board": ("Board", "/board", "Task board"),
+
+    # ── E-commerce / Retail ───────────────────────────────────────────
+    "order": ("Orders", "/orders", "Order management"),
+    "orders": ("Orders", "/orders", "Order management"),
+    "product": ("Products", "/products", "Product catalog"),
+    "products": ("Products", "/products", "Product catalog"),
+    "catalog": ("Catalog", "/catalog", "Product catalog"),
+    "inventory": ("Inventory", "/inventory", "Inventory management"),
+    "cart": ("Cart", "/cart", "Shopping cart"),
+    "carts": ("Cart", "/cart", "Shopping cart"),
+    "checkout": ("Checkout", "/checkout", "Checkout flow"),
+    "shipping": ("Shipping", "/shipping", "Shipping management"),
+    "payment": ("Payments", "/payments", "Payment processing"),
+    "invoice": ("Invoices", "/invoices", "Invoice management"),
+    "invoices": ("Invoices", "/invoices", "Invoice management"),
+    "refund": ("Refunds", "/refunds", "Refund management"),
+
+    # ── CRM / Sales ───────────────────────────────────────────────────
+    "customer": ("Customers", "/customers", "Customer management"),
+    "customers": ("Customers", "/customers", "Customer management"),
+    "contact": ("Contacts", "/contacts", "Contact management"),
+    "contacts": ("Contacts", "/contacts", "Contact management"),
+    "lead": ("Leads", "/leads", "Lead management"),
+    "leads": ("Leads", "/leads", "Lead management"),
+    "deal": ("Deals", "/deals", "Deal pipeline"),
+    "deals": ("Deals", "/deals", "Deal pipeline"),
+    "pipeline": ("Pipeline", "/pipeline", "Sales pipeline"),
+    "opportunity": ("Opportunities", "/opportunities", "Opportunity tracking"),
+
+    # ── HR / People ───────────────────────────────────────────────────
+    "employee": ("Employees", "/employees", "Employee management"),
+    "employees": ("Employees", "/employees", "Employee management"),
+    "team": ("Team", "/team", "Team management"),
+    "staff": ("Staff", "/staff", "Staff management"),
+    "candidate": ("Candidates", "/candidates", "Candidate tracking"),
+    "candidates": ("Candidates", "/candidates", "Candidate tracking"),
+    "applicant": ("Applicants", "/applicants", "Applicant management"),
+    "payroll": ("Payroll", "/payroll", "Payroll management"),
+    "leave": ("Leave", "/leave", "Leave management"),
+    "attendance": ("Attendance", "/attendance", "Attendance tracking"),
+
+    # ── Content / Blog ────────────────────────────────────────────────
+    "article": ("Articles", "/articles", "Article management"),
+    "articles": ("Articles", "/articles", "Article management"),
+    "post": ("Posts", "/posts", "Post management"),
+    "posts": ("Posts", "/posts", "Post management"),
+    "blog": ("Blog", "/blog", "Blog management"),
+    "blogs": ("Blog", "/blog", "Blog management"),
+    "content": ("Content", "/content", "Content management"),
+    "media": ("Media", "/media", "Media library"),
+
+    # ── Health / Medical ──────────────────────────────────────────────
+    "patient": ("Patients", "/patients", "Patient management"),
+    "patients": ("Patients", "/patients", "Patient management"),
+    "appointment": ("Appointments", "/appointments", "Appointment scheduling"),
+    "appointments": ("Appointments", "/appointments", "Appointment scheduling"),
+    "prescription": ("Prescriptions", "/prescriptions", "Prescription management"),
+    "prescriptions": ("Prescriptions", "/prescriptions", "Prescription management"),
+    "medical record": ("Records", "/records", "Medical records"),
+    "medical records": ("Records", "/records", "Medical records"),
+
+    # ── Delivery / Logistics ──────────────────────────────────────────
+    "driver": ("Drivers", "/drivers", "Driver management"),
+    "drivers": ("Drivers", "/drivers", "Driver management"),
+    "delivery": ("Deliveries", "/deliveries", "Delivery tracking"),
+    "deliveries": ("Deliveries", "/deliveries", "Delivery tracking"),
+    "shipment": ("Shipments", "/shipments", "Shipment tracking"),
+    "shipments": ("Shipments", "/shipments", "Shipment tracking"),
+    "route": ("Routes", "/routes", "Route management"),
+    "routes": ("Routes", "/routes", "Route management"),
+    "dispatch": ("Dispatch", "/dispatch", "Dispatch management"),
+
+    # ── Food / Restaurant ─────────────────────────────────────────────
+    "menu": ("Menu", "/menu", "Menu management"),
+    "menus": ("Menu", "/menu", "Menu management"),
+    "restaurant": ("Restaurants", "/restaurants", "Restaurant management"),
+    "reservation": ("Reservations", "/reservations", "Reservation management"),
+    "reservations": ("Reservations", "/reservations", "Reservation management"),
+    "table": ("Tables", "/tables", "Table management"),
+
+    # ── Finance / Accounting ──────────────────────────────────────────
+    "transaction": ("Transactions", "/transactions", "Transaction history"),
+    "transactions": ("Transactions", "/transactions", "Transaction history"),
+    "expense": ("Expenses", "/expenses", "Expense tracking"),
+    "expenses": ("Expenses", "/expenses", "Expense tracking"),
+    "budget": ("Budget", "/budget", "Budget management"),
+    "revenue": ("Revenue", "/revenue", "Revenue analytics"),
+    "subscription": ("Subscriptions", "/subscriptions", "Subscription management"),
+
+    # ── Education / LMS ───────────────────────────────────────────────
+    "course": ("Courses", "/courses", "Course management"),
+    "courses": ("Courses", "/courses", "Course management"),
+    "student": ("Students", "/students", "Student management"),
+    "students": ("Students", "/students", "Student management"),
+    "lesson": ("Lessons", "/lessons", "Lesson management"),
+    "assignment": ("Assignments", "/assignments", "Assignment tracking"),
+    "grade": ("Grades", "/grades", "Grade management"),
+    "grades": ("Grades", "/grades", "Grade management"),
+    "enrollment": ("Enrollment", "/enrollment", "Enrollment management"),
+    "enrollments": ("Enrollment", "/enrollment", "Enrollment management"),
+
+    # ── Project / Workspace ───────────────────────────────────────────
+    "project": ("Projects", "/projects", "Project management"),
+    "projects": ("Projects", "/projects", "Project management"),
+    "sprint": ("Sprints", "/sprints", "Sprint planning"),
+    "ticket": ("Tickets", "/tickets", "Ticket management"),
+    "tickets": ("Tickets", "/tickets", "Ticket management"),
+    "issue": ("Issues", "/issues", "Issue tracking"),
+    "issues": ("Issues", "/issues", "Issue tracking"),
+    "milestone": ("Milestones", "/milestones", "Milestone tracking"),
+    "workspace": ("Workspace", "/workspace", "Workspace management"),
+
+    # ── Real Estate / Property ────────────────────────────────────────
+    "property": ("Properties", "/properties", "Property listings"),
+    "properties": ("Properties", "/properties", "Property listings"),
+    "tenant": ("Tenants", "/tenants", "Tenant management"),
+    "tenants": ("Tenants", "/tenants", "Tenant management"),
+    "lease": ("Leases", "/leases", "Lease management"),
+    "leases": ("Leases", "/leases", "Lease management"),
+    "listing": ("Listings", "/listings", "Listing management"),
+
+    # ── Social / Community ────────────────────────────────────────────
+    "member": ("Members", "/members", "Member management"),
+    "members": ("Members", "/members", "Member management"),
+    "community": ("Community", "/community", "Community hub"),
+    "forum": ("Forum", "/forum", "Forum and discussions"),
+    "message": ("Messages", "/messages", "Message center"),
+    "chat": ("Chat", "/chat", "Chat interface"),
+    "feed": ("Feed", "/feed", "Activity feed"),
+    "follower": ("Followers", "/followers", "Follower management"),
+
+    # ── Support / Service ─────────────────────────────────────────────
+    "support": ("Support", "/support", "Customer support"),
+    "request": ("Requests", "/requests", "Request management"),
+    "requests": ("Requests", "/requests", "Request management"),
+    "feedback": ("Feedback", "/feedback", "Feedback collection"),
+    "survey": ("Surveys", "/surveys", "Survey management"),
+
+    # ── Events / Booking ─────────────────────────────────────────────
+    "event": ("Events", "/events", "Event management"),
+    "events": ("Events", "/events", "Event management"),
+    "booking": ("Bookings", "/bookings", "Booking management"),
+    "bookings": ("Bookings", "/bookings", "Booking management"),
+    "slot": ("Availability", "/availability", "Slot management"),
+    "slots": ("Availability", "/availability", "Slot management"),
+    "venue": ("Venues", "/venues", "Venue management"),
+    "venues": ("Venues", "/venues", "Venue management"),
+
+    # ── Gaming / Crypto ──────────────────────────────────────────────
+    "player": ("Players", "/players", "Player management"),
+    "players": ("Players", "/players", "Player management"),
+    "leaderboard": ("Leaderboard", "/leaderboard", "Rankings and scores"),
+    "achievement": ("Achievements", "/achievements", "Achievement system"),
+    "achievements": ("Achievements", "/achievements", "Achievement system"),
+    "wallet": ("Wallet", "/wallet", "Wallet management"),
+    "asset": ("Assets", "/assets", "Asset management"),
+    "assets": ("Assets", "/assets", "Asset management"),
+    "nft": ("NFTs", "/nfts", "NFT collection"),
+    "nfts": ("NFTs", "/nfts", "NFT collection"),
+
+    # ── Fitness / Social ─────────────────────────────────────────────
+    "workout": ("Workouts", "/workouts", "Workout tracking"),
+    "workouts": ("Workouts", "/workouts", "Workout tracking"),
+    "followers": ("Followers", "/followers", "Follower management"),
+    "following": ("Following", "/following", "Following management"),
+    "alert": ("Alerts", "/alerts", "Alert management"),
+    "alerts": ("Alerts", "/alerts", "Alert management"),
+    "notification": ("Notifications", "/notifications", "Notification center"),
+    "notifications": ("Notifications", "/notifications", "Notification center"),
+
+    # ── Nonprofit / Volunteer ────────────────────────────────────────
+    "volunteer": ("Volunteers", "/volunteers", "Volunteer management"),
+    "volunteers": ("Volunteers", "/volunteers", "Volunteer management"),
+    "donation": ("Donations", "/donations", "Donation management"),
+    "donations": ("Donations", "/donations", "Donation management"),
+
+    # ── Marketing ────────────────────────────────────────────────────
+    "campaign": ("Campaigns", "/campaigns", "Campaign management"),
+    "campaigns": ("Campaigns", "/campaigns", "Campaign management"),
+    "email": ("Email", "/email", "Email management"),
+    "audience": ("Audience", "/audience", "Audience segmentation"),
+    "report": ("Reports", "/reports", "Marketing reports"),
+    "reports": ("Reports", "/reports", "Reports and analytics"),
+    "integration": ("Integrations", "/integrations", "Third-party integrations"),
+    "integrations": ("Integrations", "/integrations", "Third-party integrations"),
+
+    # ── Messaging ────────────────────────────────────────────────────
+    "messages": ("Messages", "/messages", "Message center"),
+    "messaging": ("Messages", "/messages", "Messaging system"),
+    "inbox": ("Inbox", "/inbox", "Message inbox"),
 }
 
 
@@ -316,6 +520,14 @@ def _pascal(name: str) -> str:
     return "".join(p.title() for p in parts if p)
 
 
+_MANAGE_VERB_RE = re.compile(
+    # Word-boundary anchors prevent matching inside longer words (e.g. "re-view" in "review")
+    r'\b(?:manage|track|monitor|handle|browse|list|create|edit|add|share|upload|submit)\b\s+'
+    r'(?:and\s+\w+\s+)?([a-z][a-z0-9\s\-]{2,30}?)(?:\s+(?:and|,|\.)|$)',
+    re.IGNORECASE,
+)
+
+
 def _extract_pages(text: str) -> list[PageSpec]:
     """Extract page specs from text."""
     pages: list[PageSpec] = []
@@ -323,9 +535,26 @@ def _extract_pages(text: str) -> list[PageSpec]:
 
     text_lower = text.lower()
 
-    # 1. Check for known page keywords
-    for kw, (title, route, desc) in _COMMON_PAGES.items():
-        if kw in text_lower and route not in seen_routes:
+    # Sort COMMON_PAGES keys by length descending so multi-word keys match first
+    # (e.g. "medical record" before "record")
+    sorted_kws = sorted(_COMMON_PAGES.keys(), key=len, reverse=True)
+
+    # Short keywords (<= 5 chars) that commonly appear as substrings in unrelated words
+    # get word-boundary matching; all others use fast substring matching.
+    _BOUNDARY_KWS = frozenset(kw for kw in _COMMON_PAGES if len(kw) <= 5)
+    _kw_patterns: dict[str, re.Pattern[str]] = {
+        kw: re.compile(r'\b' + re.escape(kw) + r'\b', re.IGNORECASE)
+        for kw in _BOUNDARY_KWS
+    }
+
+    # 1. Check for known page keywords (longest match first)
+    for kw in sorted_kws:
+        title, route, desc = _COMMON_PAGES[kw]
+        if kw in _BOUNDARY_KWS:
+            matched = bool(_kw_patterns[kw].search(text_lower))
+        else:
+            matched = kw in text_lower
+        if matched and route not in seen_routes:
             comp = _pascal(title) if not title[0].isdigit() else "Page" + _pascal(title)
             pages.append(PageSpec(
                 name=kw,
@@ -336,7 +565,39 @@ def _extract_pages(text: str) -> list[PageSpec]:
             ))
             seen_routes.add(route)
 
-    # 2. Regex-based extraction for anything missed
+    # 2. "manage/track/view/list X" pattern — catches domain nouns not in COMMON_PAGES
+    for m in _MANAGE_VERB_RE.finditer(text):
+        raw = m.group(1).strip().lower()
+        raw_clean = re.sub(r'\s+', ' ', raw).strip(",. ")
+        if len(raw_clean) < 3:
+            continue
+        # Skip stop words and already-matched keywords
+        stop = {"the", "and", "for", "this", "that", "their", "from", "with",
+                "where", "when", "how", "what", "all", "any", "each", "them",
+                "can", "will", "new", "old", "its", "app", "data", "user", "users"}
+        if raw_clean in stop:
+            continue
+        # Check if this phrase maps to a known keyword
+        matched_known = False
+        for kw in sorted_kws:
+            if raw_clean in kw or kw in raw_clean:
+                matched_known = True
+                break
+        if matched_known:
+            continue
+        route = "/" + _slugify(raw_clean)
+        if route not in seen_routes and len(route) > 2:
+            title = raw_clean.title()
+            pages.append(PageSpec(
+                name=raw_clean,
+                title=title,
+                component_name=_pascal(title),
+                route_path=route,
+                description=f"{title} management",
+            ))
+            seen_routes.add(route)
+
+    # 3. Regex-based extraction for anything missed (explicit page/screen/view keywords)
     for m in _PAGE_INDICATOR_RE.finditer(text):
         raw = m.group(1).strip().lower()
         raw_clean = re.sub(r'\s+', ' ', raw).strip(",. ")
