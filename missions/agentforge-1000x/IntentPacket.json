@@ -1,0 +1,25 @@
+{
+  "packet": "IntentPacket",
+  "missionId": "agentforge-1000x",
+  "owner": "Mike Rodgers",
+  "objective": "Evolve AgentForge into a sellable RIG product on three composed systems: (1) the Supabase active brain \u2014 extend the EXISTING rigapp corpus pipeline (db_available, 125 RAG patterns) with scheduled scrape jobs (Edge Functions + pg_cron) that hunt best-in-ecosystem agents, workflows, and doctrine knowledge with a scored GEV intake; (2) harness-agnostic swarm definitions stored as data in the brain, executed via a Claude Code adapter first; (3) the existing AgentForge app (~/agentforge React Flow cortex) upgraded into the product surface, with RIG Operating Procedures (IQRSQPI, EVOLVE, energy gates, ProofPackets) embedded as the only executable build path.",
+  "successCriteria": [
+    "THE METRIC stage 1: our own application builds (TransformFit, recruiting, RIG GTM) run end-to-end through AgentForge",
+    "THE METRIC stage 2: one external design partner runs a real build through AgentForge and pays or signs",
+    "Supabase brain answers queries for agents/workflows/doctrine with GEV-scored, promoted-only corpus rows",
+    "Scrape jobs run on Supabase itself (Edge Functions + pg_cron), unattended, with promotion-rate telemetry",
+    "Swarm specs execute through the Claude Code adapter with RIG OP gates (packet chain, energy, proof) enforced",
+    "Master plan phases each have a written done-test; no phase advances without its gate"
+  ],
+  "nonGoals": [
+    "Tribal/industry knowledge scraping (HN/Reddit/blogs/YouTube) \u2014 Phase 2, own grill first",
+    "Hermes/Aider/Codex swarm adapters \u2014 later phases",
+    "Pricing/packaging design \u2014 Phase 3 grill",
+    "Building a second corpus pipeline \u2014 extend rigapp corpus, never duplicate it",
+    "Public deploy of anything this mission without Gate-D typed approval"
+  ],
+  "routeNotes": {
+    "primary": "local-first app + Supabase as hosted brain and job runner",
+    "fallback": "local SQLite mirror of corpus for offline work"
+  }
+}

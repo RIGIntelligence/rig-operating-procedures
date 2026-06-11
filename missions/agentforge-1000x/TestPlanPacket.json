@@ -1,0 +1,41 @@
+{
+  "packet": "TestPlanPacket",
+  "missionId": "agentforge-1000x",
+  "checks": [
+    {
+      "id": "green-corpus-promotion",
+      "command": "python3 -m unittest tests.test_corpus_promotion tests.test_gev_intake",
+      "expected": "exit 0: staged rows invisible to retrieval; promotions seal proof rows; GPL fixture blocked"
+    },
+    {
+      "id": "red-writer-honesty",
+      "command": "python3 -m unittest tests.test_corpus_writer -k test_planted_bad_record_savepoint_and_readback",
+      "expected": "planted bad record does NOT roll back the batch; reported counts match SELECT read-back exactly"
+    },
+    {
+      "id": "red-secrets-block",
+      "command": "python3 -m unittest tests.test_repo_indexer -k test_secret_repos_blocked",
+      "expected": "indexer pointed at rig-secrets/RIG-Vault exits BLOCKED with zero rows written"
+    },
+    {
+      "id": "green-swarm-roundtrip",
+      "command": "cd ~/agentforge && python3 -m pytest tests/test_swarm_spec_v1.py tests/test_cc_adapter.py",
+      "expected": "graph IR round-trips losslessly; adapter seals proof before side effects; Verifier-Capture halts same-family verify"
+    },
+    {
+      "id": "red-product-security",
+      "command": "cd ~/agentforge && python3 -m pytest tests/test_product_security.py",
+      "expected": "unauthenticated requests rejected on every route; non-loopback bind with terminal route present fails closed"
+    },
+    {
+      "id": "green-hermetic-invariant",
+      "command": "cd ~/agentforge && make test",
+      "expected": "existing hermetic suite (claimed 1977 tests \u2014 re-verify count first run) stays green untouched through all phases"
+    },
+    {
+      "id": "green-chain-harness",
+      "command": "python3 -m app_studio.checks.rig_v1000_harness missions/agentforge-1000x",
+      "expected": "packet chain verifies end-to-end at mission close"
+    }
+  ]
+}

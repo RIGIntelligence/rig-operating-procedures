@@ -1,0 +1,11 @@
+{
+  "packet": "EvolveRoutePacket",
+  "missionId": "agentforge-1000x",
+  "route": "B3",
+  "reason": "Brownfield change across two existing repos and a live database: extends the working rigapp corpus pipeline (live Supabase tables with 150 rows in production retrieval), modifies AgentForge's API/runtime/web surfaces, and converges existing workflow schemas. Not B2 (not additive-greenfield: live retrieval paths and 185 existing test files are touched); not B4 (no destructive migration: all schema changes are expand-only with staged promotion, and the existing tables/columns are preserved). B3 obligations honored: characterization tests before modification (writer/retriever behavior pinned in p0), expand-contract column additions, typed approval before outward deploys.",
+  "plannedOutwardActions": [
+    "Supabase migration apply + Edge Function deploy (Gate-D)",
+    "Design-partner deploy + outreach (Gate-D, phase p8)"
+  ],
+  "riskBand": "B3-brownfield"
+}

@@ -1,0 +1,6 @@
+{
+  "schema": "rig-mission/1",
+  "missionId": "agentforge-1000x",
+  "objective": "AgentForge 1000x: sellable RIG product \u2014 Supabase active brain (scrape jobs for agents/workflows/doctrine), harness-agnostic swarm specs with Claude Code adapter, existing AgentForge app as product surface. Metric: dogfood own builds, then 1 external design partner signs.",
+  "owner": "mike"
+}

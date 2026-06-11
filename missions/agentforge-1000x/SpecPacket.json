@@ -1,0 +1,68 @@
+{
+  "packet": "SpecPacket",
+  "missionId": "agentforge-1000x",
+  "acceptanceCriteria": [
+    "Brain: corpus retrieval serves ONLY rows with status='promoted'; staged/rejected rows are invisible to generation paths",
+    "Brain: every promotion writes a GEV verdict (deterministic score + LLM doctrine-rubric eval) and seals a proof_packets row; promotion rate is reported, volume is telemetry",
+    "Brain: scrape jobs run unattended on a two-lane architecture \u2014 Lane A: Supabase pg_cron + pg_net -> Edge Functions for network-reachable sources; Lane B: scheduled local worker (launchd) for the 62 private local clones \u2014 both honoring kill_switch and cost_cap from corpus_sources and writing scrape_runs rows with counts read back from the DB",
+    "Brain: sensitivity column (public|internal|private|restricted) private-by-default on all corpus tables; own-repo content defaults internal; restricted rows never sync to hosted Supabase; rig-secrets and RIG-Vault are hard-excluded from indexing",
+    "Brain: license is a deterministic NOT-NULL intake gate (MIT/Apache/BSD whitelist) on any row eligible for promotion into generation paths",
+    "Brain: embeddings live on a chunks table (per-chunk vectors, configurable dimension/provider), with tsvector retrieval as the degrade ladder",
+    "Swarms: swarm specs are versioned rows in swarm_specs (schema v1 converging AgentForge graph IR + SWARM.yaml + claude-swarm patterns) containing zero harness-specific required fields",
+    "Swarms: the Claude Code adapter registers through the existing studio/dispatch.py register_executor seam; gate values are computed by Python helpers reading artifacts, never self-reported by the model; a ProofPacket row seals BEFORE any side-effecting node",
+    "Swarms: evaluator and verifier run as separate sessions; verifier is blind to chat history; B3/B4 or external side effects halt into approval_queue and resume only on typed Gate-D approval",
+    "Product: every API route requires Supabase Auth JWT; api/terminal_ws.py is deleted from the product surface (dev-mode loopback-only if retained at all); CORS locked; non-loopback bind with the terminal route present is a hard test failure",
+    "Product: the packet-chain rail renders Intent->...->Proof per mission and disables launch on any stage without a sealed inbound packet (fail-closed as UI affordance)",
+    "Product: staging->promotion kanban, scrape_runs ledger with verified counts, approval-queue UI with typed-phrase modal, energy gauges with frozen theta readouts, B1-B4 risk badges",
+    "METRIC stage 1 (dogfood): the FIRST dogfood mission is this mission's own Phase 1 build run through AgentForge + RIG OP gates, followed by one TransformFit or recruiting-app build; both produce sealed proof chains visible in-product",
+    "METRIC stage 2 (partner): one external design partner runs a real build end-to-end and pays or signs an LOI; partner #1 may run single-tenant-per-deploy (full multi-tenant RLS may follow, scoped at Phase 4)"
+  ],
+  "deterministicBoundary": {
+    "deterministic": [
+      "versioned DDL migrations (migrations/ dir, replayable on scratch DB)",
+      "staging->promotion status machine and retrieval filter",
+      "deterministic GEV score: stars, license whitelist, tests-exist, README quality, recency, dedup-distance \u2014 computed in Python from artifacts, LLM never eyeballs counts",
+      "license whitelist gate; sensitivity defaults; rig-secrets/RIG-Vault exclusion list; canonical-repo alias map",
+      "writer per-record savepoints with read-back counts",
+      "gate expressions evaluated by helper code reading artifacts",
+      "ProofPacket/RevokePacket hash chains and append-only enforcement (REVOKE UPDATE/DELETE)",
+      "scrape_runs accounting, kill switches, cost caps, pg_cron schedules"
+    ],
+    "agentic": [
+      "LLM doctrine-rubric evaluation inside GEV intake (temp=0, schema-forced, cross-family from generator)",
+      "A3/A4 swarm node execution via the Claude Code adapter",
+      "research/synthesis stages of missions run through AgentForge"
+    ]
+  },
+  "plannedOutwardActions": [
+    "Supabase schema migrations and Edge Function deploys to the existing project (Gate-D approval before first deploy)",
+    "GitHub API reads with repo-scoped token (read-only; no pushes this mission)"
+  ],
+  "criticalCapabilities": [
+    {
+      "id": "staged-intake-no-poisoning",
+      "statement": "Retrieval serves promoted rows only: a planted staged/rejected row never appears in any retrieval or generation path",
+      "verifyCommand": "python3 -m unittest tests.test_corpus_promotion -k test_staged_row_invisible_to_retrieval"
+    },
+    {
+      "id": "honest-writer-counts",
+      "statement": "Intake writer survives a planted bad record with per-record savepoints and reports counts read back from the DB, not loop counters",
+      "verifyCommand": "python3 -m unittest tests.test_corpus_writer -k test_planted_bad_record_savepoint_and_readback"
+    },
+    {
+      "id": "swarm-adapter-proof-before-act",
+      "statement": "A swarm spec executes through the Claude Code adapter with a ProofPacket sealed before any side-effecting node and gate values computed by helpers",
+      "verifyCommand": "python3 -m unittest tests.test_cc_adapter -k test_proof_seals_before_side_effect"
+    },
+    {
+      "id": "secure-product-surface",
+      "statement": "Every route rejects unauthenticated requests; non-loopback bind with terminal route present fails closed",
+      "verifyCommand": "python3 -m unittest tests.test_product_security -k test_auth_required_and_terminal_blocked"
+    },
+    {
+      "id": "secrets-never-indexed",
+      "statement": "The own-repo indexer pointed at rig-secrets or RIG-Vault BLOCKS and indexes nothing",
+      "verifyCommand": "python3 -m unittest tests.test_repo_indexer -k test_secret_repos_blocked"
+    }
+  ]
+}

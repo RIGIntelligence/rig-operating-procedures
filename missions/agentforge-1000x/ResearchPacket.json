@@ -1,0 +1,86 @@
+{
+  "packet": "ResearchPacket",
+  "missionId": "agentforge-1000x",
+  "claims": [
+    {
+      "claim": "The doctrine corpus converges on one prime law: no packet, no progress; no proof, no integrate; missing receipt = BLOCKED never PASS. This is the executable-path constraint AgentForge must encode in its UI and runtime.",
+      "source": "BUILD CARD \u2014 RIG Agent OS v2 (Recall export); RESEARCH-FULL.json finding 1",
+      "confidence": 0.95
+    },
+    {
+      "claim": "ProofPacket is fully specified with content-addressed 7-step seal and explicit Postgres DDL including REVOKE UPDATE/DELETE \u2014 it ports verbatim to Supabase; RevokePacket is its append-only inverse that fails closed unless restored_proof_hash references a sealed proof.",
+      "source": "PROTOCOL CARD \u2014 ProofPacket Seal; PROTOCOL CARD \u2014 RevokePacket",
+      "confidence": 0.95
+    },
+    {
+      "claim": "Swarms are already specified as data, not prompts: SWARM.yaml registry entries (id, owned_process, io packets, bms_ceiling, roles by file-ownership with may/may-not, gate with frozen theta, replay_tests), with the harness explicitly separated and fungible \u2014 confirming the harness-agnostic-spec decision.",
+      "source": "BUILD CARD \u2014 RIG Process-Expert Swarms; SWARM BUILD CARD \u2014 GEV; Swarm Agent Doctrine v2",
+      "confidence": 0.92
+    },
+    {
+      "claim": "AgentForge core is reusable as the swarm-spec substrate today: graph IR with BMS modes, gates, SOPs, IO ports and nothing Claude-specific; 72 workflows / 685 nodes / 337 SOPs / 143 ProofPackets on disk; HMAC-signed hash-chained proof ledger already implemented.",
+      "source": "Local audit of /Users/mikerodgers/agentforge (core/src/agentforge/graph/models.py)",
+      "confidence": 0.95
+    },
+    {
+      "claim": "The execution seam exists but no real runner was ever wired: compiler runs A1 real / A2 via injected LLMClient; A3/A4 return mode_not_executable; studio/dispatch.py register_executor + studio/swarm_executor.py is the fail-closed dependency-injected Executor contract a Claude Code adapter plugs into.",
+      "source": "Local audit of agentforge compiler/compiler.py, studio/dispatch.py, studio/swarm_executor.py",
+      "confidence": 0.93
+    },
+    {
+      "claim": "AgentForge's #1 sellable-product blocker is security: api/terminal_ws.py is an unauthenticated PTY shell (root-equivalent if exposed), the API has zero auth, CORS allows Origin null; run.py currently refuses non-loopback binds by doctrine.",
+      "source": "Local audit of agentforge api/terminal_ws.py, run.py",
+      "confidence": 0.95
+    },
+    {
+      "claim": "The rigapp corpus pipeline is a working Supabase spine to EXTEND, not replace: live tables rag_patterns (125 rows) + recall_vault (25 rows), idempotent upserts, offline-degrade, tsvector retrieval, corpus build|status CLI \u2014 but it lacks staging\u2192promotion, GEV scoring, embeddings/pgvector, and versioned DDL.",
+      "source": "Local audit of rig-operating-procedures app_studio/db.py, scrapers/, rag/retriever.py; live corpus status db_available:true",
+      "confidence": 0.95
+    },
+    {
+      "claim": "The corpus writer violates proof-not-assertion: 'inserted' counts are execute attempts not DB reality, and one bad record silently rolls back the ENTIRE batch while still reporting 'upserted: N' \u2014 must be fixed (per-record savepoints + read-back counts) before it becomes the intake spine.",
+      "source": "Local audit of app_studio/scrapers/writer.py",
+      "confidence": 0.9
+    },
+    {
+      "claim": "Anything upserted into rag_patterns is immediately live in retrieval \u2014 adding new scrapers before a staging\u2192promotion lifecycle directly poisons app generation. Sequencing constraint: migrations + staging columns land before any new scraper.",
+      "source": "Local audit of app_studio/rag/retriever.py + writer.py",
+      "confidence": 0.92
+    },
+    {
+      "claim": "Supabase-side jobs (pg_cron + Edge Functions via pg_net) can only reach public/network sources; the own-repo indexer needs a scheduled LOCAL worker because 69 of 107 rodgemd1-lgtm repos are private and 7 of the top-10 priority repos must be read from the 62 local clones \u2014 a two-lane job architecture is required.",
+      "source": "GitHub inventory audit (gh repo list rodgemd1-lgtm); workflow critique HIGH-1",
+      "confidence": 0.9
+    },
+    {
+      "claim": "Own-repo indexing requires: canonical-repo alias map (8 duplicate clusters e.g. persona-os x3, design-studio x4), git-log-derived staleness (pushedAt broken by a mass mirror event ~17 days ago), and hard exclusion of rig-secrets / RIG-Vault from indexing.",
+      "source": "GitHub inventory audit",
+      "confidence": 0.9
+    },
+    {
+      "claim": "The memory doctrine prescribes the privacy and governance model the brain must adopt: sensitivity enum (public|internal|private|restricted) private-by-default, proposals-only durable writes, per-agent permission matrix mapping to Supabase RLS \u2014 currently absent from the corpus schema and from the single-DSN access path.",
+      "source": "RIG OS MEMORY ARCHITECTURE \u2014 Master Build Card; workflow critique HIGH-2/MED-3",
+      "confidence": 0.88
+    },
+    {
+      "claim": "claude-swarm (affaan-m) supplies the closest existing adapter pattern: swarm.yaml agent types, topological scheduling, file-conflict detection, budget/retry caps, per-agent cost tracking, session replay \u2014 adopt its mechanics inside the adapter, not as the engine.",
+      "source": "affaan-m claude-swarm doc (Recall export)",
+      "confidence": 0.88
+    },
+    {
+      "claim": "License hygiene is a sellable-product legal gate: the existing github scraper stores license='' while doctrine mandates MIT/Apache/BSD whitelist \u2014 GPL-derived content could flow into generated client scaffolds; license must be a deterministic NOT-NULL intake gate.",
+      "source": "Local audit of app_studio/scrapers/github.py; data-plan doctrine; workflow critique gap 8",
+      "confidence": 0.9
+    },
+    {
+      "claim": "EVOLVE risk is computed not guessed (per-profile weighted energy formulas with hard ceiling E=infinity on irreversible-without-backup / secret-in-commit / untested-path-to-prod / side-effect-without-approval) \u2014 these formulas drive the B1-B4 badges and approval depth in the product UI.",
+      "source": "BUILD CARD \u2014 EVOLVE Harness",
+      "confidence": 0.9
+    },
+    {
+      "claim": "Whole-doc single embeddings are insufficient: the memory doctrine prescribes a chunk schema; the brain needs a chunks table with per-chunk embeddings and a chunking policy rather than one vector per row.",
+      "source": "RIG OS MEMORY ARCHITECTURE; workflow critique MED-4",
+      "confidence": 0.85
+    }
+  ]
+}

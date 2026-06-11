@@ -1,0 +1,44 @@
+{
+  "packet": "QuestionLedgerPacket",
+  "missionId": "agentforge-1000x",
+  "grillLoops": [
+    {
+      "cycle": 1,
+      "questions": [
+        "What is the ONE locked deliverable for this session?",
+        "What does 'real application' mean \u2014 where does AgentForge live and who reaches it?",
+        "What exactly do the Supabase scrape jobs hunt in v1?"
+      ],
+      "answers": [
+        "Master plan only \u2014 full IQRSQPI, no build code this session. Rejected: building substrate/app/swarms today (four-product drift risk).",
+        "Local-first app + Supabase ACTIVE brain: Supabase is not passive storage \u2014 Edge Functions + pg_cron run scrape/ingest jobs server-side 24/7. Rejected: fully hosted SaaS (breaks Local/LAN-first doctrine); fully local DB (no always-on shared brain).",
+        "Three named source classes only: (1) GitHub agent ecosystem \u2014 top-starred agent/subagent/workflow repos + curated awesome-lists (Claude Code subagents, CrewAI, LangGraph, swarm frameworks); (2) all rodgemd1-lgtm repos indexed for agents/skills/workflows/doctrines; (3) the 122 Recall export docs seeded as doctrine corpus. Tribal/industry knowledge deferred to Phase 2 with its own grilled source list."
+      ]
+    },
+    {
+      "cycle": 2,
+      "questions": [
+        "Who is AgentForge 1000x FOR?",
+        "What proves '1000x better' \u2014 THE METRIC in buyer terms?",
+        "What is the v1 swarm execution runtime AgentForge orchestrates?"
+      ],
+      "answers": [
+        "Sellable RIG product from day one \u2014 Mike explicitly rejected the Mike-only cockpit recommendation knowing the cost: auth, tenancy, onboarding, product polish all in scope.",
+        "Two-stage: (1) dogfood gate \u2014 our own application builds (TransformFit, recruiting app, RIG GTM) run through AgentForge end-to-end; (2) sale proof \u2014 ONE external design partner runs a real build through it and pays or signs. Banned working-metrics: feature count, agent count, scraped-repo count.",
+        "Harness-agnostic swarm spec (RIG Agent OS packet format) stored as data in the brain; thin Claude Code adapter executes v1; Hermes/Aider/Codex adapters later. Scraped CrewAI/LangGraph/claude-swarm patterns land as data, not bolted-in frameworks. Rejected: adopting an OSS framework as engine; Hermes-first (0 sessions in coach data)."
+      ]
+    },
+    {
+      "cycle": 3,
+      "questions": [
+        "What quality gate makes a scraped agent/workflow 'best' enough to enter the brain?",
+        "How does this mission rank against the active IdeaWake/Coby engagement?"
+      ],
+      "answers": [
+        "Scored GEV intake: deterministic score (stars, recency, maintenance, license) + LLM evaluation against the doctrine rubric (real gates? proof discipline? clear role contract?). Above threshold promotes to corpus; below stays in raw staging. Promotion rate is the metric; volume is telemetry only.",
+        "Default (flagged for Mike at plan approval): AgentForge runs in background/overnight lanes and never starves IdeaWake deliverables \u2014 L5 scope-rank protection."
+      ]
+    }
+  ],
+  "openQuestions": []
+}

@@ -1,0 +1,144 @@
+{
+  "packet": "PlanPacket",
+  "missionId": "agentforge-1000x",
+  "route": "B3",
+  "plannedOutwardActions": [
+    "Supabase migrations + Edge Function deploy (Gate-D before first apply)",
+    "GitHub API read-only scraping with repo-scoped token"
+  ],
+  "chunks": [
+    {
+      "id": "p0-foundation",
+      "description": "Versioned DDL under migrations/ (capture existing rag_patterns/recall_vault schema first), staging->promotion + sensitivity + license columns, writer honesty fix (per-record savepoints, read-back counts, DSN-scrubbed logs), scraper registry refactor (corpus_sources replaces hardcoded if-blocks). MUST land before any new scraper (pool-poisoning guard).",
+      "acceptanceCheck": "Migration replay passes on a scratch DB; planted bad record exercises savepoint + read-back counts; retrieval filters status='promoted'; rollback = git revert + down-migration tested.",
+      "proofCommand": "python3 -m unittest tests.test_corpus_promotion tests.test_corpus_writer",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "migrations/",
+        "app_studio/db.py",
+        "app_studio/scrapers/writer.py",
+        "app_studio/rag/retriever.py",
+        "app_studio/rigapp/cli.py",
+        "tests/"
+      ],
+      "filesForbidden": [
+        "app_studio/checks/",
+        "examples/"
+      ]
+    },
+    {
+      "id": "p1-gev-intake",
+      "description": "GEV-scored intake: deterministic scorer (stars, MIT/Apache/BSD license whitelist NOT-NULL gate, tests-exist, README quality, recency, dedup-distance) computed in Python; LLM doctrine-rubric eval (temp=0, schema-forced, cross-family); promotion state machine sealing a proof_packets row per promotion; proof_packets/revoke_packets/approval_queue tables with REVOKE UPDATE/DELETE.",
+      "acceptanceCheck": "Planted GPL-licensed fixture scores below promotion threshold and is blocked; promotion seals a verifiable proof row; promotion-rate telemetry reported by corpus status.",
+      "proofCommand": "python3 -m unittest tests.test_gev_intake",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "migrations/",
+        "app_studio/corpus/",
+        "app_studio/rigapp/cli.py",
+        "tests/"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "p2-sources",
+      "description": "Three v1 source classes through the staged intake: (1) Recall 122-doc ingest with explicit RECALL_EXPORT_PATH, content_hash dedup, chunks table with per-chunk embeddings, and a real READ path (retrieval rewired off local files); (2) GitHub agent-ecosystem scraper (curated awesome-lists + topic queries agent/claude-code/multi-agent stars>=300, volume-capped per run, license captured); (3) own-repo indexer reading the 62 local clones first with canonical-repo alias map, git-log staleness, sensitivity=internal default, rig-secrets/RIG-Vault hard-block.",
+      "acceptanceCheck": "corpus status shows staged/promoted counts per source class; indexer pointed at rig-secrets BLOCKS; recall retrieval answers from Supabase not local files.",
+      "proofCommand": "python3 -m unittest tests.test_repo_indexer tests.test_recall_ingest tests.test_github_scraper",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "app_studio/scrapers/",
+        "app_studio/recall/",
+        "app_studio/corpus/",
+        "migrations/",
+        "tests/"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "p3-job-lanes",
+      "description": "Two-lane unattended jobs: Lane A pg_cron + pg_net -> Edge Functions for network-reachable sources (overlap locks, retry policy, mid-run kill-switch); Lane B launchd local worker for private clones. Both write scrape_runs rows with counts read back via SELECT and honor corpus_sources kill_switch/cost_cap. GATE-D REQUIRED before first Edge Function deploy.",
+      "acceptanceCheck": "An unattended scheduled run on each lane writes a verified scrape_runs row; kill switch halts a mid-run job; cost cap enforces.",
+      "proofCommand": "python3 -m unittest tests.test_job_lanes",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "supabase/functions/",
+        "supabase/migrations/",
+        "app_studio/corpus/",
+        "scripts/",
+        "tests/"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "p4-swarm-spec",
+      "description": "Swarm spec v1: swarm_specs table + canonical versioned schema converging AgentForge graph IR, SWARM.yaml fleet cards, and claude-swarm patterns (roles by file-ownership, gates with frozen theta, energy functions, replay tests, harness_requirements as neutral capability vocabulary). Converge AgentForge's two workflow formats into this one schema; import the 72 existing workflows as seed rows.",
+      "acceptanceCheck": "Schema validation suite green; a graph-IR workflow round-trips to swarm_spec and back losslessly; 72 workflows imported with zero validation errors.",
+      "proofCommand": "cd ~/agentforge && python3 -m pytest tests/test_swarm_spec_v1.py",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "~/agentforge/core/",
+        "~/agentforge/registries/",
+        "migrations/",
+        "tests/"
+      ],
+      "filesForbidden": [
+        "~/agentforge/api/terminal_ws.py"
+      ]
+    },
+    {
+      "id": "p5-cc-adapter",
+      "description": "Claude Code adapter: implements Executor via studio/dispatch.py register_executor; A1 nodes run real Python, A2 via injected LLMClient, A3/A4 drive headless claude/Agent SDK with role budgets; gate values computed by Python helpers reading artifacts; ProofPacket seals BEFORE side-effecting nodes; evaluator/verifier as separate sessions, verifier blind to chat history; B3/B4 + outward actions halt into approval_queue for typed Gate-D.",
+      "acceptanceCheck": "One real swarm spec executes a multi-agent run end-to-end with sealed proof chain; planted side-effect-without-proof attempt is blocked; same-family verifier attempt halts (Verifier-Capture).",
+      "proofCommand": "cd ~/agentforge && python3 -m pytest tests/test_cc_adapter.py",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "~/agentforge/studio/",
+        "~/agentforge/adapters/",
+        "~/agentforge/runtime/",
+        "tests/"
+      ],
+      "filesForbidden": [
+        "~/agentforge/api/terminal_ws.py"
+      ]
+    },
+    {
+      "id": "p6-product-surface",
+      "description": "Sellable surface: Supabase Auth JWT on every route; terminal_ws deleted from product surface; CORS locked; tenant_id scoping (single-tenant-per-deploy acceptable for partner #1); packet-chain rail with fail-closed launch buttons; brain kanban; scrape ledger; approval-queue UI with typed-phrase modal; energy gauges + B1-B4 badges; proof/revoke browser; real frontend routing + auth flows.",
+      "acceptanceCheck": "Unauthenticated request to every route is rejected; non-loopback bind with terminal route present fails closed; Playwright flow: login -> open mission -> blocked stage shows disabled launch -> approval modal requires exact typed phrase.",
+      "proofCommand": "cd ~/agentforge && python3 -m pytest tests/test_product_security.py && npx playwright test product-surface",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "~/agentforge/api/",
+        "~/agentforge/web/",
+        "tests/"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "p7-dogfood",
+      "description": "METRIC stage 1: run this mission's own p1+p2 build retrospective through AgentForge as a governed mission (recursive dogfood), then one real application build (TransformFit or recruiting app) end-to-end with sealed proof chains visible in-product. Hermetic test suite stays green throughout (dev/prod doctrine split).",
+      "acceptanceCheck": "Two missions visible in the packet rail with complete sealed chains; AgentForge's own capability card promotes from candidate per the Atlas ladder.",
+      "proofCommand": "cd ~/agentforge && make test && python3 -m app_studio.checks.rig_v1000_harness missions/agentforge-1000x",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "~/agentforge/",
+        "missions/agentforge-1000x/"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "p8-partner",
+      "description": "METRIC stage 2: single-tenant deploy for one external design partner; onboarding runbook; partner runs a real build through the governed path; payment or signed LOI closes the mission. GATE-D REQUIRED for the deploy and for any partner-facing send.",
+      "acceptanceCheck": "Partner-run mission exists with sealed chain on their deploy; payment received or LOI signed.",
+      "proofCommand": "test -f missions/agentforge-1000x/partner-proof/LOI-or-payment.md",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "deploy/",
+        "docs/onboarding/",
+        "missions/agentforge-1000x/partner-proof/"
+      ],
+      "filesForbidden": []
+    }
+  ]
+}

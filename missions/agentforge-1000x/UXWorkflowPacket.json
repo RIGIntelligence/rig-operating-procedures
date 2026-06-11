@@ -1,0 +1,83 @@
+{
+  "packet": "UXWorkflowPacket",
+  "missionId": "agentforge-1000x",
+  "screens": [
+    {
+      "id": "mission-rail",
+      "name": "Packet-Chain Rail (Intent->Proof per mission; unsealed stage = launch disabled)",
+      "stateTransition": "draft -> packeted"
+    },
+    {
+      "id": "brain-kanban",
+      "name": "Brain Intake Kanban (staged / candidate / promoted / rejected with GEV scores)",
+      "stateTransition": "staged -> promoted"
+    },
+    {
+      "id": "scrape-ledger",
+      "name": "Scrape Runs Ledger (verified counts, kill switches, cost caps per source)",
+      "stateTransition": "scheduled -> accounted"
+    },
+    {
+      "id": "swarm-dashboard",
+      "name": "Swarm Run Dashboard (live agent board, per-agent cost, file-conflict warnings, replay)",
+      "stateTransition": "dispatched -> verified"
+    },
+    {
+      "id": "approval-queue",
+      "name": "Gate-D Approval Queue (typed-phrase modal, aging, audit-by-principal)",
+      "stateTransition": "pending -> approved"
+    },
+    {
+      "id": "proof-browser",
+      "name": "ProofPacket / RevokePacket Browser (hash-chain verification, auditable rollback)",
+      "stateTransition": "sealed -> chain-verified"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "governed-build",
+      "transitions": [
+        {
+          "from": "mission-rail",
+          "to": "swarm-dashboard",
+          "event": "PlanPacket sealed; swarm dispatched via CC adapter"
+        },
+        {
+          "from": "swarm-dashboard",
+          "to": "approval-queue",
+          "event": "B3/B4 or outward action halts for Gate-D"
+        },
+        {
+          "from": "approval-queue",
+          "to": "swarm-dashboard",
+          "event": "typed approval granted; run resumes"
+        },
+        {
+          "from": "swarm-dashboard",
+          "to": "proof-browser",
+          "event": "run completes; proofs sealed and chain verified"
+        },
+        {
+          "from": "proof-browser",
+          "to": "mission-rail",
+          "event": "mission closes against DoneContract; next mission opens"
+        }
+      ]
+    },
+    {
+      "id": "brain-intake",
+      "transitions": [
+        {
+          "from": "scrape-ledger",
+          "to": "brain-kanban",
+          "event": "scrape run stages new candidates with deterministic scores"
+        },
+        {
+          "from": "brain-kanban",
+          "to": "proof-browser",
+          "event": "GEV verdict promotes candidate; promotion proof sealed"
+        }
+      ]
+    }
+  ]
+}
