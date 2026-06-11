@@ -121,23 +121,142 @@ NOT SHIPPING : [what is explicitly out of scope]
 
 ### GATES — Explicit Pass/Fail
 
+Every gate below is checkable: a fresh agent evaluates it true/false against pasted evidence, no interpretation required. A gate without its evidence pasted is UNRUN, and an unrun gate is a FAIL.
+
 #### Arc Gates
-- [ ] **Valley gate**: At least one section is deliberately below the midline altitude (objection raised, stakes surfaced, friction felt). FAIL = every section positive.
-- [ ] **Midpoint win gate**: Visitor feels capable/winning before the hardest content (objection section, pricing, commitment ask). FAIL = objection arrives before any earned confidence.
-- [ ] **Identity shift gate**: A beat exists where the visitor sees who they become — not who the product is. FAIL = no "you" in the peak beat, only "we/our."
-- [ ] **Exit state gate**: The exit state in the output contract is reachable via the arc as built. FAIL = exit state requires a leap the arc doesn't support.
+- [ ] **Valley gate**: The scene list contains ≥1 scene with authored altitude below 0, AND that scene's copy contains a quotable cost-of-inaction phrase (a number, a named consequence, or a dated risk). Evidence: scene name + altitude value + the quoted phrase. FAIL if no scene sits below 0, or no phrase can be quoted.
+- [ ] **Midpoint win gate**: The scroll-% of the first scene reaching altitude ≥ +10 is lower than the scroll-% of the objection-valley scene. Evidence: both scroll-% numbers, side by side. FAIL if the objection valley comes first, or no scene reaches +10 before it.
+- [ ] **Identity shift gate**: In the peak-altitude scene's copy, the count of "you/your" ≥ the count of "we/our/<brand>", AND at least one sentence names who the visitor becomes in their world's terms (their title, their room, their next meeting). Evidence: both counts + the quoted sentence. FAIL on either miss.
+- [ ] **Exit state gate**: Every belief, feeling, and decision listed in EXIT STATE maps to a named scene that installs it. Evidence: a belief → scene table with zero empty rows. FAIL if any exit-state item has no scene.
 
 #### Technical Gates
-- [ ] **WDS 2.0 ≥ 88** (Web Design Score — visual craft benchmark)
-- [ ] **40-Axis Deviation Score ≥ 88** (distinction from category average)
-- [ ] **60fps 3D** (motion and 3D elements hold 60fps on mid-tier hardware)
-- [ ] **Lighthouse ≥ 95** (performance, accessibility, best practices, SEO)
-- [ ] **WCAG AA** (color contrast, keyboard nav, screen reader compatibility)
+- [ ] **WDS 2.0 ≥ 88** — the scorer was run; its numeric output is pasted in the contract. FAIL if < 88 or output missing.
+- [ ] **40-Axis Deviation Score ≥ 88** — `/rig-score` (or equivalent) was run; numeric output pasted. FAIL if < 88 or output missing.
+- [ ] **60fps 3D** — Chrome DevTools performance trace recorded during a full-page scroll at 4× CPU throttle; dropped-frame % pasted. PASS = ≤ 5% dropped frames.
+- [ ] **Lighthouse ≥ 95** — `lighthouse <url> --output=json` run against the preview URL; all four category scores pasted. PASS = every category ≥ 95.
+- [ ] **WCAG AA** — automated scan (axe / Lighthouse a11y) output pasted with 0 critical violations, AND a keyboard-only walk from page top through CTA submission completed and noted in the contract.
 
 #### The "Wow Gate" (catches the beautiful flat line)
-PASS condition: After reviewing the full site, a Director-level observer who did not build it can state: "I felt [specific emotion] at [specific scene], and [specific emotion] at [specific other scene], and I wanted to [specific action] because of [specific beat]."
+Scored 1–10 by a Director-level observer who did NOT build the site, in a session separate from the build. Evidence: the reviewer's verbatim statement pasted into the contract.
 
-FAIL condition: The observer says "it's beautiful" or "very professional" or "well done" without naming a felt emotion tied to a specific beat. Beautiful flat line = fail.
+| Score | Anchor |
+|-------|--------|
+| 2 | Reviewer says "it's beautiful / very professional / well done." No felt emotion named. Beautiful flat line. |
+| 5 | Reviewer names one emotion but cannot tie it to a specific scene — the feeling is ambient, not authored. |
+| 8 | Reviewer names ≥2 distinct emotions, each tied to a named scene, and states a desired action with a specific beat as the reason. |
+
+**BLOCK below 7.** A 6 means one beat landed and the rest is decoration — rework before ship.
+
+### RUBRICS — Scored Judgments
+
+Three more judgments in this card are qualitative. Each is scored 1–10 with anchors; below threshold = BLOCK.
+
+**Scene Aliveness (score every scene)**
+
+| Score | Anchor |
+|-------|--------|
+| 2 | Generic claim, no specific visitor, altitude flat — the scene's entry state equals its exit state. |
+| 5 | A specific visitor is addressed, but the stakes are generic and altitude moves ≤ 3 points. |
+| 8 | The visitor's exact entry state is mirrored in the copy, stakes are concrete (a number, a name, a date), and altitude moves ≥ 5 points in a deliberate direction. |
+
+**BLOCK below 6** for hero, valley, and CTA scenes. **BLOCK below 5** for all other scenes.
+
+**Valley Depth (score the deepest valley)**
+
+| Score | Anchor |
+|-------|--------|
+| 2 | The "valley" is a rhetorical question or a dark-styled section. No cost named. |
+| 5 | A cost of the status quo is stated, but unquantified and not specific to this visitor. |
+| 8 | The cost is the entry-state visitor's own — their number, their risk, their next review — and they would wince reading it. |
+
+**BLOCK below 6.**
+
+**Identity Shift (score the peak beat)**
+
+| Score | Anchor |
+|-------|--------|
+| 2 | The peak beat is about the product. "We/our" only. |
+| 5 | "You" appears, but it describes the visitor using the product — not who they become. |
+| 8 | The beat names the visitor's post-transformation identity in their own world's terms: the room they walk into, the number they present, the mandate they hold. |
+
+**BLOCK below 6.**
+
+---
+
+## WORKED EXAMPLE — IdeaWake, 6-Section Enterprise Page
+
+A full run of this card against a real context: the IdeaWake marketing site, sold to enterprise innovation-management buyers (AbbVie / Kroger / US Bank tier). The draft-v1 audit that forced this rebuild is the reference run in `.claude/commands/website-arc.md`. Pattern-match your own run from this one.
+
+### Output Contract (filled)
+
+```
+ENTRY STATE  : VP Innovation at a Fortune-500. Ran an ideas portal that collected 4,000+
+               submissions and shipped nothing. Believes idea programs die in committee.
+               Board is asking for innovation ROI by Q4. Skeptical of engagement-metric software.
+EXIT STATE   : Believes execution accountability — not idea capture — is the differentiator.
+               Ready to book a 45-minute working session and bring real portal data to it.
+ARC          : recognition hero → committee-death valley → named proof → accountability method
+               → culture-objection valley → identity shift → working-session decision
+VEHICLE      : Website (6-section marketing page)
+DIRECTOR     : Mike Rodgers
+NEEDLE METRIC: Working-session bookings per 100 unique visitors (target ≥ 4).
+               Secondary: ≥ 55% of sessions scroll past the objection valley (68% depth).
+GATE         : All Arc + Technical gates above; Wow Gate ≥ 7 by a non-builder reviewer.
+NOT SHIPPING : Pricing page, feature-comparison matrix, ROI calculator, blog. Out of this arc.
+```
+
+### Altitude Curve, Scene by Scene
+
+| # | Scene | Scroll % | Altitude in → out | Shot scale | Cut out | Aliveness |
+|---|-------|----------|-------------------|------------|---------|-----------|
+| 1 | Hero — "Name one that shipped" | 0–15 | −5 → +8 | Wide | J-cut | 9 |
+| 2 | Stakes valley — committee death, quantified | 15–28 | −6 → −10 | Wide → medium | Smash-cut | 8 |
+| 3 | Proof — Meridian Bank, 23 funded pilots | 28–48 | +10 → +12 | Medium | Cut-on-action | 8 |
+| 4 | Method — the accountability pipeline | 48–68 | +14 → +18 | Medium | Match-cut | 8 |
+| 5 | Objection valley + testimony — "our culture kills this" | 68–86 | −3 → +20 | Close-up | L-cut | 9 |
+| 6 | Identity shift + decision | 86–100 | +22 → +25 | Close-up | — | 9 |
+
+No flat stretch exceeds 15% scroll depth. Exactly one smash-cut on the page (scene 2 → 3), as the grammar allows.
+
+### The Scenes
+
+**Scene 1 — Hero (−5 → +8, wide, exits on a J-cut)**
+> Headline: "Your last ideas portal collected 4,000 ideas. Name one that shipped."
+> Subhead: "Idea programs don't die from lack of ideas. They die in committee. IdeaWake is the pipeline that forces every idea to a funded decision — or kills it fast, on the record."
+> CTA: "Show me the pipeline →"
+> Visual: slow pan across a grayed-out idea board — hundreds of cards, every one stamped "Pending review."
+
+The J-cut: scene 2's stat ("9 months") fades in at the hero's bottom edge before the hero exits.
+
+**Scene 2 — Stakes valley (−6 → −10, smash-cut out)**
+> "The average enterprise idea waits 9 months for a decision that never comes. Your board asked for innovation ROI by Q4 — and right now, your portal's submission count is the only number you have."
+
+Cost-of-inaction phrase for the Valley gate: *"your portal's submission count is the only number you have."* Career-grade stakes, specific to this VP. Valley Depth: 8.
+
+**Scene 3 — Proof (+10 → +12; the smash-cut lands here: gray graveyard → live pipeline color)**
+> "Meridian Bank ran a portal for three years: 6,200 ideas, 4 pilots. Eighteen months on IdeaWake stage-gates: 23 funded pilots, 6 in production, $11.4M in tracked value."
+> — named VP Innovation, photo, company context.
+
+**Scene 4 — Method (+14 → +18, match-cut out: "dies in committee" from the hero returns as "where this dies in your org")**
+Three stage-gates, told as transformation-promise, not feature-list: **Sponsor** (every idea gets a named owner within 14 days or is archived on the record) → **Evidence** (a 30-day cheap test, not a committee opinion) → **Fund/Kill** (a decision with a date). "No idea waits more than 90 days for a verdict."
+
+**Scene 5 — Objection valley + testimony (−3 → +20, L-cut out)**
+> "You're thinking: our middle managers will never sponsor anything risky. Correct — under your current incentives, they won't."
+
+Then a VP Innovation at a national grocery chain — same entry belief — on what changed when sponsorship became a visible scoreboard. Her last line lingers over the start of scene 6 (the L-cut): *"The committee didn't get nicer. It got a deadline."*
+
+**Scene 6 — Identity shift + decision (+22 → +25)**
+> "Next budget season, you're not defending a portal. You're presenting a pipeline: ideas in, pilots out, value tracked. That's the VP who gets a bigger mandate — not a smaller one."
+> CTA: "Book a 45-minute working session — bring your dead portal's export. We'll map your first 90-day pipeline on the call."
+> Permission beat: "Pilot-scoped. No enterprise contract until you've shipped something."
+
+### Gate Evidence (as it would be pasted)
+
+- **Valley gate: PASS** — scene 2, altitude −10, phrase quoted above.
+- **Midpoint win gate: PASS** — first scene ≥ +10 at 28% scroll; objection valley at 68%.
+- **Identity shift gate: PASS** — scene 6 counts: "you/your" = 7, "we/our/IdeaWake" = 1. Quoted sentence: "That's the VP who gets a bigger mandate — not a smaller one." Identity Shift score: 8.
+- **Exit state gate: PASS** — "execution accountability is the differentiator" ← scenes 3 + 4; "ready to book a working session" ← scene 6; "bring real portal data" ← scene 6 CTA. Zero empty rows.
+- **Wow Gate: 8** — reviewer (did not build it): "I felt called out at the hero — '4,000 ideas, name one that shipped' is exactly our portal. I felt relief at the method section, because someone finally treats kill-decisions as a feature. I wanted to book the session because of 'bring your dead portal's export' — it implies they've seen this before."
 
 ---
 
@@ -205,6 +324,55 @@ Award-tier visuals. Pristine animation. Technically impeccable. Zero narrative t
 
 ---
 
+## HOW THIS GETS FAKED
+
+The five ways this card gets performed instead of run. Each has an observable tell.
+
+**1. The cosmetic valley.** A section styled dark with an ominous headline, annotated −8 on the curve, copy reading neutral. Tell: no quotable cost-of-inaction phrase exists in the section — the Valley gate's evidence field can only be described, never filled.
+
+**2. The retroactive curve.** The altitude curve is drawn after the sections were built — one point per existing section — to make a brochure look authored. Tell: no scene was cut, merged, or reordered as a result of the curve; git history shows the copy committed before the curve existed.
+
+**3. Testimonial cosplay.** Social proof formatted as a transformation story — but no last name, no company, no verifiable number; or the quote's entry state doesn't match the page's stated visitor entry state. Tell: the testimonial can't survive the question "could a buyer call this person?"
+
+**4. The self-scored Wow Gate.** The builder reviews their own site, or briefs the reviewer on which emotions to expect. Tell: the review happens in the same session as the build, or the reviewer's quote uses the same emotion words as the scene annotations.
+
+**5. Altitude inflation.** Every scene annotated +12 or higher; the curve is a staircase. Tell: the minimum value in the scene table is ≥ 0. A curve with no negative point means no valley was authored — the Valley gate fails by arithmetic.
+
+---
+
+## EDGE RULES
+
+**Do NOT use this card for:**
+- Utility pages — pricing tables, docs, login, support, legal. The visitor arrives decided; arc machinery adds friction where the page's only job is to get out of the way.
+- Checkout / signup flows where the entry state is already "ready to act." Authoring a valley there manufactures doubt at the threshold.
+- SEO / informational pages where the visit intent is a fact lookup.
+
+**The degenerate case:** a one-scroll page or a sub-30-second visit intent given the full six-scene treatment. The result is a melodramatic landing page where one sharp sentence would convert better. If the transformation gap is small, the arc must be short.
+
+**Minimum viable version** (low-stakes pages — run this instead of skipping the card wholesale):
+1. One sentence each: entry state, exit state.
+2. One valley line — a cost of inaction the visitor would wince at — placed before the CTA.
+3. Peak beat in second person: who they become, not what the product does.
+4. CTA names a specific next step with stakes. "Learn more" is banned.
+5. One non-builder reads it and names a felt emotion. If they can't, rewrite the hero before shipping.
+
+---
+
+## RECORD AFTER EVERY RUN
+
+Append one row per shipped page to `docs/authored-experience/telemetry/website-runs.md` (create on first run). Promote durable patterns — e.g., "late objection-valley beats early for enterprise buyers" — to project memory.
+
+| Field | What to log |
+|-------|-------------|
+| `needle_result` | Needle metric value vs. target (or "baseline — first ship") |
+| `wow_gate_score` | Score + the reviewer's verbatim quote |
+| `lowest_scene` | Lowest Aliveness score on the page + which scene |
+| `valley_retention` | % of sessions scrolling past the deepest valley |
+| `gates_failed_first_pass` | Which gates failed before rework |
+| `cuts_used` | Count by cut type (flags smash-cut overuse: > 1 = grammar violation) |
+
+---
+
 ## COMMAND
 
 ```bash
@@ -220,4 +388,4 @@ Pipeline: output contract → altitude curve → scene list with emotional targe
 
 ---
 
-*VC1 v1. Inherits all rules from `00-ROOT-DOCTRINE.md`.*
+*VC1 v2. Inherits all rules from `00-ROOT-DOCTRINE.md`. Paired audit command: `.claude/commands/website-arc.md` (same IdeaWake worked example, draft-v1 side).*

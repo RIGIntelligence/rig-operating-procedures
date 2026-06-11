@@ -141,57 +141,96 @@ NOT SHIPPING    : [explicit scope exclusions]
 
 **Director must sign off on every moment's emotional target before implementation begins. This is non-negotiable.**
 
+### RUBRICS — Scoring the Qualitative Gates
+
+Every "is it alive?" judgment below is scored 1–10 against these anchors. No gate may be passed on vibe; a number gets written down, and the number has a floor.
+
+**R1 — Scene Aliveness** (scored per mandatory scene; see Key Scenes below)
+- **2** — Scene exists only as a default UI state. No copy references the protagonist's problem. Emotional target undocumented.
+- **5** — Emotional target written down; copy references the problem; but the scene's CTA drops into a generic flow. The feeling and the action don't connect.
+- **8** — A first-time observer, unprompted, names a feeling at this scene AND the next action they'd take — and both match the authored targets.
+- **BLOCK below 6** on any of the 5 mandatory scenes.
+
+**R2 — Earned Valley**
+- **2** — No friction anywhere, or the friction is unexplained (a form-wall or a bug rebranded as "valley").
+- **5** — Friction exists and is purposeful, but the user is never told why. Completion feels like a chore, not an investment.
+- **8** — User is told why the step matters, the step costs real effort (≥5 minutes or a genuine disclosure), and the unlock immediately consumes what the valley extracted.
+- **BLOCK below 5.**
+
+**R3 — Error Recovery Quality** (scored per authored error state)
+- **2** — Generic handler ("Something went wrong"). Work-state unclear. User stranded.
+- **5** — Cause named in user language and work confirmed safe, but the next step is a menu or a troubleshooting list, not one action.
+- **8** — Cause named, work confirmed safe, exactly one primary next action, and taking it returns the user to where they were pre-error. Measured exit altitude ≥ +10.
+- **BLOCK below 6** for any error reachable in Session 1; **below 5** elsewhere.
+
+**R4 — Return Scene Orientation**
+- **2** — Return after a gap is pixel-identical to cold launch.
+- **5** — Return acknowledges the gap ("Welcome back") but the next step is generic.
+- **8** — Return names what changed while the user was gone PLUS the single overdue/next action, pre-staged. User productive in ≤90 seconds, measured.
+- **BLOCK below 6.**
+
+**R5 — Identity Shift** (this scores the Churn Prediction Gate)
+- **2** — Observer describes the app in feature terms only ("it has a list of schools").
+- **5** — Observer names a felt emotion at one moment but cannot say why they'd return.
+- **8** — Observer states emotion + specific moment + return reason in their own words, and the return reason references a transformation, not a feature ("I'd come back to see if the coach replied — I'm running this now").
+- **BLOCK below 6.**
+
 ### GATES — Explicit Pass/Fail
 
+Every gate below is binary for a fresh agent: a named artifact either exists with the expected content, or the gate fails. "We believe the user feels capable" is not an artifact.
+
 #### Arc Gates
-- [ ] **First-value gate**: User reaches the first-value moment within Session 1 without external help. FAIL = first value requires more than 1 session or external documentation.
-- [ ] **Valley gate**: At least one deliberately authored low exists in the first 3 sessions (onboarding friction or error scenario). FAIL = every session is frictionless and positive.
-- [ ] **Midpoint win gate**: A beat exists where the user feels genuinely capable before the hardest feature. FAIL = hardest feature arrives before any earned confidence.
-- [ ] **Error recovery gate**: Every error state has an authored recovery path that returns the user to altitude +10 or higher. FAIL = any error state that leaves the user at 0 or below without a clear next step.
-- [ ] **Return scene gate**: The re-engagement experience after a gap is a scored scene with a specific emotional target. FAIL = return experience is identical to cold launch.
+- [ ] **First-value gate**: A Session-1 recording or scripted dry-run transcript is attached to the output contract, showing a new user reaching the named first-value moment. PASS = transcript exists AND elapsed time ≤ the contract's TTFV number AND zero steps required documentation outside the app. FAIL = no transcript, elapsed over contract, or any external doc consulted mid-run.
+- [ ] **Valley gate**: The moments list contains ≥1 beat in Sessions 1–3 with authored altitude below 0, AND that beat's told-why copy is quoted verbatim in the moments list, AND R2 ≥ 5. FAIL = no sub-zero beat, or friction with no told-why copy.
+- [ ] **Midpoint win gate**: The moments list contains a beat tagged MIDPOINT-WIN ordered before the beat tagged HARDEST-FEATURE, and the midpoint-win beat names the specific capability proven (something the user could not do at entry). FAIL = tags missing, ordering inverted, or capability unnamed.
+- [ ] **Error recovery gate**: An error inventory exists enumerating every error state the app can surface. Each row has four filled columns: (a) cause copy in user language, (b) work-safety statement, (c) exactly one primary next action, (d) R3 score at or above its floor. Any error state routed to an unenumerated generic handler = automatic FAIL.
+- [ ] **Return scene gate**: A side-by-side artifact exists — cold-launch screen vs. return-after-gap screen. PASS = the two visibly differ AND the return screen displays (1) something that changed during the gap and (2) a pre-staged next action, AND R4 ≥ 6.
 
 #### Quality Gates
-- [ ] **Time-to-first-value ≤ [N] minutes** (set per product; default ≤ 5 minutes for consumer, ≤ 15 for B2B)
-- [ ] **Week-2 retention ≥ [N]%** (set per category; this is the arc proof metric)
-- [ ] **Emotional-altitude-moved per session ≥ +10** (measured by user-reported confidence or behavioral proxy)
-- [ ] **WCAG AA** compliance across all states
-- [ ] **Accessibility gate**: every moment reachable without mouse; every error state readable by screen reader
+- [ ] **Time-to-first-value**: The contract states a number (default ≤ 5 min consumer, ≤ 15 min B2B). The measured value from the first-value-gate transcript is pasted next to it. PASS = measured ≤ contract. No measurement = FAIL, not "pending."
+- [ ] **Week-2 retention**: Target number written in the contract BEFORE ship; actual filled into telemetry at +14 days. This gate is **INCOMPLETE** (never PASS) until the +14-day number exists. An INCOMPLETE gate blocks the "arc proven" claim, not the ship.
+- [ ] **Altitude-moved-per-session**: The moments list assigns an altitude target per session AND names a behavioral proxy per session (an observable action, not "we'll survey later"). PASS = both columns filled for Sessions 1, 2, and the return session.
+- [ ] **WCAG AA**: An axe or Lighthouse accessibility run output is pasted into the contract. PASS = 0 serious/critical violations.
+- [ ] **Accessibility gate**: A keyboard-only walkthrough recording covers all 5 mandatory scenes; a screen-reader transcript covers every row of the error inventory. PASS = both artifacts exist and complete the flows.
 
 #### The "Churn Prediction Gate"
-PASS condition: A Director-level observer who uses the app for the first time can state: "I felt [emotion] when I hit [specific moment], I wanted to keep going because [specific reason], and I would come back because [specific proof the transformation happened]."
-
-FAIL condition: Observer completes the flow but cannot name a felt emotion at a specific moment. Functional ≠ alive.
+Scored by **R5**. Observable requirements:
+- The observer did NOT build the app and was briefed with nothing beyond "use this."
+- The observer's statement is captured verbatim: "I felt [emotion] when I hit [specific moment], I wanted to keep going because [reason], and I would come back because [proof the transformation happened]."
+- PASS = verbatim quote pasted in the contract AND R5 ≥ 6 AND observer's name/relationship recorded.
+- FAIL = no verbatim quote, observer from the build team, the same observer reused from a prior run, or R5 < 6. Functional ≠ alive.
 
 ---
 
 ## KEY SCENES TO SCORE
 
-These five scenes must have authored emotional targets before implementation. Do not ship without them.
+These five scenes must have authored emotional targets and an R1 score ≥ 6 before implementation. Do not ship without them. Each gate names the artifact a fresh agent checks.
 
 ### Scene 1: First Launch
 **What it is:** The first second the user sees the app after install.
 **What most apps do:** Show a splash screen, logo, empty home state.
 **What the arc requires:** An opening that surfaces the user's problem and makes them feel understood before asking anything of them.
+**Gate (checkable):** The first screen's copy is quoted in the moments list and contains the protagonist's problem in their language; no account creation or permission request precedes it. R1 ≥ 6.
 
 ### Scene 2: First Value Moment
 **What it is:** The first time the app delivers the thing it promised.
 **Emotional target:** Surprise + validation ("it works, and it works for me")
-**Gate:** User can articulate what they gained, not just what they did.
+**Gate (checkable):** In the dry-run transcript, the tester's verbatim answer to "what did you just get?" names a gained capability, not an action performed ("I have a list of schools that fit me" passes; "I filled in a form" fails). Answer pasted in the contract.
 
 ### Scene 3: First Error
 **What it is:** The first time something goes wrong.
 **Emotional target:** Contained, oriented, with a clear path forward
-**Gate:** User can name the next step without reading documentation.
+**Gate (checkable):** In the dry-run transcript, the tester names their next step within 15 seconds of the error, without consulting anything outside the screen. R3 ≥ 6.
 
 ### Scene 4: First Mastery Moment
 **What it is:** The first time the user does something they didn't think they could.
 **Emotional target:** Pride + expanded identity ("I'm the kind of person who can do this")
-**Gate:** User verbalizes surprise at their own capability.
+**Gate (checkable):** A verbatim user statement of surprise at their own capability is recorded ("I didn't think I could…" or equivalent) and pasted in the contract with session number. Self-report solicited by a neutral prompt ("how did that go?"), not a leading one.
 
 ### Scene 5: Return After Absence
 **What it is:** The session after a gap (3+ days).
 **Emotional target:** Welcomed, oriented, motivated to continue
-**Gate:** User reaches productive action within 90 seconds of return without re-reading onboarding.
+**Gate (checkable):** Stopwatch measurement from app-open to first productive action ≤ 90 seconds, recorded in telemetry; the tester did not re-open onboarding or help. R4 ≥ 6.
 
 ---
 

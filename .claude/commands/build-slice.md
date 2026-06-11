@@ -31,7 +31,10 @@ DONE-TEST:        [observable proof this slice works — what behavior is now po
                   YES: "user can submit a form and see their data in the table"
 ```
 
-**Gate:** No done-test named = BLOCK. A slice without a done-test is not a slice — it is a feature that will ship dead.
+**Gate (checkable):** the DONE-TEST line is non-empty, names a runnable command or a numbered
+manual procedure, and contains neither the string "tests pass" nor "code compiles". Score it
+on Rubric R2 (below); R2 < 6 → BLOCK. A slice without a real done-test is not a slice — it is
+a feature that will ship dead.
 
 ---
 
@@ -62,7 +65,11 @@ def test_[capability_name]():
     # ASSERT: exit state — done-test passes
 ```
 
-**Gate:** Tests not written first = BLOCK. Retrofitting tests after code is written proves nothing — the test was written to match the code, not to verify the transformation.
+**Gate (checkable):** the test file's first commit timestamp is ≤ the implementation file's
+first commit timestamp (`git log --follow --format=%ct -- <file> | tail -1` for each), OR a
+pasted RED test run exists in this session before any implementation diff. False on both →
+BLOCK. Retrofitting tests after code proves nothing — the test was written to match the code,
+not to verify the transformation.
 
 ---
 

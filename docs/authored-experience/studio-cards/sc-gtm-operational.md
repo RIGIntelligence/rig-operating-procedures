@@ -61,7 +61,11 @@ The artifact (landing page, email sequence, outreach, post, deck) is the vehicle
 }
 ```
 
-**Gate before advancing:** `buyer_named = YES` AND `current_belief` AND `target_belief` set — BLOCK if any missing. A buyer described only as a title (e.g., "VP of Marketing") with no belief statement is not named. Push for specificity.
+**Gate before advancing — each line true/false by a fresh agent:**
+- `buyer_named = true` only if `buyer_name` contains a role AND an org context AND a live situation — one person-shaped buyer. A bare title ("VP of Marketing") → BLOCK.
+- `current_belief` is a sentence of ≥ 15 words the buyer could say aloud, containing (a) one named past attempt and (b) the stated reason they haven't acted. Either element missing → BLOCK.
+- `target_belief` names the action it makes obvious (a verb the buyer performs). No action named → BLOCK.
+- Entry-State Specificity rubric scored and ≥ 7 (anchors in `sc-gtm-doctrine.md` — Numeric Rubrics). Unscored or < 7 → BLOCK.
 
 ---
 
@@ -95,7 +99,11 @@ The artifact (landing page, email sequence, outreach, post, deck) is the vehicle
 }
 ```
 
-**Gate before advancing:** `research_complete = YES` AND at least one `proof_source` with `strength = strong` exists. Claims can only enter PLANFORGE-GTM if a source backs them.
+**Gate before advancing — each line true/false:**
+- `research_complete = true` only if every field of `research-gtm.json` is filled (or explicitly `null` where the schema allows it).
+- `buyer_language` holds ≥ 5 verbatim phrases, each with a stated origin (call note, review, forum thread, reply). Fewer than 5, or any phrase with no origin → BLOCK.
+- ≥ 1 `proof_source` qualifies as `strong`, where strong is checkable: the `source` is a citation a third party could open or request, AND the `claim` contains at least one number AND a timeframe. None qualify → BLOCK.
+- No claim enters PLANFORGE-GTM without a `proof_sources` entry. Scan downstream drafts for claims absent from this list: any hit → BLOCK.
 
 ---
 

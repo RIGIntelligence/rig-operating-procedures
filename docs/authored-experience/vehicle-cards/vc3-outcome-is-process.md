@@ -141,22 +141,24 @@ NOT SHIPPING    : [what is explicitly out of scope — prevents scope creep mid-
 
 ### GATES — Explicit Pass/Fail
 
+Every gate below is written so a fresh agent can evaluate it true/false from artifacts alone — no interpretation, no asking participants how they feel.
+
 #### Arc Gates
-- [ ] **Stakes gate**: Act 1 includes a specific consequence of failure, in the participants' language. FAIL = generic risk language ("this is important") with no specific stakes.
-- [ ] **Midpoint win gate**: A tangible output exists at the 40–60% mark that participants can see and touch. FAIL = midpoint win is a meeting, a review, or a status update with no concrete output.
-- [ ] **Hardest beat gate**: The hardest step in the process is identified in advance, with explicit support or decision authority assigned. FAIL = hardest step arrives without preparation and is navigated on improvisation.
-- [ ] **Act 3 gate**: A ship beat, integration beat, and close beat exist and are defined before the process begins. FAIL = process ends at "deliverable approved" without shipping or loop-closure.
-- [ ] **Retrospective gate**: A retrospective beat is scheduled and executed; outputs are documented and fed to the next iteration. FAIL = no retrospective, or retrospective conducted but not documented.
+- [ ] **Stakes gate**: PASS = the Act 1 document contains at least one consequence sentence with all three of: (a) a named party who eats the cost, (b) a number, date, or quantity, (c) vocabulary the participants actually use. FAIL = any of the three is absent. ("This is important" fails all three.)
+- [ ] **Midpoint win gate**: PASS = the output contract names a specific artifact or external event placed at the 40–60% mark, AND a verification method is written beside it (URL, analytics event, file hash, signed doc). FAIL = the named win is a meeting, review, or status update — or the win has no written verification method.
+- [ ] **Hardest beat gate**: PASS = exactly one step in the design doc is labeled "hardest," and that label has a non-empty support field (a named person with decision authority, or a prepared script/playbook) written before the run starts. FAIL = no step labeled hardest, or the label exists with an empty support field.
+- [ ] **Act 3 gate**: PASS = the output contract contains three separate lines — ship beat, integration beat, close beat — each with its own written pass/fail observable, all dated before the process begins. FAIL = any of the three lines is missing or has no observable.
+- [ ] **Retrospective gate**: PASS = a retrospective entry exists in the telemetry log, dated after the close beat, containing at least one number that could only have been measured during the run. FAIL = no entry, or an entry containing zero run-measured numbers (a backfilled retro has none).
 
 #### Load-Bearing Gates (run on every step)
-- [ ] **Output exists**: A specific artifact, decision, or state change results from this step. FAIL = step output is "discussed" or "reviewed" with no concrete deliverable.
-- [ ] **Pass/fail defined**: A specific condition that constitutes completion exists, known to all participants before the step begins. FAIL = "done when it feels done" or "done when approved" without approval criteria.
-- [ ] **Dead-time gate**: No step exists solely to check on other steps. FAIL = any step whose primary output is "status of other steps."
+- [ ] **Output exists**: PASS = the step's output field names a noun you could attach to an email — a file, a URL, a signed document, a calendar invite, a logged decision with a date. FAIL = the output field contains "discussed," "reviewed," "aligned," or "status."
+- [ ] **Pass/fail defined**: PASS = the step's completion condition can be evaluated by someone outside the process using artifacts alone. FAIL = the condition requires asking a participant whether they consider it done ("done when approved" with no written approval criteria fails).
+- [ ] **Dead-time gate**: PASS = zero steps whose output field references only the state of other steps. FAIL = one or more such steps exist.
 
 #### The "Act 3 Exists" Gate
-PASS condition: At process completion, a Director-level observer can state: "The outcome is in the world, the original problem has been answered, and someone outside the process has acted on the output."
+PASS = all three are true with logged evidence: (1) a ship artifact ID/URL is recorded with a date, (2) at least one action by a person OUTSIDE the process is logged with a date (they signed, replied, deployed, sent assets), (3) the Step 1 problem statement has a written yes/no answer dated after ship.
 
-FAIL condition: The deliverable was produced and approved but not yet integrated. The loop was not closed. The original problem was not revisited. Approved deliverable ≠ outcome.
+FAIL = any of the three lacks a logged artifact. The deliverable produced-and-approved-but-not-integrated state fails point (2). Approved deliverable ≠ outcome.
 
 ---
 
@@ -240,6 +242,193 @@ Designing the midpoint win is the Director's most important Act 2 responsibility
 
 ---
 
+## WORKED EXAMPLE — The RIG Pre-Sales Clone Motion
+
+The full procedure run once, end to end, on a real RIG process: scrape and rebuild a prospect's website, overlay strategy annotations, and email the rebuilt site before any signature exists. Pattern-match your own process design from this.
+
+### Output Contract (filled)
+
+```
+ENTRY STATE     : Prospect (Ramos Landscaping, a 6-crew local services company) has never
+                  heard of RIG. Their site is a 2017 WordPress theme: 11.4s mobile load,
+                  no booking flow, phone number rendered inside a footer image so it can't
+                  be tapped. RIG has zero relationship and a thin pipeline; a cold text
+                  pitch would be deleted unread — that is the entry-state default.
+EXIT STATE      : Prospect has seen a working rebuild of THEIR OWN site, replied, taken a
+                  20-minute call, and either signed a $2,500 engagement or been cleanly
+                  disqualified with a logged reason — within 14 days of first email.
+ARC             : problem scene (their site, opened on a phone) → stakes (6 build-hours
+                  sunk if unopened; their ~12 missed mobile calls/month) → early progress
+                  (rebuild compiles, hero matches) → morale dip (breakpoints fight back;
+                  "6 hours for someone who may never reply") → MIDPOINT WIN (prospect
+                  opens the rebuilt site — tracked first visit fires) → hardest beat
+                  (open → reply → booked call) → ship (signed engagement) → integrate
+                  (prospect sends photos, copy, domain access) → close (Step 1 problem
+                  re-asked: answered yes) → retrospective
+VEHICLE         : Process
+MODE            : sprint
+DIRECTOR        : Mike Rodgers — owns the arc from prospect pick to signature. The build
+                  itself can be delegated; the arc cannot.
+NEEDLE METRIC   : open→call conversion (calls booked ÷ rebuilds opened). Open rate and
+                  build-hours are telemetry, not the scoreboard.
+GATES           : all VC3 gates above, scored with the rubrics below
+NOT SHIPPING    : SEO audit, logo redesign, copy overhaul, hosting migration. The teaser
+                  proves capability on the hero + one money page. Everything else is
+                  sold on the call, not given away in the teaser.
+```
+
+### Steps (every one passes the load-bearing test)
+
+```
+Step 1 — Problem scene (Act 1, 0–5%)                              altitude −5
+  Output: 1-paragraph problem statement in the prospect's words + screenshot of
+          their current site on an iPhone
+  Pass/fail: the statement names a lost-revenue mechanism — "a mobile customer
+             cannot tap the phone number; they pinch-zoom, give up, call the
+             next crew on Google"
+
+Step 2 — Stakes beat (5–10%)                                      altitude −10 → −5
+  Output: cost line written in both directions: prospect's cost (~12 missed
+          mobile calls/month at ~$400 avg job) and RIG's cost (6 build-hours,
+          sunk if the email is never opened)
+  Pass/fail: both numbers in the prospect file before any build hour is spent
+
+Step 3 — Frame beat (10–15%)                                      altitude +8
+  Output: done-test written and dated: "signed or disqualified by [date = first
+          email + 14 days]"
+  Pass/fail: the date exists on the calendar
+
+Step 4 — Scrape + rebuild (Act 2, 15–40%)                         altitude +15 at first compile
+  Output: rebuilt site running locally — hero, nav, and the money page (contact/
+          booking) at visual fidelity; phone number as a tap target; <2s mobile load
+  Pass/fail: side-by-side screenshot of original vs rebuild, plus a Lighthouse
+             mobile run showing the load-time delta
+  ── morale dip lives here, ~35–50%: fonts mismatch, breakpoints fight,
+     "is this worth 6 hours for someone who may never reply" ──
+
+Step 5 — Strategy overlay (40–50%)                                altitude +10
+  Output: 3 annotated callouts ON the rebuilt page
+          ("this button = a booked job", "11.4s → 1.8s", "tap-to-call above the fold")
+  Pass/fail: every annotation names an outcome (calls, bookings, jobs) —
+             zero annotations naming features (responsive, modern, clean)
+
+Step 6 — Send + MIDPOINT WIN (50–60%)                             altitude +20
+  Output: email sent from mike@rodgersintelligence.com with the live teaser URL;
+          the win = the prospect's tracked FIRST VISIT to the rebuilt site
+  Pass/fail: analytics shows ≥1 visit attributable to the prospect within 72h.
+             This is a real win — an action by someone outside the process —
+             not a status update by the team.
+  Escape hatch: no open in 72h → one follow-up; no open by day 7 → disqualify,
+             close the loop early, log the run anyway.
+
+Step 7 — Hardest beat: open → call (60–85%)                       altitude +5 during, +25 after
+  Output: a booked 20-minute call
+  Pass/fail: calendar invite accepted
+  Support assigned IN ADVANCE: reply scripts for the 3 likely responses —
+             "who are you?", "how much?", "we already have a web guy"
+
+Step 8 — Ship beat (Act 3, 85–90%)                                altitude +22
+  Output: signed engagement (typed yes + payment link clicked) OR a written
+          disqualification with the stated reason
+  Pass/fail: the signature artifact exists, or the DQ reason is logged
+
+Step 9 — Integration beat (90–95%)                                altitude +25
+  Output: the prospect ACTS — sends photos, copy, or domain access;
+          kickoff date booked
+  Pass/fail: ≥1 artifact received FROM the prospect, logged with date
+
+Step 10 — Close + retrospective (95–100%)                         altitude +28
+  Output: Step 1 problem statement re-read, answered yes/no in writing;
+          telemetry block (below) filled and appended to the log
+  Pass/fail: the telemetry entry exists, dated after Step 8
+```
+
+### Load-bearing audit result for this run
+One step was cut at design time: "internal design review meeting" — failed the load-bearing test because the eye-check already happens in Step 4's side-by-side pass/fail. Removing it broke nothing. Step count: 10 (within the sprint cap of 12).
+
+### Rubric scores for this design (scales below)
+Stakes Aliveness 8 · Midpoint Win Reality 9 · Act 3 Closure 8 · Handoff Quality 7 · Step Liveness (lowest step) 7. No BLOCKs — cleared to run.
+
+---
+
+## NUMERIC RUBRICS — Score Every Qualitative Gate
+
+Each scale is 1–10 with anchors at 2, 5, and 8. Score at design time, before the run starts. Any single BLOCK halts the design — fix it, don't run past it.
+
+### R1 — Stakes Aliveness (BLOCK below 6)
+- **2** — "This is important." Generic risk language; no named party, no number, no date.
+- **5** — A real consequence is named but unquantified ("they're losing mobile customers").
+- **8** — Consequence with a number AND a mechanism, in participant language ("11.4s load = the mobile caller gives up; ~12 calls/month missed; our 6 build-hours sunk if unopened").
+
+### R2 — Midpoint Win Reality (BLOCK below 6)
+- **2** — A meeting, review, or status update has been labeled the win.
+- **5** — A real internal artifact (the rebuild compiles) but invisible outside the team; nobody external touched it.
+- **8** — An external, observable event caused by the output, with a written verification method (the prospect's tracked first visit to the rebuilt site).
+
+### R3 — Act 3 Closure (BLOCK below 6)
+- **2** — Process ends at "approved" or "sent." Nothing integrated; Step 1 never revisited.
+- **5** — Shipped, but no one outside the process has acted on the output yet.
+- **8** — An outsider acted (signed, replied, sent assets, deployed) AND the Step 1 problem has a written yes/no answer dated after ship.
+
+### R4 — Handoff (L-Cut) Quality (BLOCK below 5)
+- **2** — "Please review and let me know." No named action, no deadline, no definition of done.
+- **5** — Artifact handed over with context, but the next action or its deadline is missing.
+- **8** — Before the handoff ends, the receiver holds: the artifact, the context, the named next action, the deadline, and the definition of done.
+
+### R5 — Step Liveness (per step; BLOCK below 5 = cut or redesign that step)
+- **2** — The step's only output is the status of other steps.
+- **5** — The step produces a real decision, but consumed a meeting that an async message would have replaced.
+- **8** — The step produces an artifact or decision that the next step consumes within 24 hours.
+
+**Aggregate rule:** the process design ships to run only when R1–R4 each clear their threshold and every surviving step scores ≥5 on R5.
+
+---
+
+## HOW THIS GETS FAKED
+
+The five ways this card gets performed instead of practiced, each with its observable tell.
+
+1. **Altitude decoration.** An existing checklist gets altitude numbers painted on after the steps were already decided; the curve is drawn last, as illustration. *Tell:* the curve has no valley, or the morale dip is annotated at a step containing no hard work (e.g., "dip" placed on a scheduling step).
+2. **The meeting-as-midpoint-win.** A demo meeting or status review is declared the win. *Tell:* the "win" has no artifact URL, hash, or external actor. Ask "what did anyone outside the process DO because of it?" — silence means fake.
+3. **Director-in-title-only.** The project manager is renamed Director and keeps managing tasks. *Tell:* the "Director" can recite every step's status but cannot state the exit state or the midpoint win design without looking it up.
+4. **The backfilled retrospective.** The retro is written at design time, or copy-pasted from the previous run, to pass the retrospective gate. *Tell:* the retro contains zero facts that could only be known after the run — no measured numbers, no dates, no surprises.
+5. **The pre-softened valley.** Stakes language gets deleted in review "to keep morale up"; hard beats become optional. *Tell:* no step has an altitude below 0, and the "hardest beat" has no support or scripts assigned — because nobody actually expects it to be hard.
+
+---
+
+## RECORD AFTER EVERY RUN
+
+Append one entry per run to the learning log at `docs/authored-experience/telemetry/process-runs.md`; promote patterns that repeat across 3+ runs into project memory.
+
+| Field | What to log |
+|-------|-------------|
+| `run_id` | process name + subject + start date (e.g., `clone-motion/ramos/2026-06-10`) |
+| `midpoint_win_arrival` | authored % mark vs actual % mark where the win landed |
+| `dip_depth` | the lowest observed morale moment — what it was and at what % mark |
+| `act3_closed` | yes/no, plus days from ship beat to close beat |
+| `steps_cut` | count and names of steps removed at the load-bearing audit |
+| `needle_result` | this run's value of the needle metric (e.g., open→call: 1/1) |
+
+---
+
+## EDGE RULES — When NOT to Use This Card
+
+**Do not author an arc for:**
+- A single-owner task under one day. No crew, no handoffs, no morale curve worth authoring. Use a checklist.
+- A fully mechanical pipeline (CI, cron, batch jobs). No human morale in the loop — keep the gates, skip the arc.
+- A process already past its midpoint. Re-authoring a running process at the 60% mark thrashes the team. Finish, run the retrospective, redesign for the NEXT run.
+
+**The degenerate case:** the one-step process — one artifact, one pass/fail condition. Forcing a 3-act structure onto it produces theater. The pass/fail condition IS the process. Write it and go.
+
+**Minimum viable version** (use this for low-stakes runs instead of skipping the card entirely):
+1. One sentence: entry state → exit state.
+2. Name the midpoint win — a real artifact or external event, placed before the hardest part.
+3. Name the hardest beat and who unblocks it.
+4. Define ship + close: who outside the process acts, and the date the Step 1 question gets re-asked.
+5. Log the run: `run_id`, `act3_closed`, `needle_result` minimum.
+
+---
+
 ## COMMAND
 
 ```bash
@@ -255,4 +444,4 @@ Pipeline: output contract → step audit (load-bearing test on every step) → d
 
 ---
 
-*VC3 v1. Inherits all rules from `00-ROOT-DOCTRINE.md`.*
+*VC3 v2 — adds worked example (RIG pre-sales clone motion), numeric rubrics, anti-theater tells, run telemetry, edge rules, checkable gates. Inherits all rules from `00-ROOT-DOCTRINE.md`.*

@@ -202,7 +202,9 @@ The morale curve is a weekly data point: your subjective sense of altitude on a 
 | Declining | The arc is broken. Recovery gate has been missed. Mono-genre is running. | **Stop.** Mandatory Recovery scene. No new commitments until root cause found. |
 | Volatile | High swings, no authored peaks. Reactive operating system. | Build structure. Name the genre. Close the scenes. |
 
-**Rule:** A flat morale curve for three or more weeks is an OS failure, not a personality trait. Diagnose it with the primitives. Something is missing — usually the valley, the Recovery genre, or a Director who won't enforce the gates.
+**Rule:** A flat morale curve for three or more weeks is an OS failure, not a personality trait. *Checkable form:* the last 3 Friday scores are all within ±1 of each other AND none is above 6 → TRUE fires the same action as G5 — a 30-minute root-cause session against the six primitives, on the calendar within 72 hours. Something is missing — usually the valley, the Recovery genre, or a Director who won't enforce the gates.
+
+**Resolution note:** the weekly Friday point is the canonical curve. During weeks with a designed valley, log a daily point as well — the placed dip only proves itself as authored if the day-by-day shape (down, floor, climb, peak) is visible. See the worked example below.
 
 ---
 
@@ -228,19 +230,152 @@ A recovery scene is a **deliberately authored low-altitude period** — not an a
 
 ### OS Gates (all must pass for a well-authored arc)
 
-**G1 — Arc Clarity Gate:** Can you state the current life arc in one sentence? If not, BLOCK new commitments until this is answered. You are executing without a story.
+Every gate below is evaluable by a fresh agent with access to your notes and calendar — no interpretation, no vibes. Each gate names the artifact to check, the check itself, and the consequence.
 
-**G2 — Director Gate:** Is the Director position filled — by you? If your schedule is set primarily by other people's urgency (calendar invites, inbox), the Director is vacant. BLOCK until the Director is named.
+**G1 — Arc Clarity Gate.**
+*Artifact:* the arc statement in your notes (one sentence, dated).
+*Check:* a sentence written or re-confirmed within the last 30 days exists AND contains all three parts — entering-from state, named confrontation, resolution shape. TRUE/FALSE.
+*FALSE →* BLOCK all new commitments until the sentence is written. You are executing without a story.
 
-**G3 — Mono-Genre Gate:** Have you been in the same genre for 14+ consecutive days? BLOCK new acts in that genre. Mandatory Recovery scene before continuing.
+**G2 — Director Gate.**
+*Artifact:* last week's calendar, Monday–Friday, all blocks ≥1 hour.
+*Check:* (a) ≥50% of those blocks were placed by you, not accepted from someone else's invite; AND (b) a self-placed confrontation block of ≥3 hours exists in the week and was not scheduled over. Both TRUE/FALSE.
+*Either FALSE →* the Director seat is vacant. BLOCK: no new acts until next week's confrontation block is on the calendar, placed by you, before Monday 9 AM.
 
-**G4 — Open Loop Gate:** Are there day-scenes or week-scenes without a close note? Count them. If more than 3 open loops, BLOCK new projects. Close the loops first.
+**G3 — Mono-Genre Gate.**
+*Artifact:* the last 14 daily genre declarations (Act 1 of each day-scene).
+*Check:* count distinct genres across the 14 days. If count = 1 AND that genre is not Recovery → gate fires. TRUE/FALSE.
+*Fires →* BLOCK new scenes in that genre. A Recovery scene (≥90 min, on the calendar, dated) must occur before the next confrontation block.
 
-**G5 — Morale Curve Gate:** Is the morale curve declining for 3+ consecutive weeks? STOP. Do not accept new commitments. Diagnose the OS failure before adding load.
+**G4 — Open Loop Gate.**
+*Artifact:* close notes for the last 7 day-scenes and the last week-scene.
+*Check:* count entries with no written close note. Open loops = missing day-notes + missing Friday close. If total > 3 → gate fires.
+*Fires →* BLOCK new projects. Write a one-line retroactive close for each open loop (even "abandoned, no resolution" counts as a close) before anything new starts.
 
-**G6 — Recovery Floor Gate:** Was at least one 90-minute recovery scene scheduled last week? If not, it is week one of the mono-genre gate. If two consecutive misses, G3 fires.
+**G5 — Morale Curve Gate.**
+*Artifact:* the last 3 Friday morale scores in the log.
+*Check:* each score strictly lower than the one before it — a 7 → 5 → 4 sequence fires; 7 → 5 → 5 does not. TRUE/FALSE.
+*TRUE →* STOP. Zero new commitments. A root-cause session (30 min, against the six primitives, written output) must be on the calendar within 72 hours.
 
-**G7 — Scene-Close Gate:** Every day has a written scene-close note. If you cannot remember the last three days without checking your notes, the OS is not closing scenes. BLOCK until the habit is re-established.
+**G6 — Recovery Floor Gate.**
+*Artifact:* last week's calendar plus that day's close note.
+*Check:* a block ≥90 minutes tagged recovery that was (a) placed on the calendar BEFORE the day it occurred and (b) confirmed as happened in the close note. TRUE/FALSE.
+*FALSE one week →* flag the week in the log. *FALSE two consecutive weeks →* G3 fires automatically.
+
+**G7 — Scene-Close Gate.**
+*Artifact:* close notes for the last 3 consecutive days.
+*Check:* each note exists and contains both required lines — what moved, what opens tomorrow. TRUE/FALSE per day; all three must be TRUE.
+*Any FALSE →* BLOCK new projects until 3 consecutive days of two-line close notes exist. The habit is the gate.
+
+---
+
+## SCORING — NUMERIC RUBRICS
+
+The qualitative judgments ("is the arc alive?", "was the week authored?") become numbers here. Score the week every Friday during the close ritual. Five rubrics, 1–10 each, anchored at 2 / 5 / 8.
+
+### R1 — Arc Clarity (1–10)
+- **2:** "I'm working on a lot of things." A list, no shape. No confrontation named.
+- **5:** Names the project and a deadline ("shipping the demo this month") but not the act — you can't tell if you're in setup, confrontation, or resolution.
+- **8:** One sentence with entering-from, confrontation, and resolution shape. A stranger reading it knows where you are on the arc.
+- **BLOCK below 5:** no new commitments (this is G1 in numeric form).
+
+### R2 — Authored Contrast (1–10) — *the needle metric*
+- **2:** Peaks and valleys this week were accidental. A good day happened to you; exhaustion happened to you. Nothing was placed.
+- **5:** One element placed deliberately (recovery on the calendar) but the hard blocks landed wherever the calendar allowed.
+- **8:** Hardest deep-work blocks placed at a chosen point in the week, recovery placed at the valley floor, a named peak protected in advance.
+- **BLOCK below 4:** the week was reactive, not authored. Flag it; next Monday's setup must place the valley explicitly.
+
+### R3 — Scene-Close Quality (1–10)
+- **2:** No notes, or notes that read "good day." Nothing reconstructable.
+- **5:** Notes exist most days; what-moved line only, no what-opens line. Monday starts cold.
+- **8:** Every day, both lines, and Friday's note functions as Monday's seed without edits.
+- **BLOCK below 5:** G7 fires.
+
+### R4 — Recovery Scene Quality (1–10)
+- **2:** Screens-as-rest counted as recovery. Three hours of TV logged as a valley.
+- **5:** Real recovery happened (walk, manual work, unstructured time) but was found after exhaustion, not scheduled before it.
+- **8:** ≥90 minutes, on the calendar in advance, low-altitude genre, zero output purpose, confirmed in the close note.
+- **BLOCK below 5 two weeks running:** G3 fires.
+
+### R5 — Director Occupancy (1–10)
+- **2:** Under 30% of calendar blocks self-placed. The inbox is the Director.
+- **5:** Roughly half self-placed; a confrontation block exists but got scheduled over at least once.
+- **8:** ≥70% self-placed; the confrontation block survived the week untouched; at least one incoming request was declined to protect it.
+- **BLOCK below 5:** G2 fires.
+
+**Weekly OS score = mean of R1–R5.** Below 5.0 average, or any single rubric below its block line: the week is flagged REACTIVE in the log, and Monday's setup ritual doubles in length (60 min) to re-place the structure.
+
+---
+
+## WORKED EXAMPLE — ONE AUTHORED WEEK (MIKE)
+
+One in-season week, fully run through the OS. Context: three companies (IdeaWake retainer, Oracle Health, RIG), Jacob's football season (Friday game, Tuesday/Wednesday practice, Monday lifting), morale curve logged daily. The valley is placed Tuesday–Wednesday on purpose — hardest deep work goes there, recovery scene sits at the valley floor, and the week climbs into two designed peaks: the Thursday ship and the Friday game.
+
+**Week arc (one sentence):** "Confrontation act of the IdeaWake engagement — the 40-prospect persona demo ships to Coby by Thursday EOD, because the demo is what justifies the retainer."
+**Week genre:** Deep Build (with one Diplomatic scene quarantined to Monday).
+**Week confrontation:** Build and record the IdeaWake persona-demo walkthrough. ONE thing. Everything else bends.
+**Designed peak:** Jacob's Friday game — protected, phone away, no work after 3:30 PM Friday.
+**Designed valley:** Tuesday 9–1 and Wednesday 9–12:30 — the two hardest build blocks of the week, placed back-to-back early so the climb to Friday is real.
+
+### Monday — Act 1 of the week (Setup)
+- 7:30–8:30 — Week setup ritual: read last Friday's seed ("Demo is the week — nothing new until the walkthrough exists"). Write the arc sentence. Name genre: Deep Build. Block Tue/Wed/Thu confrontation windows on the calendar.
+- 9:00–11:30 — **Diplomatic scene, quarantined here on purpose:** Oracle Health. Finish the SharePoint strategy-hub stakeholder pre-read and send it to Matt Cohlmia, so no Oracle meetings leak into Tue–Thu.
+- 1:00–3:00 — RIG shallow batch: reply to the two teaser-site responses (Harris, Ramos), log them, nothing deeper.
+- 4:30 — Walk cut. 5:30 — drive Jacob to team lifting; no laptop after 8:30 PM (sleep gate).
+- Close note: "Moved: Oracle pre-read out, Tue–Thu clear. Opens: demo persona data wiring, 9 AM sharp."
+- **Morale: 6** — oriented, slightly heavy from a weekend open loop (RIG site polish itch — parked).
+
+### Tuesday — Valley, block 1 (hardest work, placed here deliberately)
+- 8:45 — Ritual cut: coffee, phone in drawer, one line in the notebook: "Entering the confrontation."
+- 9:00–1:00 — **Confrontation block:** IdeaWake demo — wire the 40-prospect persona data into the walkthrough flow. Resistance peaks ~10:15; stay in the scene. Zero context switches; two Slack pings ignored by design.
+- 1:00–1:20 — Walk cut (mandatory after a heavy block).
+- 2:00–4:00 — Shallow only: RIG teaser follow-up emails, expense admin. Nothing that competes with tomorrow's block.
+- 6:00 — Jacob's practice; 8:30 — 30 minutes of film with him (OL pass-set footwork). This is crew time, not a work scene.
+- Close note: "Moved: persona data wired, demo ~60%. Opens: script + voiceover draft, 9 AM."
+- **Morale: 4** — by design. This is the valley. Logged without alarm; the dip was placed, not suffered.
+
+### Wednesday — Valley floor + pulse check + scheduled recovery
+- 8:00 — **Midweek pulse check:** re-read the arc sentence. Confrontation touched? Yes — 60% done. On act? Yes.
+- 9:00–12:30 — **Confrontation block 2:** demo script and voiceover draft. Second-hardest block of the week; placed at the floor so Thursday is assembly, not invention.
+- 3:00–4:30 — **Recovery scene, scheduled Monday, not earned by collapse:** 90-minute walk, no phone, no podcast. Placed at the valley floor on purpose — the nervous system resets before the Thursday push, not after a breakdown.
+- 6:00 — Jacob's practice (Mike watches the last 30 min).
+- Close note: "Moved: script done, voiceover drafted. Opens: record, cut, ship to Coby by EOD Thursday."
+- **Morale: 4 → 5 after the recovery walk.** Curve bottoms here. That was the plan.
+
+### Thursday — The climb (ship day)
+- 9:00–12:00 — Record the walkthrough, two takes, cut the better one.
+- 1:00–2:30 — Ship to Coby with a three-line framing note. **Week confrontation: CLOSED.**
+- 3:00–4:30 — Oracle Health: fold Matt's pre-read comments into the hub structure (45 min of real edits, not a meeting).
+- Evening short by design: Jacob's walkthrough practice night before the game — dinner together, sleep gate hard at 10:30 (his and Mike's).
+- Close note: "Moved: demo SHIPPED. Opens: Friday close + game. Nothing new."
+- **Morale: 7** — the confrontation landed. The Tuesday/Wednesday valley is why this reads as a climb instead of a blur.
+
+### Friday — Resolution + the designed peak
+- 8:30–9:00 — **Friday close ritual:** What moved — demo shipped, Oracle hub reviewed, 4 RIG teaser replies handled. What didn't — RIG site polish, deferred *explicitly* (written down, not drifted). **Monday seed:** "Coby's demo feedback is Monday's Act 2 — nothing new until it's incorporated."
+- **Weekly morale logged: 7, up from 6 last week. Curve shape: rising.** Weekly OS score: R1=8, R2=8, R3=8, R4=8, R5=7 → 7.8. No gates fired.
+- 9:30–3:00 — Shallow admin only. Hard stop 3:30.
+- 7:00 — **Jacob's game.** The peak. Phone in the truck. Win or lose, this scene was named Monday and protected all week — and it lands harder *because* Tuesday existed.
+- **Morale: 9** — game night.
+
+### Saturday — Recovery genre, whole day
+- No company work. Morning film with Jacob if he wants it; otherwise nothing structured. **Morale: 7.**
+
+### Sunday — Recovery → light setup
+- 20 minutes, evening only: read the Monday seed. No inbox. Sleep gate protected. **Morale: 7.**
+
+### The week's morale curve, explicit
+
+| Day | Score | Authored or accidental? |
+|-----|-------|------------------------|
+| Mon | 6 | Authored — setup done, oriented |
+| Tue | 4 | **Authored valley** — hardest block placed here |
+| Wed | 4→5 | **Authored valley floor** — recovery scene at the bottom |
+| Thu | 7 | Authored climb — ship day |
+| Fri | 9 | **Authored peak** — demo shipped + Jacob's game |
+| Sat | 7 | Authored recovery |
+| Sun | 7 | Authored recovery + seed read |
+
+The dead version of this same week: demo work smeared across all five days, Oracle meetings on Wednesday, "rest" found Sunday night in front of a screen, morale a flat 5 every day, game attended but checked-out. Same task list. No arc.
 
 ---
 
@@ -281,6 +416,57 @@ The needle moved because someone was reading the curve.
 **The Unwritten Scene-Close:** The day ends by running out of time. No close note. The next day opens without a seed. Monday opens without knowing what was open on Friday. Open loops accumulate. Context load grows. The OS is now running at higher and higher cognitive overhead with no output increase.
 
 **The Recovery Scene That Isn't:** "I relaxed — I watched TV for three hours." Passive consumption is not a recovery scene. Recovery requires a low-altitude genre, not absence of input. Movement, manual work, unstructured social time, nature. Screens-as-rest is a myth. The nervous system runs on consumption, not recovery.
+
+---
+
+## HOW THIS GETS FAKED
+
+The OS produces artifacts (genre labels, morale logs, close notes). Every artifact can be performed without the substance. Five fakes, each with its observable tell.
+
+**1. The decorative genre label.** Genre gets named every morning; the calendar stays identical. "Deep Build" declared on a day with six meetings. *Tell:* the declared genre never changes what gets scheduled or declined. Check 5 days of declarations against those days' calendars — if zero blocks moved because of a genre, the label is paint.
+
+**2. Morale theater.** The Friday number gets logged — 6, 6, 7, 6 — and never triggers anything. *Tell:* 8+ weeks of scores with zero configuration changes traceable to any of them. A curve nobody reads is not telemetry; it's a diary entry with a number in it.
+
+**3. The retro-fitted valley.** Collapse from exhaustion on Wednesday, then relabel it "my recovery scene" in the close note. *Tell:* the recovery block appears in the close note but was never on the calendar before that day. Placed-in-advance is the entire difference between a valley and a crash.
+
+**4. Scene-close autocomplete.** Close notes that read "good progress, more tomorrow" every day. *Tell:* any two notes are interchangeable; Monday morning cannot be reconstructed from Friday's note. If swapping Tuesday's and Thursday's notes changes nothing, neither note closed a scene.
+
+**5. Peak laundering.** Whatever went well this week gets crowned "the designed peak" on Friday. *Tell:* the peak was not named in Monday's setup note. Check Monday. If the peak isn't there, it wasn't designed — it was harvested.
+
+---
+
+## EDGE RULES
+
+**When NOT to run the full OS:**
+- **Genuine crisis weeks** (family emergency, health event, production-down at a client): drop to Hotfix mode — protect the sleep gate, write one close line per day, suspend everything else. Authoring a three-act structure during a real emergency is theater.
+- **Vacation weeks:** the entire week IS the recovery scene. Do not author a valley inside it. Do not score it. The only artifact is the seed for the Monday you return.
+- **The first week after a major life event** (move, loss, job change): run setup-only — arc sentence and sleep gate. Confrontation blocks resume week two.
+
+**The degenerate case:** the OS becomes the work. More time spent tracking the curve than living the week — rubric-polishing, note-formatting, dashboard-building for an audience of one. *Hard line:* total weekly OS admin (setup + pulse check + close + scoring) over 60 minutes means you are administering, not authoring. Cut the apparatus back to the minimum viable version below.
+
+**Minimum viable version** (low-stakes weeks — use this rather than skipping wholesale):
+1. Monday: write the week's arc in one sentence + name the ONE confrontation.
+2. Place the hardest block on the calendar on purpose; protect it.
+3. Friday: one close line + one morale number + the Monday seed.
+
+That's the whole thing. Three lines of structure beats a skipped week every time.
+
+---
+
+## RECORD AFTER EVERY RUN
+
+One run = one week. Log these six fields during the Friday close, append-only:
+
+| Field | What goes in it |
+|-------|----------------|
+| `week_arc` | The one-sentence arc statement, verbatim |
+| `weekly_morale` | Friday score (−10..+10) + curve shape (rising / flat-high / flat-mid / declining / volatile) |
+| `os_score` | Mean of R1–R5, plus any single rubric that hit its block line |
+| `valley_placement` | Where the hardest blocks sat, and whether they were placed in advance (yes/no) |
+| `gates_fired` | Which of G1–G7 fired, and the action taken (or "none") |
+| `monday_seed` | The seed sentence, verbatim |
+
+**Where it goes:** append to the life-OS log in project memory (`~/.claude/projects/<project>/memory/life-os-log.md` or your personal notes equivalent). Monthly review reads the last 4 entries and asks one question: *did any logged score change a configuration?* If the answer is no for two consecutive months, fake #2 is running — see How This Gets Faked.
 
 ---
 

@@ -60,7 +60,13 @@ The artifact (synthesis doc, decision log, options analysis) is the receipt. The
 }
 ```
 
-**Gate before advancing:** decision_statement is one sentence AND exit_state is named AND stakes level is set. Vague decision statements ("figure out our direction") BLOCK — reframe until actionable.
+**Gate before advancing — all four evaluate true or BLOCK:**
+1. `decision_statement` contains exactly one terminal period and names an actor, a verb, and a date or milestone.
+2. `exit_state` describes an observable action the decision-maker will take (reallocate, sign, announce) — a feeling ("be confident") fails this check.
+3. `stakes` is one of `low | medium | high` AND `decision_class` is one of `reversible | partial | irreversible`.
+4. Frame Sharpness rubric ≥ 6 (see Numeric Rubrics below).
+
+"Figure out our direction" fails check 1 — reframe until it passes.
 
 ---
 
@@ -92,7 +98,11 @@ The artifact (synthesis doc, decision log, options analysis) is the receipt. The
 }
 ```
 
-**Gate before advancing:** `options_count ≥ 3` — BLOCK if fewer. The "don't act" option must be present. No advocacy language in option descriptions.
+**Gate before advancing — all four evaluate true or BLOCK:**
+1. `options_count ≥ 3` — count the entries in the options array.
+2. Exactly one option is the status-quo / don't-act option, identifiable by its label.
+3. Every option — including don't-act — has a non-empty `mechanism`, a non-empty `expected_outcome`, and ≥ 1 `key_assumptions` entry.
+4. Zero advocacy hits: searching all option text for "clearly", "obviously", "ideal", "simply", "the right choice" returns nothing.
 
 ---
 
@@ -126,7 +136,11 @@ The artifact (synthesis doc, decision log, options analysis) is the receipt. The
 }
 ```
 
-**Gate before advancing:** `forecast_per_option = YES` — BLOCK if any option is missing a forecast. Falsification criteria required per option. Confidence % required.
+**Gate before advancing — all four evaluate true or BLOCK:**
+1. The set of `option_id`s in forecast.json equals the set in options.json — no missing, no extras.
+2. Every `success_probability` is a number in [0,1]; every `confidence_pct` is an integer 0–100.
+3. Every `falsification_criteria` string contains a date or named milestone AND an observable noun — a count, a signature, a metric in an existing report. "We'd lose faith in it" fails this check.
+4. Forecast Honesty rubric ≥ 5 (see Numeric Rubrics below).
 
 ---
 
