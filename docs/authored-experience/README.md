@@ -68,11 +68,43 @@ Doctrine for how specific systems are built and governed.
 ---
 
 ### Intelligence — Theory Layer
-Mathematical and theoretical foundations.
+Mathematical and theoretical foundations + the collision design docs.
 
 | Doc | What It Is |
 |-----|-----------|
 | [COINVENT Theory](intelligence/coinvent-theory.md) | Formal conceptual blending math: 4-space model, lgg anti-unification, structure mapping, optimality scoring |
+| [COINVENT 15 Design](intelligence/coinvent-15-design.md) | C1–C15: 15 collisions (RIG primitive × external domain) → new procedures, scored and ranked |
+| [COINVENT 25 Design](intelligence/coinvent-25-design.md) | C16–C25: 10 more collisions, adversarially selected from 20 candidates (novelty ≥ 7 gate) |
+
+---
+
+## EXECUTABILITY BAR (v2)
+
+Every doctrine card and command in this set carries six elements so a fresh agent can run it cold:
+
+1. **Worked example** — one complete, fully-filled run against real context (IdeaWake, Alex Recruiting, Oracle Health, TransformFit, RIG). No placeholders.
+2. **Numeric rubrics** — qualitative gates become 1–10 scales with anchors at 2/5/8 and a numeric BLOCK threshold.
+3. **How This Gets Faked** — the specific ways the procedure gets faked, each with its observable tell.
+4. **Telemetry** ("Record After Every Run") — named fields logged to memory so each run is calibrated, not cold.
+5. **Edge rules** — when NOT to use it, the degenerate case, and a minimum-viable variant.
+6. **Checkable gates** — every BLOCK/WARN rewritten so it evaluates true/false without interpretation.
+
+---
+
+## CROSS-HARNESS INSTALL
+
+All 15 command-backed procedures are installed as **skill + harness + full loop** in three systems
+(see [INSTALL-MANIFEST.md](INSTALL-MANIFEST.md)), namespaced `rig-ae-*`, additive, reversible:
+
+| System | Location | Form |
+|--------|----------|------|
+| Hermes | `~/.hermes/skills/rig-ae-<name>/SKILL.md` | canonical skill (harness body + FULL LOOP) |
+| Claude | `~/.claude/skills/rig-ae-<name>.md` | symlink → Hermes skill; plus `.claude/commands/<name>.md` |
+| Codex | `~/.codex/commands/rig-ae-<name>.md` | flat command + discovery pointer |
+
+Each skill's **FULL LOOP** is a state machine — `INIT → staged gates → exit-test → (revise ↺ | done)` —
+with a 3-cycle iteration cap and human escalation. Install: `python3 tools/install_cross_harness.py`.
+Uninstall: `python3 tools/uninstall_cross_harness.py` (removes only the `rig-ae-` namespace).
 
 ---
 
