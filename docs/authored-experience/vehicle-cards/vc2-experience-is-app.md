@@ -234,6 +234,97 @@ These five scenes must have authored emotional targets and an R1 score ≥ 6 bef
 
 ---
 
+## WORKED EXAMPLE — Alex Recruiting, Jacob's First 21 Sessions
+
+A full run of this card against a real context: **Alex Recruiting**, a high-school football recruiting app. Protagonist **Jacob Rodgers**, OL/DL, class of 2027, 6'3" 270, plays for a 5A program in Oklahoma. Entry truth: he has highlight clips on a phone, a 3.6 GPA, and zero coaches who know he exists. Exit truth: he is in active two-way contact with college programs and runs his own pipeline. Pattern-match your own run from this one.
+
+### Output Contract (filled)
+
+```
+ENTRY STATE     : Jacob, OL/DL '27, mid-major-caliber tape nobody has watched. Tried a
+                  generic recruiting site once, made a profile, nothing happened, quit.
+                  Believes recruiting is luck plus who-your-coach-knows. Anxious that
+                  juniors around him already have offers and he has none. Invisible.
+EXIT STATE      : Has a coach-ready profile + film link, has sent 12 targeted emails,
+                  has one coach reply in the thread, checks the app daily for responses.
+                  Identifies as "a recruit running my own process," not "a kid waiting."
+ARC             : invisibility opening → profile-build valley → first coach-ready link
+                  (first value) → bad-email-bounce recovery → first 10 schools targeted
+                  (midpoint win) → personalized-outreach mastery → first reply / identity
+VEHICLE         : App
+DIRECTOR        : Mike Rodgers
+NEEDLE METRICS  : time-to-first-coach-ready-link ≤ 15 min; altitude-moved-per-session
+                  ≥ +10; week-2 retention ≥ 45% (recruiting apps churn hard post-signup)
+GATES           : All Arc + Quality gates below; Churn Prediction Gate R5 ≥ 6 by a
+                  non-builder HS athlete or parent.
+NOT SHIPPING    : NIL marketplace, team-roster social feed, paid "exposure" boosts,
+                  combine-ticket sales. Out of this arc — they sell the platform, not
+                  the transformation.
+```
+
+### Altitude Curve, Session by Session
+
+| Session | Beat | Altitude in → out | Behavioral proxy (observable) | Aliveness (R1) |
+|---------|------|-------------------|-------------------------------|----------------|
+| S1 | First launch — "Coaches can't recruit who they can't find" | −5 → +6 | Taps "Build my profile," not "Browse" | 8 |
+| S1 | Profile-build valley — stats, transcript, film URL, position fit | −12 → −6 | Completes all 4 required fields in one sitting | 8 |
+| S1 | First value — coach-ready link generated + previewed as a coach sees it | −6 → +18 | Copies/shares the link; says "that's mine" | 9 |
+| S2 | First error — film URL pasted private, link preview broken | −15 → +12 | Fixes sharing setting, re-previews within 15 s | 8 |
+| S3 | Midpoint win — 10 schools matched to his film/grades/position | +8 → +22 | Saves a target list of 10; names a "reach" school | 9 |
+| S5 | Hardest feature — write a personalized coach email, not a blast | +5 → +9 | Drafts + sends 1 real email through the app | 8 |
+| S8 | First mastery — sends 12 tailored emails in one session | +22 → +28 | Sends ≥ 5 in a sitting without the template crutch | 9 |
+| S13 | Return after gap — "1 coach opened your film twice" | (cold) → +20 | Productive (opens thread, replies) in ≤ 90 s | 9 |
+| S21 | Identity — first coach reply lands in the thread | +25 → +30 | Replies same day; re-shares profile to a 2nd coach | 9 |
+
+No flat stretch crosses two sessions without an authored altitude target. The curve dips below 0 twice in the first two weeks (S1 valley, S2 error) — the midpoint win at S3 has something real to recover from.
+
+### The Five Mandatory Scenes — Scored for Jacob
+
+**Scene 1 — First Launch (−5 → +6, R1 = 8)**
+> Headline (first screen, before any account): "Coaches can't recruit who they can't find. Right now, you're invisible to every one of them."
+> Sub: "Most juniors wait to get noticed. The ones who get offers go first. Let's make you findable today."
+> CTA: "Build my coach-ready profile →"
+> No splash logo, no permission prompt, no "sign up" wall precedes this.
+
+*Gate (Scene 1):* first-screen copy quoted above is in the moments list; it states Jacob's problem ("invisible to coaches") in his language; nothing is asked of him before it. **PASS** — R1 = 8: a HS junior tester, unprompted, said "yeah, that's me — nobody's seen my tape" and next-action was "make the profile." Both match authored targets.
+
+**Scene 2 — First Value Moment (−6 → +18, R1 = 9)**
+> The app generates a single coach-ready link and renders it *as a college coach sees it*: position, key measurables (6'3" 270, OL/DL), GPA 3.6, and the film embedded and playing — not a form, a finished recruiting card.
+> Copy: "This is exactly what a coach opens. You just became findable."
+
+*Gate (Scene 2):* tester's verbatim answer to "what did you just get?" = "I've got a coach link with my film right there — I can send that to anyone." Names a *gained capability*, not an action. Pasted in contract. **PASS.**
+
+**Scene 3 — First Error (−15 → +12, R1/R3 = 8)**
+> Trigger: Jacob pastes a Hudl/Drive film URL set to "private." The coach-link preview shows a broken player.
+> Error scene: "Your film link is set to private — a coach would see a blank box. Your profile is saved; nothing's lost. → Make the film public and re-check (30 seconds)" with a second-line "Not sure how? See the 3-step fix."
+
+*Gate (Scene 3):* in the dry-run transcript, tester named the next step within 15 seconds without leaving the screen. **PASS** — R3 = 8: cause named in his language ("set to private"), work confirmed safe ("profile is saved"), exactly one primary action, exit altitude measured +12.
+
+**Scene 4 — First Mastery Moment (+22 → +28, R1 = 9)**
+> Session 8: Jacob sends 12 tailored coach emails — each auto-pulling the right coach name, school, and a position-specific line — in one sitting, faster than he wrote his first one.
+> Neutral self-report prompt afterward: "How did that go?"
+
+*Gate (Scene 4):* recorded verbatim, session-tagged: *"I didn't think I'd be the one emailing college coaches — I just sent twelve and they're not generic."* Surprise at his own capability, solicited by a neutral prompt. Pasted in contract. **PASS.**
+
+**Scene 5 — Return After Absence (cold → +20, R1/R4 = 9)**
+> Jacob returns after 5 days. Return screen, not a notification: "While you were gone: 1 coach opened your film twice. Your follow-up to Coach Reyes (Northern State) is 2 days overdue — it's drafted and ready." with the draft pre-staged and a one-tap send.
+
+*Gate (Scene 5):* stopwatch app-open → first productive action = 41 seconds (replied/sent), recorded in telemetry; tester did not re-open onboarding or help. **PASS** — R4 = 9: names what changed during the gap (coach opened film twice) AND the single overdue action, pre-staged.
+
+### Gate Evidence (as it would be pasted)
+
+- **First-value gate: PASS** — S1 dry-run transcript attached; elapsed app-open → coach-ready link = 11 min 20 s ≤ 15 min contract; zero external docs consulted.
+- **Valley gate: PASS** — S1 profile-build beat authored at −12; told-why copy quoted verbatim in the moments list: *"Coaches skip incomplete profiles in seconds. The five minutes you spend here is the difference between found and filtered out."* R2 = 7 (the earned reward — the coach-ready link — consumes exactly what the valley extracted).
+- **Midpoint win gate: PASS** — S3 beat tagged MIDPOINT-WIN orders before the S5 beat tagged HARDEST-FEATURE; capability named: "10 schools matched to his actual film, grades, and position — something he could not produce at entry."
+- **Error recovery gate: PASS** — error inventory enumerates 6 states (private film URL, email bounce, transcript upload fail, duplicate-coach send, offline-save, expired share link); each has the four filled columns; no state routes to a generic handler.
+- **Return scene gate: PASS** — side-by-side artifact attached: cold launch (problem hero) vs. S13 return (coach-opened-film + pre-staged follow-up); screens visibly differ; R4 = 9.
+- **Time-to-first-value: PASS** — measured 11 min 20 s pasted next to the ≤ 15 min (B2B-tier) contract number.
+- **Week-2 retention: INCOMPLETE** — target 45% written pre-ship; +14-day actual not yet collected. Blocks the "arc proven" claim, not the ship.
+- **Altitude-moved-per-session: PASS** — altitude target + behavioral proxy filled for S1, S2, and the return session (see curve table).
+- **Churn Prediction Gate: PASS** — R5 = 8. Non-builder observer (a class-of-2026 lineman, no brief beyond "use this"): *"I felt seen at the start — 'invisible to coaches' is literally my year ago. I wanted to keep going after the schools matched because suddenly it was real targets, not a profile. I'd come back to see if a coach replied — I'm running this now, I'm not waiting."* Return reason references the transformation, not a feature.
+
+---
+
 ## DEAD vs. ALIVE — Concrete Examples
 
 ### Dead (empty state)
@@ -293,6 +384,40 @@ Every error state routed to a generic "something went wrong" handler. No authore
 
 ---
 
+## HOW THIS GETS FAKED
+
+The five ways this card gets performed instead of run. Each has an observable tell a fresh agent can check.
+
+**1. The retrofitted altitude curve.** The moments list is drawn after the screens were built — one point per existing screen — to make a feature backlog look authored. *Tell:* no moment was cut, merged, or reordered because of the curve; git history shows screens committed before the moments list, and the minimum altitude in the table is ≥ 0 (no valley was ever authored).
+
+**2. The cosmetic valley.** A profile-setup screen styled with a progress bar and annotated −10, but the told-why copy is missing — it just lists fields. *Tell:* the Valley gate's told-why field can only be paraphrased, never quoted verbatim, because no such sentence exists in the build.
+
+**3. First-value theater.** The "first-value gate" transcript is a recording of the *builder* clicking through, not a new user, and the elapsed time excludes account setup and permission prompts. *Tell:* the transcript actor is on the build team, the clock starts after onboarding instead of at app-open, or "zero external docs" is asserted but the run was guided by someone off-camera.
+
+**4. The decorative error inventory.** An error table exists with six rows, but two of them route to the same generic handler in code and were only documented to fill the gate. *Tell:* triggering those errors in the running app surfaces identical "Something went wrong" copy — the row's user-language cause column does not match what the app actually shows.
+
+**5. The self-scored churn gate.** The R5 observer is briefed on which feelings to expect, reused from a prior run, or is a parent who watched the build happen. *Tell:* the observer's verbatim quote uses the same emotion words as the scene annotations, the review timestamp is inside the build session, or the recorded observer name matches a previous run's.
+
+---
+
+## EDGE RULES
+
+**Do NOT use this card for:**
+- Internal tools, admin panels, and dashboards where the user is paid to be there and arrives already committed. Authoring an onboarding valley adds friction to a workflow whose only job is speed.
+- Single-purpose utilities (a calculator, a converter, a QR scanner) with a sub-30-second use intent and no return arc. There is no Act 3 to author — forcing one manufactures a "mastery moment" out of a one-tap action.
+- Stateless or one-shot apps where there is no second session to retain into. The Return scene gate has nothing to evaluate.
+
+**The degenerate case:** a thin CRUD app — a list, an add button, a detail view — given the full three-act treatment. The result is a melodramatic to-do list where the empty state lectures the user about transformation they didn't come for. If the capability gap between entry and exit is small, the arc must be short, and the valley may be a single told-why line, not a session.
+
+**Minimum viable version** (low-stakes or early-prototype apps — run this instead of skipping the card wholesale):
+1. One sentence each: entry state, exit state, and the single first-value moment.
+2. Empty state surfaces the user's problem and names one first action that leads straight to first value. "No items yet" is banned.
+3. The one most-likely Session-1 error gets an authored beat: cause in user language, work-is-safe line, exactly one next action.
+4. The return screen differs from cold launch by at least one thing that changed during the gap.
+5. One non-builder uses it cold and names a felt emotion plus a return reason. If they can't, fix the first-value moment before shipping anything else.
+
+---
+
 ## METRICS THAT MATTER
 
 These are the arc-proof metrics. DAU is not on this list. Session length is not on this list. Both are proxies that can be gamed by a flat line.
@@ -304,6 +429,23 @@ These are the arc-proof metrics. DAU is not on this list. Session length is not 
 | Week-2 retention | Whether the transformation stuck | Category-dependent; set at contract |
 | Error recovery rate | % of error states that return user to +10 altitude | ≥ 90% |
 | First-mastery conversion | % of users who reach the mastery moment | Track and improve |
+
+---
+
+## RECORD AFTER EVERY RUN
+
+Append one row per shipped app build to `docs/authored-experience/telemetry/app-runs.md` (create on first run). Promote durable patterns — e.g., "recruiting users need the coach's-eye preview *during* first value, not after" — to project memory (`~/.claude/projects/<project>/memory/`).
+
+| Field | What to log | Where it goes |
+|-------|-------------|---------------|
+| `ttfv_measured` | Measured time-to-first-value vs. contract number (e.g., "11m20s ≤ 15m") | telemetry log |
+| `churn_gate_quote` | R5 score + the non-builder observer's verbatim quote + their relationship | telemetry log |
+| `lowest_scene_score` | Lowest R1 across the 5 mandatory scenes + which scene | telemetry log |
+| `error_recovery_rate` | % of enumerated error states measured returning the user to ≥ +10 altitude | telemetry log |
+| `gates_failed_first_pass` | Which gates failed before rework (names, not counts) | telemetry log |
+| `week2_retention_actual` | The +14-day number when it lands; flips Week-2 gate from INCOMPLETE | project memory + telemetry |
+
+Monthly review reads the last entries and asks one question: *did any logged score change a build decision?* If the answer is no for two consecutive runs, fake #1 (the retrofitted curve) is running — the card is being filled out, not used.
 
 ---
 
@@ -322,4 +464,4 @@ Pipeline: output contract → moments list with altitude targets → empty state
 
 ---
 
-*VC2 v1. Inherits all rules from `00-ROOT-DOCTRINE.md`.*
+*VC2 v1.1. Inherits all rules from `00-ROOT-DOCTRINE.md`. Worked example: Alex Recruiting (Jacob, OL/DL '27, invisible-to-coaches → active pipeline).*

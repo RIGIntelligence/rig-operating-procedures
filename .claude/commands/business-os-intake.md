@@ -156,17 +156,49 @@ Never present hypotheses as facts. Date all claims. Contradictions are flagged, 
 
 ---
 
-## GATES
+## GATES — checkable (a fresh agent evaluates each true/false)
+
+Each gate names what to observe, the expected value, and the action on fail. No gate passes on vibes.
 
 ```json
 {
-  "facts_separated_from_hypotheses": "BLOCK if not — hypothesis presented as fact corrupts all downstream recommendations",
-  "contradictions_flagged": "BLOCK if buried",
-  "all_claims_dated": "WARN if missing",
-  "what_is_missing_declared": "required — every model has gaps; name them",
-  "no_generic_advice": "BLOCK — every recommendation must cite a specific part of this model"
+  "all_12_sections_present":        { "observe": "count of ### headings 1–12 with at least one non-placeholder field filled", "expect": "== 12", "on_fail": "BLOCK" },
+  "every_field_tagged":             { "observe": "fields lacking a [FACT]|[HYPOTHESIS]|[UNKNOWN] tag", "expect": "== 0", "on_fail": "BLOCK — untagged field corrupts downstream recommendations" },
+  "facts_carry_a_source":           { "observe": "[FACT] lines with no citation (URL, filing, doc, named person)", "expect": "== 0", "on_fail": "BLOCK — a FACT with no source is a HYPOTHESIS in disguise" },
+  "contradictions_flagged":         { "observe": "claims that conflict with another claim and are not marked CONTRADICTION", "expect": "== 0", "on_fail": "BLOCK if buried" },
+  "all_claims_dated":               { "observe": "claims with no as-of date", "expect": "== 0", "on_fail": "WARN" },
+  "missing_declared_per_section":   { "observe": "sections with zero [UNKNOWN] tags AND zero stated gaps", "expect": "== 0", "on_fail": "BLOCK — every model has gaps; a section with none is under-investigated, not complete" },
+  "top_3_questions_cite_sections":  { "observe": "of the 3 strategic questions, how many name a section # they come from", "expect": "== 3", "on_fail": "BLOCK" },
+  "next_move_grounded":             { "observe": "RECOMMENDED NEXT MOVE references a specific field in the model by section", "expect": "true", "on_fail": "BLOCK — generic advice" }
 }
 ```
+
+---
+
+## WORKED EXAMPLE — `/business-os-intake IdeaWake — Mike is on retainer; goal is winning IdeaWake more enterprise customers`
+
+Abbreviated to the load-bearing fields (full run fills all 12). Tags and dates are part of the output, not commentary.
+
+**1 · COMPANY** — Business model: `[FACT, as-of 2026-06-11]` per-seat + platform SaaS license; enterprises pay annually to run internal innovation/idea-management programs. Stage: `[HYPOTHESIS]` growth (named enterprise logos, no public mega-round). HQ: `[UNKNOWN]` — not yet confirmed.
+
+**2 · PEOPLE** — CEO: `[FACT]` Coby (verify spelling before any outbound — source: Mike, retainer context). Decision style: `[UNKNOWN]`. Key gap: `[HYPOTHESIS]` enterprise-grade demand-gen / ABM motion looks thin given the logo tier they already serve.
+
+**3 · CUSTOMERS** — ICP: `[FACT]` AbbVie / Kroger / US-Bank-tier enterprises (Fortune-500, regulated, multi-BU). JTBD: `[HYPOTHESIS]` "give us a governed way to surface and triage employee/partner ideas at scale without it dying in spreadsheets." Anti-ICP: `[HYPOTHESIS]` SMBs — seat math and procurement overhead don't fit.
+
+**4 · OFFERS** — Differentiation: `[HYPOTHESIS]` enterprise governance/workflow depth over consumer-grade idea boards. Weakness: `[UNKNOWN]` — no teardown of their funnel/onboarding yet.
+
+**7 · COMPETITORS** — Direct: `[HYPOTHESIS]` Brightidea, Qmarkets, HYPE Innovation. Threat level: `[UNKNOWN]` per-competitor (needs scored teardown). `CONTRADICTION` to resolve: "growth stage" (§1) vs. "thin demand-gen" (§2) — either the logos came inbound/founder-led, or there's an unseen GTM engine.
+
+**8 · STRATEGY** — Key strategic question: `[HYPOTHESIS]` are they trying to move up-market into bigger enterprise seats, or widen into mid-market? The answer changes Mike's entire GTM recommendation.
+
+**TOP 3 STRATEGIC QUESTIONS** (each cites a section):
+1. (§2,§7) If demand-gen is thin yet AbbVie-tier logos are landed, what is the *actual* acquisition channel — and is it repeatable, or founder-relationship-bound?
+2. (§3,§8) Up-market (bigger seats in existing-tier accounts) vs. broaden to mid-market — which does Coby believe, and does the product support it?
+3. (§4,§7) Where does IdeaWake measurably win vs. Brightidea/Qmarkets in a head-to-head enterprise eval — and is that win provable in a demo?
+
+**WHAT IS STILL MISSING:** HQ/geo, CEO decision style, pricing range, unit economics, funding specifics, competitor threat scores, product weaknesses. Sources to close: their site + careers page, Crunchbase/PitchBook, G2/Capterra reviews, a 40-prospect persona teardown, and a direct ask to Coby on §8.
+
+**RECOMMENDED NEXT MOVE:** Before any deck or outreach, close §7 with a scored competitor teardown (Brightidea/Qmarkets/HYPE) and §3 with 3 real customer-pain quotes from G2 — those two fields are what every "win more enterprise customers" recommendation will hang on. Grounded in §3 + §7, not generic.
 
 ---
 
@@ -184,6 +216,32 @@ After completing the 12-part model:
 
 **RECOMMENDED NEXT MOVE:**
 [one specific action, grounded in the model — not generic advice]
+
+---
+
+## HOW THIS GETS FAKED (catch these)
+
+1. **Tag laundering** — slapping `[FACT]` on an inference to clear the `every_field_tagged` gate.
+   *Tell:* a `[FACT]` line with no source. Run `facts_carry_a_source` — every FACT must name a URL, filing, review, or person.
+2. **Zero-UNKNOWN polish** — filling all 12 sections so it *looks* complete, with no gaps named.
+   *Tell:* a section with no `[UNKNOWN]` tag and no stated gap. A real model of a company you don't run always has holes; `missing_declared_per_section` flags the over-confident section.
+3. **Generic question dressed as specific** — "How do they improve sales?" with no section behind it.
+   *Tell:* a TOP-3 question that doesn't name a section # — it would read identically for any SaaS. `top_3_questions_cite_sections` catches it.
+4. **Contradiction burial** — smoothing two conflicting claims into one confident sentence instead of flagging.
+   *Tell:* no `CONTRADICTION` marker anywhere despite mixed evidence (e.g. "growth stage" + "thin GTM"). A model with conflicting inputs and zero flagged contradictions was sanded, not investigated.
+
+---
+
+## OUTPUT CONTRACT (what a run MUST return — verifiable)
+
+A completed `/business-os-intake` returns, in order:
+1. **The 12-part model**, every filled field carrying exactly one of `[FACT] | [HYPOTHESIS] | [UNKNOWN]` and an as-of date.
+2. **TOP 3 STRATEGIC QUESTIONS**, each prefixed with the section number(s) it derives from.
+3. **WHAT IS STILL MISSING** — a list, with a named source to close each gap.
+4. **RECOMMENDED NEXT MOVE** — one action, referencing specific section fields.
+5. **GATE RESULTS** — the 8 gates above, each printed `name: PASS/FAIL` with the observed value. Any BLOCK ⇒ the run is not done; fix and re-run, do not present partial as final.
+
+A run missing any of items 1–5, or presenting a BLOCK gate as passed, is non-compliant.
 
 ---
 

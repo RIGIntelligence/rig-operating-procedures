@@ -317,6 +317,322 @@ A post that gets likes from the wrong audience failed. The studio's job is to mo
 
 ---
 
+## WORKED EXAMPLE — One Complete Run
+
+**Scenario:** Full LinkedIn harness run on the belief shift *"AI coding agents are autocomplete"* → *"ungoverned agents ship garbage; governed agent fleets ship products."* Every field below is filled with the actual content a real run produced. No placeholders.
+
+### Stage 1 output — `intake-li.json`
+
+```json
+{
+  "from_belief": "AI coding agents are fancy autocomplete — they save keystrokes but a senior engineer still has to do the real work.",
+  "to_belief": "An ungoverned agent ships plausible-looking garbage at scale; a governed fleet — with gates, proof artifacts, and a human approval step — ships actual products. The variable that matters is governance, not the model.",
+  "ideal_reader": {
+    "role": "VP Engineering or technical co-founder at a 20-80 person product company",
+    "context": "Team is piloting Copilot/Cursor, leadership is asking 'are we using AI enough,' and two recent agent-written PRs caused a production incident.",
+    "day_in_life": "Spends afternoons reviewing AI-generated PRs that look right and pass the eye test, then re-reviewing them after a Friday rollback. Quietly suspects the tooling is net-negative but can't say that out loud."
+  },
+  "arc_structure": "reversal",
+  "tone": "demonstrated_competence",
+  "arc_position_in_20_day_plan": "day-7-of-20",
+  "belief_shift_named": true
+}
+```
+
+### Stage 2 output — `research-li.json`
+
+```json
+{
+  "prevailing_narrative": "AI agents are a 10x productivity multiplier — point them at a ticket and they ship. The only debate is which model is smartest.",
+  "contrarian_signal": "Across our own 100+ production agent runs, raw agent output without a governance layer had a 41% rework rate; with gated runs (compile gate + proof artifact + human approval) rework dropped to 6%. The model was identical. Governance, not intelligence, moved the number.",
+  "proof_sources": [
+    {
+      "claim": "Ungoverned agent runs had 41% rework rate vs 6% governed, same model.",
+      "source": "RIG internal run log, 112 agent missions, Jan-May 2026",
+      "strength": "strong",
+      "specificity": "concrete"
+    },
+    {
+      "claim": "Two of three production incidents last quarter traced to AI-written PRs that passed visual review but failed an integration path no one ran.",
+      "source": "RIG incident retros Q1 2026",
+      "strength": "moderate",
+      "specificity": "concrete"
+    }
+  ],
+  "reader_language": [
+    "it looks right",
+    "passes the eye test",
+    "we rolled it back Friday",
+    "are we using AI enough",
+    "net-negative"
+  ],
+  "first_comment_draft": "The 41% number surprised people, so the breakdown: rework = any PR that needed a second full pass after merge-readiness was claimed. Ungoverned runs: 46/112. Governed (compile gate + proof artifact + typed human approval): 7/112. Same model, same prompts. The only delta was the gate chain. Happy to share what's in the gate chain if useful.",
+  "first_comment_intent": "Pre-empt the inevitable 'source?' skeptic by front-loading the methodology, and steer the thread toward 'what's in the gate chain' (a conversation that qualifies the ICP) instead of 'which model do you use' (a conversation that attracts the wrong crowd).",
+  "research_complete": true
+}
+```
+
+### Stage 3 output — `arc-plan-li.json`
+
+```json
+{
+  "beats": [
+    {
+      "beat": "Hook",
+      "job": "Name the reader's private suspicion out loud so they feel caught.",
+      "reader_emotion": "That's me — I rolled one back Friday.",
+      "proof_source_ref": null,
+      "line_budget": 2
+    },
+    {
+      "beat": "Rupture",
+      "job": "Break the 'smarter model = better output' assumption with the 41%-vs-6% number, same model.",
+      "reader_emotion": "Wait — governance, not the model?",
+      "proof_source_ref": "RIG internal run log, 112 agent missions",
+      "line_budget": 4
+    },
+    {
+      "beat": "Reframe",
+      "job": "Reposition the problem from 'pick a smarter agent' to 'build a governed fleet.'",
+      "reader_emotion": "I've been optimizing the wrong variable.",
+      "proof_source_ref": null,
+      "line_budget": 3
+    },
+    {
+      "beat": "Proof",
+      "job": "Show the gate chain that produced the 6% — compile gate, proof artifact, typed human approval.",
+      "reader_emotion": "This is concrete, not a slogan.",
+      "proof_source_ref": "RIG incident retros Q1 2026",
+      "line_budget": 4
+    },
+    {
+      "beat": "CTA",
+      "job": "Invite the reader to compare their own rework rate — a question, not a pitch.",
+      "reader_emotion": "I want to know my number.",
+      "proof_source_ref": null,
+      "line_budget": 2
+    }
+  ],
+  "valley_beat": "Rupture",
+  "valley_authored": true,
+  "arc_length": "medium (8-15 lines)",
+  "20_day_arc_position": "day-7 — the reversal post that re-anchors the week from 'which model' to 'governance'"
+}
+```
+
+### Stage 4 output — `posts-li.json` (recommended candidate, full text)
+
+```json
+{
+  "candidates": [
+    {
+      "id": "POST-3",
+      "body": "You rolled back an AI-written PR last week. It looked right. It passed the eye test. It still broke prod.\n\nHere's the part nobody says out loud: we ran 112 agent missions this year on the same model. Ungoverned, 46 needed a full second pass after they were called done. A 41% rework rate.\n\nThen we put a gate chain in front of the exact same agent. Compile gate. A proof artifact for every claim. A typed human approval before anything merged.\n\nRework dropped to 7 of 112. Six percent.\n\nSame model. Same prompts. The only thing that changed was governance.\n\nWe spent a year arguing about which agent is smartest. The smartest agent with no gates ships plausible garbage faster. A governed fleet ships products.\n\nUngoverned agents aren't a productivity tool. They're a liability generator with great UX.\n\nWhat's your real rework rate on AI-written PRs — measured, not guessed?",
+      "first_comment": "The 41% number surprised people, so the breakdown: rework = any PR that needed a second full pass after merge-readiness was claimed. Ungoverned runs: 46/112. Governed (compile gate + proof artifact + typed human approval): 7/112. Same model, same prompts. The only delta was the gate chain. Happy to share what's in the gate chain if useful.",
+      "jepa_score": 88,
+      "jepa_hard_blocks": [],
+      "belief_shift_delivered": true,
+      "valley_tension_present": true
+    }
+  ],
+  "recommended_candidate": "POST-3 — highest JEPA score, zero hard blocks, valley present"
+}
+```
+
+### Stage 4 — JEPA scoring breakdown for POST-3
+
+| Dimension | Weight | Score | Why |
+|---|---|---|---|
+| Hook specificity | 20 | 19 | "You rolled back an AI-written PR last week. It looked right." — names the exact private moment, not a generic observation. |
+| Valley tension | 25 | 22 | The 41%-vs-6% same-model reversal directly breaks the "smarter model" belief; reader feels caught optimizing the wrong thing. |
+| Proof specificity | 20 | 18 | 112 missions, 46 vs 7, named gates — concrete and sourced; loses 2 because the incident count is summarized not itemized. |
+| Belief-shift visible | 25 | 22 | Reader can articulate from ("autocomplete / pick a smart model") and to ("governance ships products"). |
+| CTA calibration | 10 | 7 | "What's your real rework rate — measured, not guessed?" invites a qualifying reply, not a like. Loses 3 for being slightly closeable as rhetorical. |
+| **Total** | **100** | **88** | Pass (≥70), zero hard blocks, valley present → advance to VERIFY. |
+
+### Stage 5 output — `verify-li.json`
+
+```json
+{
+  "verifier_agent_id": "VERIFY-LI-agent-C (distinct from PLANFORGE-LI-agent-A and FLOWFRAME-LI-agent-B)",
+  "deviate_score": 89,
+  "gate_pass": true,
+  "anti_generic_force": 87,
+  "generic_language_flags": [],
+  "unsourced_claims": [],
+  "brand_risk_flags": ["'liability generator with great UX' is sharp — verified defensible because it's framed about ungoverned tooling generally, not a named vendor"],
+  "first_comment_present": true,
+  "belief_shift_externally_legible": true,
+  "zero_hard_blocks": true,
+  "approved_post_id": "POST-3",
+  "block_reason": null
+}
+```
+
+### Stage 6 output — `memory-li.json`
+
+```json
+{
+  "arc_id": "ARC-GOVERNANCE-Q2",
+  "post_id": "POST-3",
+  "from_belief": "AI coding agents are fancy autocomplete.",
+  "to_belief": "Governed agent fleets ship products; ungoverned agents ship garbage.",
+  "arc_day": 7,
+  "performance_signal": "pending — post scheduled, not yet live",
+  "learning_rules_triggered": [],
+  "next_arc_adjustment": "If saves are high but comments low, day-8 post adds a forced choice: 'governed or fast — you don't get both for free. Which did your last sprint pick?'",
+  "arc_state_updated": true
+}
+```
+
+### Filled DoneContract for this run
+
+- [x] Belief-shift named — from/to are falsifiable (you can measure rework rate)
+- [x] Valley authored — Rupture is the 41%-vs-6% same-model reversal, genuinely uncomfortable
+- [x] First comment drafted — methodology pre-empt, intent named (steer to gate-chain, not model debate)
+- [x] JEPA hard blocks cleared — every number sourced to the run log, no median-post energy
+- [x] Anti-generic force 87 ≥ 85 — "liability generator with great UX" reads as Mike, not a template
+- [x] Deviate score 89 ≥ 85
+- [x] ProofPacket signed — run log + incident retros hash-bound
+- [ ] Human approved — **pending Mike's typed approval before live post** (correctly still open)
+- [x] Memory updated — arc day 7, next-arc adjustment staged
+
+**Gist:** the harness turned "post about AI agents" into a sourced reversal post (41% ungoverned rework vs 6% governed, same model) that scored JEPA 88 / Deviate 89, cleared every hard block, and parked at the one remaining gate — Mike's human approval — exactly where it should.
+
+---
+
+## NUMERIC RUBRICS — Qualitative Gates Made Scalar
+
+Every qualitative gate in the harness now resolves to a 1-10 score with anchored reference points. A gate that lands at or below its BLOCK threshold halts the run.
+
+### R1 — Belief-Shift Sharpness (Stage 1)
+*How falsifiable and specific is the from→to shift?*
+- **2** — "People should think better of us." Neither belief is testable; this is a vibe.
+- **5** — "They think AI agents are autocomplete; they should think agents are powerful." To-belief is directional but not falsifiable.
+- **8** — "They think a smarter model fixes output; they should think governance does — measurable as rework rate." Both beliefs are specific and testable.
+- **BLOCK ≤ 4.** A shift you cannot describe in falsifiable terms is content, not transformation.
+
+### R2 — Valley Tension (Stage 3 / Stage 4)
+*How much does the Rupture beat actually break the from-belief?*
+- **2** — Rupture is "but it's not that simple." Zero confrontation; reader nods and scrolls.
+- **5** — Rupture names a tension but cushions it immediately ("of course there are upsides too").
+- **8** — Rupture lands a sourced reversal the reader cannot dismiss ("same model, 41% vs 6%"), and sits in it for a beat.
+- **BLOCK ≤ 5.** A cushioned valley is a flat arc wearing a valley's label.
+
+### R3 — Proof Specificity (Stage 2 / Stage 4)
+*How concrete and sourced is the evidence?*
+- **2** — "Studies show AI helps." No number, no source.
+- **5** — "We saw big improvements with governance." Directional, unsourced, unquantified.
+- **8** — "46/112 ungoverned vs 7/112 governed, same model, RIG run log Jan-May 2026." Named, numeric, traceable.
+- **BLOCK ≤ 4.** Anything that *sounds* like data without a citation is also a JEPA hard block (E = ∞).
+
+### R4 — Anti-Generic Force (Stage 5)
+*Could this post only have come from Mike?* (This is the 0-100 `anti_generic_force` field expressed on the 1-10 lattice; multiply by 10 for the JSON field.)
+- **2** — Reads like any LinkedIn "AI thought leader" post. Swap the name, nobody notices.
+- **5** — Competent and clean but house-style; a reader who knows Mike wouldn't recognize him.
+- **8** — A reader who knows Mike says "that's so him" — specific voice, specific receipts.
+- **BLOCK ≤ 8 (i.e., < 85/100).** This gate is intentionally strict; the median post is the enemy.
+
+### R5 — CTA Calibration (Stage 4)
+*Does the CTA match the transformation gap, not the engagement goal?*
+- **2** — "Like if you agree / repost this." Engagement bait; attracts the wrong scroll.
+- **5** — "Let me know your thoughts." Generic; invites nothing specific.
+- **8** — "What's your real rework rate — measured, not guessed?" Invites a qualifying reply only the ICP can answer.
+- **BLOCK ≤ 3.** A CTA that optimizes for likes betrays the Prime Directive.
+
+### R6 — Belief-Shift External Legibility (Stage 5)
+*Can an independent reader state the from and to after one read?*
+- **2** — Reader can't name either belief; the post is a collection of observations.
+- **5** — Reader catches the to-belief but not what it replaced; no felt shift.
+- **8** — Reader states both beliefs verbatim and points to the beat where they turned.
+- **BLOCK ≤ 5.** If the shift isn't externally legible, it didn't happen in the reader.
+
+---
+
+## How This Gets Faked
+
+Every gate above can be passed on paper while the actual transformation never happens. These are the known fakes and their tells.
+
+1. **Belief-shift theater.** A `from_belief`/`to_belief` pair is filled in, but they're near-synonyms ("they undervalue us" → "they value us") so the gate reads YES while nothing testable exists.
+   - **Tell:** Run R1 — if you cannot name the *measurement* that would prove the to-belief, the shift is cosmetic. Also: from and to share more than half their nouns.
+
+2. **Valley cosplay.** The Rupture beat exists structurally and `valley_authored` is set true, but the tension is immediately cushioned in the next line, so no reader is ever uncomfortable.
+   - **Tell:** Read only the Rupture beat aloud, alone. If it could appear in a motivational post without edit, it's cosplay. Look for a "but of course" / "that said" softener within two lines of the rupture.
+
+3. **Source laundering.** A number is attached to a vague source ("our data shows," "studies suggest," "internal metrics") that can't be traced, passing the unsourced-claims check on a technicality.
+   - **Tell:** Try to open the source. If "RIG run log" has no run count, date range, or denominator, it's laundering — fails R3 and is a JEPA hard block.
+
+4. **Anti-generic score inflation.** The verifier hands out an 86 to clear the 85 gate on a post that's actually house-style, because scoring its own studio's output generously is the path of least resistance.
+   - **Tell:** Swap "Mike" for a competitor's name and re-read. If nothing breaks, the real anti-generic force is ≤ 5 regardless of the number on the sheet. Confirm `verifier_agent_id` genuinely differs from the writer.
+
+5. **CTA bait-and-switch.** The CTA passes calibration as a thoughtful question, but the *first comment* quietly asks for reposts/tags — moving the engagement bait below the fold where the gate doesn't look.
+   - **Tell:** Run R5 on the first comment too, not just the post body. A qualifying-question CTA followed by a "tag someone who needs this" comment is bait wearing a question mark.
+
+---
+
+## Record After Every Run
+
+Each completed run writes the following telemetry. Fields go to project memory (`~/.claude/projects/<project>/memory/MEMORY.md` under a `linkedin-runs` section) and to the learning log (`memory-li.json` is the per-run record; the aggregate rolls into the studio's learning log).
+
+| Field | What it captures | Where it goes |
+|---|---|---|
+| `belief_shift_pair` | The exact from→to that was authored | Project memory — builds the belief-shift catalog over time |
+| `jepa_score` + `deviate_score` | The two gate scores at ship | Learning log — tracks score drift across runs |
+| `anti_generic_force` | The 0-100 distinctiveness score | Learning log — flags if the studio is sliding toward house-style |
+| `rupture_type` | Which device carried the valley (reversal / confession / counter-example / data point) | Project memory — reveals which rupture types convert for this ICP |
+| `performance_signal` | Post-publish: saves, comments, qualified DMs, "I felt seen" responses | Learning log — the only field that closes the loop to the Prime Directive |
+| `learning_rule_fired` | Which EVOLVE-LI rule the signal triggered, and the next-arc adjustment | Project memory — feeds the next run's Stage 1 |
+
+Telemetry that is never recorded is telemetry that can't correct the next run. A run that ships without writing these fields is incomplete even if the post went live.
+
+---
+
+## EDGE RULES
+
+**When NOT to use this harness.** Do not run the full 6-stage harness for: a same-day reactive comment on someone else's post; a pure announcement with no belief to shift (event date, hire, milestone — these are notices, not transformations); or an internal/DM message. The harness is built for authored belief-shift posts to a cold or warm public feed. Forcing a notice through it manufactures a fake valley and wastes the run.
+
+**The degenerate case.** If the `from_belief` and `to_belief` collapse to the same belief — the reader already holds the to-belief — there is no transformation to author and the harness should halt at Stage 1, not fabricate tension to justify a post. Reaching for a valley when the reader is already converted produces a condescending post that alienates the exact audience it's aimed at. Halt, and either re-target a reader who holds the from-belief, or downgrade to a notice.
+
+**Minimum-viable variant (when the full harness is too heavy but a belief is genuinely in play):**
+1. Name from→to in one sentence each; if R1 ≤ 4, stop — you don't have a post.
+2. Write the Rupture beat first, alone; if R2 ≤ 5, stop — you have a list, not an arc.
+3. Attach one sourced number to the Rupture; if it fails R3, find a real source or drop the claim.
+4. Draft the post + first comment together; self-score anti-generic by the name-swap test.
+5. Hold for human approval before posting. (Gate-D never collapses, even in the MV variant.)
+
+---
+
+## CHECKABLE GATES
+
+Each gate below is phrased so a fresh agent with only the run artifacts can mark it true or false without judgment calls. False on any BLOCK gate halts the run.
+
+| # | Gate (evaluate true/false) | Type |
+|---|---|---|
+| G1 | `intake-li.json` exists AND `from_belief` and `to_belief` are both non-empty AND share fewer than half their distinct nouns. | BLOCK |
+| G2 | R1 (Belief-Shift Sharpness) score ≥ 5. | BLOCK |
+| G3 | `research-li.json` exists AND `first_comment_draft` is non-empty AND `first_comment_intent` is non-empty. | BLOCK |
+| G4 | Every entry in `proof_sources` has a non-empty `source` AND `specificity = "concrete"` for any source used in the Rupture beat. | BLOCK |
+| G5 | `arc-plan-li.json` has `valley_beat = "Rupture"` AND `valley_authored = true`. | BLOCK |
+| G6 | R2 (Valley Tension) score ≥ 6. | BLOCK |
+| G7 | The recommended candidate's `jepa_hard_blocks` array is empty. | BLOCK |
+| G8 | The recommended candidate's `jepa_score` ≥ 70. | BLOCK |
+| G9 | The recommended candidate's `valley_tension_present = true`. | BLOCK |
+| G10 | Hook (line 1) is not a question AND is not a generic observation (contains a specific noun the ICP would recognize). | WARN |
+| G11 | The CTA does not contain "like", "repost", "share", or "tag" — checked in BOTH post body AND first comment. | BLOCK |
+| G12 | `verify-li.json` `verifier_agent_id` is different from the PLANFORGE-LI and FLOWFRAME-LI agent ids. | BLOCK |
+| G13 | `deviate_score` ≥ 85. | BLOCK |
+| G14 | `anti_generic_force` ≥ 85 (R4 ≥ 8 on the lattice). | BLOCK |
+| G15 | `unsourced_claims` array is empty. | BLOCK |
+| G16 | `belief_shift_externally_legible = true` (R6 ≥ 6). | BLOCK |
+| G17 | `first_comment_present = true`. | BLOCK |
+| G18 | ProofPacket is signed AND its hash binds the proof sources cited in the post. | BLOCK |
+| G19 | `human_approved = true` before the post reaches Mike's live feed. | BLOCK |
+| G20 | All six `Record After Every Run` fields are written to project memory / learning log. | WARN |
+
+A fresh agent runs G1→G20 in order. The first BLOCK that evaluates false halts the run and names itself as the block reason. WARN gates are logged but do not halt — they degrade the run's quality score and feed EVOLVE-LI.
+
+---
+
 ## Invocation
 
 ```bash

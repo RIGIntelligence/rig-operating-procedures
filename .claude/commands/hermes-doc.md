@@ -101,13 +101,88 @@ MEMORY:      [what should be remembered after this output?]
 
 ## STEP 6 · OUTPUT CONTRACT
 
-Every output must state:
+Every run MUST emit this block, fully filled, BEFORE the body of the answer. No field left as a bracket. A run with any unfilled field is incomplete and must not ship.
 ```
-ENTRY STATE:    [Mike came in as ___]
-EXIT STATE:     [Mike leaves as ___]
-ARC:            [what journey did this output take?]
-VEHICLE:        [what artifact was used?]
-GATE PASSED:    [what quality bar did this clear?]
+GENRE:          [named in Step 1 — verbatim]
+ENTRY STATE:    [Mike came in as ___ — one concrete sentence, not "uncertain"]
+EXIT STATE:     [Mike leaves as ___ — must differ from ENTRY in a way a reader can name]
+ARC:            [Act 1 → Valley → Act 3 in one line each]
+VEHICLE:        [the artifact that carried it]
+GATE PASSED:    [which gate(s) below returned PASS, with the observed value]
+```
+
+---
+
+## CHECKABLE GATES
+
+A fresh agent evaluates each as true/false against the named observable. Any FALSE = do not ship; fix and re-run.
+
+| # | Gate | Observable | Expected (PASS) |
+|---|------|-----------|-----------------|
+| G1 | Genre named | Step 1 GENRE field | Non-empty, not a bracket placeholder |
+| G2 | State delta | ENTRY STATE ≠ EXIT STATE | The two strings are not equal AND the change is nameable in 1 word |
+| G3 | Valley present | Step 4 VALLEY field | Names a specific low point (a doubt, cost, or uncomfortable truth), not "N/A" |
+| G4 | Earned peak | PEAK follows VALLEY in the arc | Peak text references the valley it resolves |
+| G5 | Contract complete | Step 6 block | Zero `[...]` brackets remain in the emitted block |
+| G6 | Verifier ≠ author | Step 5 VERIFIER | Names a distinct check the author did not self-grade, OR explicit "single-pass, no separate verifier" |
+| G7 | Removal test | Each section of the body | Removing any one section changes the felt outcome (Step 7 Q3 = yes) |
+
+---
+
+## HOW THIS GETS FAKED
+
+Four ways an agent fakes compliance — and the tell that exposes each:
+
+1. **Bracket theater** — emits the contract with `[...]` placeholders still inside, or fills them with restated request text.
+   *Tell:* G5 finds a bracket, or ENTRY/EXIT are paraphrases of $ARGUMENTS rather than a felt state.
+2. **Synonym delta** — ENTRY "unsure" → EXIT "more sure". A delta that's just an intensifier, not a real shift.
+   *Tell:* G2 — the one-word change is a degree adverb (more/less/very), not a new state (anxious→committed).
+3. **Cosmetic valley** — labels a neutral transition "the valley" with no actual cost, doubt, or discomfort named.
+   *Tell:* G3 — the VALLEY field is a section header, not a sentence that would make Mike uncomfortable to read.
+4. **Self-grading verifier** — the same pass that wrote the output declares its own gates PASS without a distinct check.
+   *Tell:* G6 — VERIFIER restates the author's claim instead of naming an independent observable.
+
+---
+
+## WORKED EXAMPLE
+
+Invocation:
+```
+/hermes-doc Mike wants to add a real-time notifications feature to the recruiting app, which has 11 open P0 bugs.
+```
+
+Filled output:
+```
+GENRE:            The Trial — Socratic pressure + intellectual respect; Mike's own idea on the stand
+EMOTIONAL TARGET: Mike feels the cost of the feature in his gut, then relief at choosing cleanup
+TONE:             Hard cross-examination, then a hand up — adversarial because I'm on his side
+
+REQUEST:          Add real-time notifications to a recruiting app carrying 11 open P0 bugs
+ENTRY STATE:      Excited — sees the feature, not the 11 P0s underneath it
+EXIT STATE:       Committed — chose cleanup-first, by his own reasoning, not because I told him
+
+ACT 1 (SETUP):         "Notifications are a good idea. Now let me put the idea on trial."
+ACT 2 (CONFRONTATION): The valley — "Name one P0. Now imagine a coach gets a real-time
+                       notification that fires on top of that broken path. You didn't add a
+                       feature; you added a louder way for the bug to reach the user."
+ACT 3 (RESOLUTION):    Mike says it himself: P0s first. Notifications become the sequel hook,
+                       not today's build. Cleanup sprint scoped.
+
+VALLEY:                The moment Mike pictures the notification amplifying an existing P0 — his
+                       feature making the worst bug more visible to a real coach. That stings.
+PEAK:                  He reaches "cleanup first" on his own — earned because the valley showed
+                       him the feature's true cost before he heard my recommendation.
+
+RESEARCHER:  Light — confirm 11 P0s are real (git/issue count), not vibes.
+WRITER:      Jake voice — Challenger mind, pushes back before endorsing.
+VERIFIER:    Distinct check — did Mike state the conclusion himself? If I supplied it, G2 fails.
+MEMORY:      Capture: Mike's reflex is feature-first; the red-team of his own idea worked.
+
+ENTRY STATE:    Mike came in as excited-feature-first, blind to the 11 P0s
+EXIT STATE:     Mike leaves as committed-to-cleanup, by his own argument
+ARC:            Endorse the idea → trial it against a live P0 → he chooses cleanup-first
+VEHICLE:        Adversarial decision dialogue (red-team of his own idea)
+GATE PASSED:    G1 genre="The Trial" ✓ · G2 excited→committed ✓ · G3 valley=notification amplifies a P0 ✓ · G4 peak cites that valley ✓ · G5 zero brackets ✓ · G6 verifier=did-Mike-say-it ✓ · G7 cut the valley and he never commits ✓
 ```
 
 ---
