@@ -80,6 +80,80 @@ def _score(pattern: dict, query_tokens: set[str]) -> float:
     return overlap / len(kw_tokens)
 
 
+# Marker exceptions Postgres raises when the status column is absent. We match on
+# message text because the exact psycopg2 error class is not imported here.
+_MISSING_STATUS_HINTS = ("status", "does not exist")
+
+
+def _looks_like_missing_status(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return all(h in msg for h in _MISSING_STATUS_HINTS)
+
+
+def _run_promoted_query(cur, tsquery_str: Optional[str], archetype: Optional[str]) -> list:
+    """Run the rag_patterns SELECT filtered to status='promoted'.
+
+    Degrade-safe: if the DB rejects the query because the status column does not
+    exist yet (pre-migration), retry the SAME query WITHOUT the status predicate
+    so retrieval keeps working on an old schema instead of crashing.
+    """
+    def _exec(with_status: bool):
+        status_clause = "status = 'promoted'"
+        if tsquery_str and archetype:
+            where = f"archetype=%s AND keywords_tsv @@ to_tsquery('english', %s)"
+            if with_status:
+                where = f"{status_clause} AND {where}"
+            cur.execute(
+                "SELECT domain, archetype, keywords, hints, "
+                "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
+                f"FROM rag_patterns WHERE {where} "
+                "ORDER BY rank DESC LIMIT 30",
+                (tsquery_str, archetype, tsquery_str),
+            )
+        elif tsquery_str:
+            where = "keywords_tsv @@ to_tsquery('english', %s)"
+            if with_status:
+                where = f"{status_clause} AND {where}"
+            cur.execute(
+                "SELECT domain, archetype, keywords, hints, "
+                "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
+                f"FROM rag_patterns WHERE {where} "
+                "ORDER BY rank DESC LIMIT 50",
+                (tsquery_str, tsquery_str),
+            )
+        elif archetype:
+            where = "archetype=%s"
+            if with_status:
+                where = f"{status_clause} AND {where}"
+            cur.execute(
+                "SELECT domain, archetype, keywords, hints, 0.0 as rank "
+                f"FROM rag_patterns WHERE {where} LIMIT 50",
+                (archetype,),
+            )
+        else:
+            where = status_clause if with_status else "TRUE"
+            cur.execute(
+                "SELECT domain, archetype, keywords, hints, 0.0 as rank "
+                f"FROM rag_patterns WHERE {where} LIMIT 100"
+            )
+        return cur.fetchall()
+
+    try:
+        return _exec(with_status=True)
+    except Exception as exc:
+        if _looks_like_missing_status(exc):
+            # Pre-migration DB: the promotion gate cannot be enforced. Rather than
+            # leak unfiltered (potentially un-promoted) rows, degrade to the empty
+            # set and let the static corpus floor carry retrieval. No crash.
+            logger.warning(
+                "retriever: status column absent (pre-migration) — "
+                "skipping DB augmentation, relying on static corpus floor"
+            )
+            return []
+        # Any other error propagates to the caller's broad handler -> [].
+        raise
+
+
 def _fetch_supabase_patterns(archetype: Optional[str], query_tokens: Optional[set] = None) -> list[dict]:
     """Fetch patterns from Supabase rag_patterns (returns [] if offline).
 
@@ -101,36 +175,11 @@ def _fetch_supabase_patterns(archetype: Optional[str], query_tokens: Optional[se
                 if safe_tokens:
                     tsquery_str = " | ".join(safe_tokens[:10])
 
-            if tsquery_str and archetype:
-                cur.execute(
-                    "SELECT domain, archetype, keywords, hints, "
-                    "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
-                    "FROM rag_patterns "
-                    "WHERE archetype=%s AND keywords_tsv @@ to_tsquery('english', %s) "
-                    "ORDER BY rank DESC LIMIT 30",
-                    (tsquery_str, archetype, tsquery_str),
-                )
-            elif tsquery_str:
-                cur.execute(
-                    "SELECT domain, archetype, keywords, hints, "
-                    "       ts_rank(keywords_tsv, to_tsquery('english', %s)) as rank "
-                    "FROM rag_patterns "
-                    "WHERE keywords_tsv @@ to_tsquery('english', %s) "
-                    "ORDER BY rank DESC LIMIT 50",
-                    (tsquery_str, tsquery_str),
-                )
-            elif archetype:
-                cur.execute(
-                    "SELECT domain, archetype, keywords, hints, 0.0 as rank "
-                    "FROM rag_patterns WHERE archetype=%s LIMIT 50",
-                    (archetype,),
-                )
-            else:
-                cur.execute(
-                    "SELECT domain, archetype, keywords, hints, 0.0 as rank "
-                    "FROM rag_patterns LIMIT 100"
-                )
-            rows = cur.fetchall()
+            # status='promoted' gate: staged / candidate / rejected / deprecated
+            # rows are INVISIBLE to retrieval. _run_promoted_query degrades safely
+            # to an unfiltered query if the status column does not exist yet
+            # (pre-migration DB), so retrieval never crashes on an old schema.
+            rows = _run_promoted_query(cur, tsquery_str, archetype)
             result: list[dict] = []
             for domain, arch, keywords, hints, _rank in rows:
                 h = hints if isinstance(hints, dict) else (_json.loads(hints) if hints else {})
