@@ -604,19 +604,29 @@ def _cmd_corpus_build(args) -> int:
 
 
 def _cmd_corpus_status(args) -> int:
-    """Show corpus status: row counts, DB availability, Recall vault count."""
+    """Show corpus status: row counts, DB availability, Recall vault count.
+
+    p1-gev-intake adds the promotion-rate telemetry: `by_status` (GROUP BY status)
+    and `promotion_rate` (promoted / total scored) — the HEADLINE metric. Volume
+    counts stay as secondary telemetry.
+    """
     from ..db import is_available
     from ..recall.sync import count_in_db
-    from ..scrapers.writer import count_patterns
+    from ..scrapers.writer import count_patterns, count_by_status
+    from ..corpus.telemetry import promotion_rate
     from ..rag.corpus import PATTERNS as STATIC_PATTERNS
 
     db_ok = is_available()
+    by_status = count_by_status() if db_ok else {}
     status = {
         "db_available": db_ok,
         "static_corpus_patterns": len(STATIC_PATTERNS),
         "supabase_rag_patterns": count_patterns() if db_ok else -1,
         "supabase_recall_vault": count_in_db() if db_ok else -1,
         "supabase_by_source": {},
+        # Promotion telemetry: promotion_rate is the headline, by_status the volume.
+        "by_status": by_status,
+        "promotion_rate": round(promotion_rate(by_status), 6),
     }
     if db_ok:
         from ..scrapers.registry import source_names

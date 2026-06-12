@@ -208,6 +208,34 @@ def count_patterns(source: str | None = None) -> int:
             pass
 
 
+def count_by_status() -> dict[str, int]:
+    """Return {status: row_count} via GROUP BY status. Empty {} when offline.
+
+    Promotion-rate telemetry reads this: volume is telemetry, promotion_rate is
+    the headline. Degrades safely (returns {}) if the status column/DB is absent.
+    """
+    conn = get_conn()
+    if conn is None:
+        return {}
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT status, COUNT(*) FROM rag_patterns GROUP BY status")
+        rows = cur.fetchall()
+    except Exception as exc:
+        logger.debug("writer.count_by_status: query failed: %s", _scrub(exc))
+        return {}
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    out: dict[str, int] = {}
+    for r in rows or []:
+        if r and r[0]:
+            out[str(r[0])] = int(r[1]) if len(r) > 1 and r[1] is not None else 0
+    return out
+
+
 def sync_static_corpus() -> int:
     """Convert static corpus.py PATTERNS and upsert them into Supabase.
 
@@ -237,4 +265,4 @@ def sync_static_corpus() -> int:
     return write_patterns(records)
 
 
-__all__ = ["write_patterns", "count_patterns", "sync_static_corpus"]
+__all__ = ["write_patterns", "count_patterns", "count_by_status", "sync_static_corpus"]
