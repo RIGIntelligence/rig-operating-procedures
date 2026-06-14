@@ -21,6 +21,7 @@ didn't happen.
 | [GATE-D](./GATE-D.md) | No outward/irreversible action without explicit typed human approval; no bypass; an honest SKIP is never a fake PASS. |
 | [REPRODUCIBILITY-AND-PINNING](./REPRODUCIBILITY-AND-PINNING.md) | Two honest tiers (byte-identical vs lockfile-pinned); exact pins + real @sha256 digests; secrets by reference, never inline. |
 | [PHASE-DISCIPLINE](./PHASE-DISCIPLINE.md) | Build in dependency order; each phase: build → adversarial-verify → verify the real tree → commit on green; log every decision with its reversibility. |
+| [NOTHING-FRONTEND-HEADLESS](./NOTHING-FRONTEND-HEADLESS.md) | No frontend deliverable is done on headless checks alone — render it, screenshot the real breakpoints + motion states, drive interaction live, get a human visual sign-off (Gate-V). GPU/shader fidelity needs real hardware or is flagged UNVERIFIED. |
 
 ## Which doctrine fires at which IQRSQPI step
 
@@ -30,7 +31,7 @@ didn't happen.
 | **S** Spec | DETERMINISTIC-BEFORE-AGENTIC · REPRODUCIBILITY-AND-PINNING (the spec declares the det/prob boundary + tiers) |
 | **Q⇄R** Quality / re-research | ADVERSARIAL-VERIFICATION (red-team the spec) |
 | **P** Plan | PHASE-DISCIPLINE (dependency-ordered phases + proof gates) · the ultra plan is earned here |
-| **I** Implement | PROOF-OR-IT-DIDNT-HAPPEN + ADVERSARIAL-VERIFICATION on every phase; GATE-D guards every outward step; commit on green |
+| **I** Implement | PROOF-OR-IT-DIDNT-HAPPEN + ADVERSARIAL-VERIFICATION on every phase; GATE-D guards every outward step; NOTHING-FRONTEND-HEADLESS guards every visible artifact (render + screenshot + live interaction + Gate-V sign-off); commit on green |
 
 ## The non-negotiables (one line each)
 1. **Confidence is the gate, not the calendar.**
