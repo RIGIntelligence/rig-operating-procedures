@@ -82,18 +82,57 @@ def _cmd_data_stack(args) -> int:
     if conn is None:
         print(_json.dumps({"live": False, "error": "no JIB_DATABASE_URL / Supabase connection"}))
         return 1
+    from . import migrate, graph_rag, lattice
     try:
         if args.action == "migrate":
-            ds.apply_migration(conn)
-            print(_json.dumps({"migrated": True, **ds.health(conn)}, indent=2))
+            applied = migrate.apply_all(conn)
+            print(_json.dumps({"migrated": applied, "vector": ds.health(conn),
+                               "graph": graph_rag.health(conn), "lattice": lattice.health(conn)}, indent=2))
         elif args.action == "query":
             if not args.q:
                 print(_json.dumps({"error": "query requires a text argument"})); return 2
             hits = ds.hybrid_retrieve(conn, args.q, scope=args.scope, k=args.k)
             print(_json.dumps(hits, indent=2))
-        else:  # status
-            print(_json.dumps(ds.health(conn), indent=2))
+        else:  # status — aggregate live-readiness across all three layers
+            print(_json.dumps({"vector": ds.health(conn), "graph": graph_rag.health(conn),
+                               "lattice": lattice.health(conn)}, indent=2))
         return 0
+    finally:
+        conn.close()
+
+
+def _cmd_graph(args) -> int:
+    """GraphRAG (live): query "<q>" (unified retrieval) | neighbors <entity> (multi-hop)."""
+    import json as _json
+    from app_studio.db import get_conn
+    from . import graph_rag as gr
+    conn = get_conn()
+    if conn is None:
+        print(_json.dumps({"error": "no Supabase connection"})); return 1
+    try:
+        if args.action == "neighbors":
+            print(_json.dumps(gr.neighbors(conn, args.text, args.scope, hops=args.hops), indent=2))
+        else:  # query
+            print(_json.dumps(gr.graph_retrieve(conn, args.text, scope=args.scope, k=args.k, hops=args.hops), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def _cmd_improve(args) -> int:
+    """Seal a weekly ImprovementProofPacket to the live log (Component 6 improvement contract)."""
+    import json as _json
+    from app_studio.db import get_conn
+    from . import lattice as L
+    conn = get_conn()
+    if conn is None:
+        print(_json.dumps({"error": "no Supabase connection"})); return 1
+    try:
+        p = L.record_improvement(conn, procedure=args.procedure, primary_metric=args.metric,
+                                 before=args.before, after=args.after)
+        flagged = L.redesign_flagged(conn, args.procedure)
+        print(_json.dumps({"sealed": p.summary(), "met": p.met, "redesign_flagged": flagged}, indent=2))
+        return 0 if p.met else 1
     finally:
         conn.close()
 
@@ -206,6 +245,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_ds.add_argument("--scope", default="rig:doctrine", help="retrieval scope")
     p_ds.add_argument("--k", type=int, default=5)
     p_ds.set_defaults(fn=_cmd_data_stack)
+
+    p_graph = sub.add_parser("graph", help="GraphRAG (live): query | neighbors")
+    p_graph.add_argument("action", choices=["query", "neighbors"], default="query", nargs="?")
+    p_graph.add_argument("text", help="query text, or an entity name for neighbors")
+    p_graph.add_argument("--scope", default="rig:doctrine")
+    p_graph.add_argument("--hops", type=int, default=2)
+    p_graph.add_argument("--k", type=int, default=5)
+    p_graph.set_defaults(fn=_cmd_graph)
+
+    p_imp = sub.add_parser("improve", help="seal a weekly ImprovementProofPacket (Component 6)")
+    p_imp.add_argument("procedure")
+    p_imp.add_argument("--metric", default="solve_rate")
+    p_imp.add_argument("--before", type=float, required=True)
+    p_imp.add_argument("--after", type=float, required=True)
+    p_imp.set_defaults(fn=_cmd_improve)
 
     args = ap.parse_args(argv)
     return args.fn(args)

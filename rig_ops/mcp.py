@@ -122,6 +122,25 @@ def serve() -> None:
         finally:
             conn.close()
 
+    @server.tool()
+    def rig_graph(action: str = "query", text: str = "", scope: str = "rig:doctrine", hops: int = 2) -> str:
+        """Component 5 GraphRAG (live). action=query -> unified RetrievalScore recall (reasons over
+        relations); action=neighbors + an entity name -> multi-hop graph traversal. Returns JSON."""
+        try:
+            from app_studio.db import get_conn
+            from . import graph_rag as gr
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+        conn = get_conn()
+        if conn is None:
+            return json.dumps({"error": "no Supabase connection"})
+        try:
+            if action == "neighbors" and text:
+                return json.dumps(gr.neighbors(conn, text, scope, hops=hops), indent=2)
+            return json.dumps(gr.graph_retrieve(conn, text, scope=scope, k=5, hops=hops), indent=2)
+        finally:
+            conn.close()
+
     server.run()
 
 

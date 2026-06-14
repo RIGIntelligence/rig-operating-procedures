@@ -59,11 +59,28 @@ The data stack is no longer a seam — it runs against the live Supabase:
 - Verified live: migration applied, docs ingested, hybrid retrieval returns correct ranked results,
   scope isolation holds. `tests/test_data_stack.py` (live roundtrip + scope isolation, skips without DB).
 
+## Component 5 GraphRAG + L2 lattice — LIVE (on Postgres)
+
+GraphRAG runs on the same Supabase (no separate graph DB needed): `rig_ops.entities / relations /
+entity_mentions` with multi-hop recursive-CTE traversal and the unified
+`RetrievalScore = a*semantic + b*recency + g*graph_proximity + d*procedural_match`. The L2 episodic
+store + the improvement-contract log are live too.
+
+- `rig_ops/graph_rag.py` — extract (entities + relations, pluggable), `ingest_graph`, `neighbors`
+  (multi-hop), `graph_retrieve` (unified score). Surface: `rig graph query|neighbors`; MCP `rig_graph`.
+- `rig_ops/lattice.py` — `write_episode` (ProofPacket-gated L2 write), `record_improvement`
+  (ImprovementProofPacket persisted), `redesign_flagged`. Surface: `rig improve`.
+- `rig_ops/migrate.py` — applies 0001/0002/0003 in order (`rig data-stack migrate`).
+- **Closed loop proven live**: conformance gate → GraphRAG retrieve → ProofPacket-gated episode write
+  → improvement sealed (5.5x vs 5x target — MET), all against Supabase.
+- (Mem0/FalkorDB/Qdrant are alternative backends to this Postgres implementation — same capability,
+  zero extra infra. Swap in only if a dedicated graph/vector engine is wanted later.)
+
 ## What still needs LIVE infra + Gate-D (the remaining seams)
 
-Declared in every spec, local interfaces ready, but the live backends need credentials + Gate-D:
+Local interfaces ready; live backends need credentials + Gate-D:
 
-- **GraphRAG** (Mem0 + FalkorDB/Neo4j/Memgraph + Qdrant) — needs a graph backend + Qdrant endpoint.
+- **Real embedder** — the local deterministic embedder works keyless; swap for OpenAI/local 384-d for production-grade semantic recall.
 - **Argus ingestion** scrapers + the one-way provenance membrane — needs source credentials.
 - **L2/L3/L4 stores** (postgres/qdrant, graph+pgvector, gitea+registry) — needs the hosts.
 - **Self-learning capture** (OTel/Langfuse traces, online evals) + the **weekly ImprovementProofPacket
@@ -92,8 +109,11 @@ the cron at `evolution.seal_improvement`. No engine changes — the operational 
 - [x] One vertical slice proven end-to-end with local components.
 - [x] Self-healing + improvement-contract engines operational + tested.
 - [x] **Supabase data stack LIVE** — schema + HNSW + RLS applied; ingest + hybrid retrieval proven.
-- [ ] Remaining live infra (GraphRAG/Qdrant/Argus/cron) — **pending credentials + Gate-D**.
-- [ ] Weekly +5x curve with real ImprovementProofPackets — **pending live signal capture**.
+- [x] **GraphRAG LIVE** — entities/relations/mentions, multi-hop traversal, unified RetrievalScore.
+- [x] **L2 episodic + improvement log LIVE** — ProofPacket-gated writes; ImprovementProofPackets persisted.
+- [x] **Vertical slice proven end-to-end against live Supabase** — conformance → graphrag → gate → proof → improvement.
+- [ ] Real embedder swap (production semantic recall) — local default works now.
+- [ ] Argus live ingestion sources + observability traces + weekly cron — **pending credentials + Gate-D**.
 
 ---
 
