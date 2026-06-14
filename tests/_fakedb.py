@@ -127,6 +127,24 @@ class FakeCursor:
             self._result = self._conn._select_proofs(sql, params)
             return
 
+        # ── p3: scrape_runs accounting + overlap lock (check BEFORE rag) ─────
+        if upper.startswith("INSERT INTO SCRAPE_RUNS"):
+            self._result = self._conn._insert_scrape_run(params)
+            return
+
+        if upper.startswith("UPDATE SCRAPE_RUNS"):
+            self._conn._update_scrape_run(sql, params)
+            self._result = []
+            return
+
+        if "FROM SCRAPE_RUNS" in upper and upper.startswith("SELECT COUNT(*)"):
+            self._result = [(self._conn._count_running_runs(params),)]
+            return
+
+        if "FROM SCRAPE_RUNS" in upper and upper.startswith("SELECT"):
+            self._result = self._conn._select_scrape_runs(sql, params)
+            return
+
         # ── p1: status-transition UPDATE ────────────────────────────────────
         if upper.startswith("UPDATE RAG_PATTERNS") and "SET STATUS" in upper:
             self._conn._update_status(params)
@@ -198,6 +216,12 @@ class FakeConn:
         self._next_chunk_id = 1
         self._recall_pending: list[dict] = []
         self._chunk_pending: list[dict] = []
+        # p3: scrape_runs accounting rows (keyed by run_id) + the in-memory
+        # overlap-lock set. A run row is written immediately on INSERT (a job
+        # row must be visible to a concurrent overlap probe BEFORE it commits),
+        # so scrape_runs are durable on insert rather than buffered to commit.
+        self._scrape_runs: dict[str, dict] = {}    # run_id -> row (durable)
+        self._next_run_id = 1
         if seed_rows:
             for r in seed_rows:
                 row = dict(r)
@@ -416,6 +440,87 @@ class FakeConn:
             for r in rows
         ]
 
+    # -- p3: scrape_runs accounting + overlap lock ----------------------------
+    def _insert_scrape_run(self, params) -> list:
+        """INSERT INTO scrape_runs (...) RETURNING run_id.
+
+        Param order (job_runner): run_id, source, started_at, status,
+        kill_switched, cost_spent. A run row is durable on insert so a concurrent
+        overlap probe (COUNT(*) WHERE source=%s AND status='running') can see it.
+        """
+        p = list(params)
+        run_id = p[0]
+        row = {
+            "run_id": run_id,
+            "source": p[1] if len(p) > 1 else "",
+            "started_at": p[2] if len(p) > 2 else None,
+            "finished_at": None,
+            "items_seen": 0,
+            "items_staged": 0,
+            "items_promoted": 0,
+            "status": p[3] if len(p) > 3 else "running",
+            "kill_switched": bool(p[4]) if len(p) > 4 else False,
+            "cost_spent": float(p[5]) if len(p) > 5 and p[5] is not None else 0.0,
+            "error": None,
+        }
+        self._scrape_runs[run_id] = row
+        return [(run_id,)]
+
+    def _update_scrape_run(self, sql: str, params) -> None:
+        """UPDATE scrape_runs SET <cols...> WHERE run_id=%s — applied to the
+        durable run row. The job_runner finalizes counts/status/cost here.
+
+        The SET column list is parsed from the SQL so any subset can be updated;
+        the trailing param is always the run_id (WHERE run_id=%s).
+        """
+        if not params:
+            return
+        run_id = params[-1]
+        row = self._scrape_runs.get(run_id)
+        if row is None:
+            return
+        # Parse "SET a=%s, b=%s, ... WHERE run_id=%s" into ordered column names.
+        m = re.search(r"SET\s+(.*?)\s+WHERE", sql, re.IGNORECASE | re.DOTALL)
+        if not m:
+            return
+        assignments = [a.strip() for a in m.group(1).split(",")]
+        cols = [a.split("=", 1)[0].strip() for a in assignments]
+        values = list(params[:-1])
+        for col, val in zip(cols, values):
+            if col == "kill_switched":
+                row[col] = bool(val)
+            elif col in ("cost_spent",):
+                row[col] = float(val) if val is not None else 0.0
+            elif col in ("items_seen", "items_staged", "items_promoted"):
+                row[col] = int(val) if val is not None else 0
+            else:
+                row[col] = val
+
+    def _count_running_runs(self, params) -> int:
+        """COUNT(*) FROM scrape_runs WHERE source=%s AND status='running'."""
+        source = params[0] if params else None
+        return sum(
+            1 for r in self._scrape_runs.values()
+            if r.get("source") == source and r.get("status") == "running"
+        )
+
+    def _select_scrape_runs(self, sql: str, params) -> list[tuple]:
+        """SELECT items_seen, items_staged, items_promoted ... WHERE run_id=%s.
+
+        The runner reads back the run row to verify durable counts; we project
+        the accounting columns the runner asks for.
+        """
+        if not params:
+            return []
+        run_id = params[-1]
+        row = self._scrape_runs.get(run_id)
+        if row is None:
+            return []
+        return [(
+            row["items_seen"], row["items_staged"], row["items_promoted"],
+            row["status"], row["cost_spent"],
+        )]
+
     def _count_rag(self, params, sql: str) -> int:
         source = None
         if params and "SOURCE=" in sql.upper().replace(" ", ""):
@@ -523,6 +628,20 @@ class FakeConn:
     def recall_id(self, filename: str):
         row = self._recall.get(filename)
         return row.get("id") if row else None
+
+    # -- p3: scrape_runs + status accessors for hermetic test assertions ------
+    def scrape_run(self, run_id) -> Optional[dict]:
+        """The durable scrape_runs row for run_id (a copy), or None."""
+        row = self._scrape_runs.get(run_id)
+        return dict(row) if row else None
+
+    def scrape_runs(self) -> list[dict]:
+        """All durable scrape_runs rows (copies), in insertion order by run_id."""
+        return [dict(r) for r in self._scrape_runs.values()]
+
+    def count_status(self, status: str) -> int:
+        """Number of committed rag_patterns rows currently in the given status."""
+        return sum(1 for r in self._store.values() if r.get("status") == status)
 
 
 def _token_after(sql: str, keyword: str) -> str:

@@ -10,6 +10,6 @@ proof/hash-chain implementation (no second hash-chain).
 """
 from __future__ import annotations
 
-from . import gev, promotion, telemetry
+from . import gev, job_runner, promotion, telemetry
 
-__all__ = ["gev", "promotion", "telemetry"]
+__all__ = ["gev", "job_runner", "promotion", "telemetry"]
