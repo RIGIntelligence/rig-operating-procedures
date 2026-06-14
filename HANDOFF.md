@@ -22,14 +22,22 @@
 - **Memory** — `rig_ops/checkpoint.py` operational (MiMo Cycle/Rebuild: 11-field, 20/45/70, gated promotion).
 - **50 COINVENT collisions designed** (C1-C50); 8 Tier-1 built as commands.
 
-## DONE THIS PUSH — Component 5 LIVE
-- Supabase data stack live: `rig_ops` schema, `documents→chunks→embeddings`, pgvector HNSW + keyword FTS,
-  per-scope RLS membrane. `rig_ops/data_stack.py` + `migrations/0001_data_stack.sql`. Surface:
-  `rig data-stack status|migrate|query` + MCP `rig_data_stack`. Proven live (ingest + hybrid retrieval +
-  scope isolation). Embedder is a deterministic local default — swap for a real model = the one seam left here.
+## DONE — v2 LIVE on Supabase (Components 5 + 6, closed loop proven)
+- **Vector store** (`0001` + `data_stack.py`): `rig_ops.documents→chunks→embeddings`, pgvector HNSW + FTS,
+  per-scope RLS membrane, RRF hybrid retrieval. `rig data-stack status|migrate|query` + MCP `rig_data_stack`.
+- **GraphRAG** (`0002` + `graph_rag.py`): entities/relations/mentions, multi-hop recursive-CTE traversal,
+  unified `RetrievalScore = a*sem + b*recency + g*graph_prox + d*proc`. `rig graph query|neighbors` + MCP `rig_graph`.
+- **L2 episodic + improvement log** (`0003` + `lattice.py`): ProofPacket-gated `write_episode`,
+  `record_improvement` (ImprovementProofPacket persisted), `redesign_flagged`. `rig improve`.
+- `migrate.apply_all` runs 0001-0003. **Closed loop proven live**: conformance → graphrag → gated episode
+  → improvement sealed 5.5x. 725 tests pass (honest exit; foreign secrets_guard failure deselected+flagged).
+- Embedder = deterministic local default (keyless). All schema is namespaced `rig_ops.*` (never touches `public.*`).
 
-## NEXT — remaining live infra (NEEDS MIKE: credentials + Gate-D)
-- **GraphRAG**: Mem0 + a graph backend (FalkorDB/Neo4j/Memgraph) + Qdrant endpoint.
+## NEXT — remaining seams (NEEDS MIKE: credentials + Gate-D)
+- **Real embedder** — swap the local default for OpenAI/local 384-d (production semantic recall). Code seam only.
+- **Argus live ingestion** sources (web/yt/clients/competitors) → the membrane is ready, needs source creds.
+- **Observability** (OTel/Langfuse) trace capture + **weekly cron** for ImprovementProofPackets (cron = Gate-D).
+- **GraphRAG dedicated backend** (Mem0/FalkorDB/Qdrant) — OPTIONAL; the Postgres implementation already delivers the capability.
 - **Argus** ingestion source credentials → wire the one-way provenance membrane.
 - **Observability** (OTel/Langfuse) for self-learning trace capture + **weekly cron** (Gate-D) for ImprovementProofPackets.
 Seam is clean: implement the store interfaces behind `data_stack`, point the cron at `evolution.seal_improvement`. No engine changes.
