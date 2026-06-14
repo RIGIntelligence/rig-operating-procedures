@@ -638,6 +638,79 @@ def _cmd_corpus_status(args) -> int:
     return 0
 
 
+def _cmd_db_migrate(args) -> int:
+    """Forward-only migration runner: apply migrations/000*.sql idempotently.
+
+    `--status` reports applied vs pending WITHOUT applying anything (read-only).
+    Otherwise it applies all PENDING migrations, transaction-per-file, recording
+    each in schema_migrations. OFFLINE (no DB) = clean no-op, exit 0.
+
+    NOTHING is applied to a live DB unless JIB_DATABASE_URL is set AND a human
+    runs this verb — the same Gate-D posture as every outward action. With the env
+    var unset this is always an offline no-op.
+    """
+    from ..db import get_conn
+    from .. import migrations
+
+    conn = get_conn()
+    try:
+        if getattr(args, "status", False):
+            out = migrations.status(conn)
+            _emit(out)
+            return 0
+        out = migrations.migrate(conn)
+        _emit(out)
+        return int(out.get("exit_code", 0))
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def _cmd_corpus_fill(args) -> int:
+    """Fill the corpus: run enabled sources scrape->stage->score->promote.
+
+    `--dry-run` scrapes + scores but writes NOTHING (reports would_stage /
+    would_promote). `--source NAME` filters to one source. Live promotion requires
+    a Gate-D approval phrase (--approval "APPROVE <missionId>"); without it nothing
+    promotes. OFFLINE (no DB) reports an offline no-op.
+
+    HARD DEFAULT: with no JIB_DATABASE_URL this is an offline no-op. A live fill is
+    a deliberate, separately-approved Gate-D action.
+    """
+    from ..db import get_conn
+    from ..corpus import fill as corpus_fill
+
+    conn = get_conn()
+    if conn is None and not getattr(args, "dry_run", False):
+        _emit({"ok": True, "offline": True, "note": "no DB — live fill is a no-op"})
+        return 0
+
+    archetypes = [
+        a.strip() for a in (getattr(args, "archetypes", "") or "").split(",") if a.strip()
+    ] or None
+    try:
+        sources = corpus_fill.cli_sources(conn, archetypes=archetypes)
+        report = corpus_fill.fill(
+            sources,
+            conn,
+            mission_id=getattr(args, "mission", "") or "",
+            approval=getattr(args, "approval", None),
+            dry_run=bool(getattr(args, "dry_run", False)),
+            only=getattr(args, "source", None) or None,
+        )
+        _emit(report)
+        return 0
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rigapp", description="RIG Operating Procedures mission control")
     sub = p.add_subparsers(dest="group", required=True)
@@ -876,6 +949,33 @@ def _build_parser() -> argparse.ArgumentParser:
     cpb.set_defaults(fn=_cmd_corpus_build)
     cps = cpsub.add_parser("status", help="show corpus row counts and DB availability")
     cps.set_defaults(fn=_cmd_corpus_status)
+    cpf = cpsub.add_parser(
+        "fill",
+        help="fill the brain: run enabled sources scrape->stage->score->promote "
+             "(--dry-run writes NOTHING)",
+    )
+    cpf.add_argument("--dry-run", action="store_true",
+                     help="scrape + score but write NOTHING (report would_stage/would_promote)")
+    cpf.add_argument("--source", default="",
+                     help="filter to a single source name (e.g. shadcn)")
+    cpf.add_argument("--mission", default="",
+                     help="mission id for the Gate-D approval phrase")
+    cpf.add_argument("--approval", default="",
+                     help="byte-exact Gate-D phrase 'APPROVE <missionId>' required to promote")
+    cpf.add_argument("--archetypes", default="",
+                     help="comma-separated archetype filter for the github scraper")
+    cpf.set_defaults(fn=_cmd_corpus_fill)
+
+    # ── db: forward-only migration runner (apply / status) ─────────────────────
+    db = sub.add_parser("db", help="database schema migrations (forward-only runner)")
+    dbsub = db.add_subparsers(dest="cmd", required=True)
+    dbm = dbsub.add_parser(
+        "migrate",
+        help="apply pending migrations idempotently (--status lists without applying)",
+    )
+    dbm.add_argument("--status", action="store_true",
+                     help="show applied vs pending migrations WITHOUT applying any")
+    dbm.set_defaults(fn=_cmd_db_migrate)
 
     bk = sub.add_parser("backup", help="backup/verify/restore the OS state")
     bksub = bk.add_subparsers(dest="cmd", required=True)

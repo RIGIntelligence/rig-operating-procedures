@@ -145,7 +145,31 @@ class FakeCursor:
             self._result = self._conn._select_scrape_runs(sql, params)
             return
 
-        # ── p1: status-transition UPDATE ────────────────────────────────────
+        # ── fill-the-brain: schema_migrations version ledger ─────────────────
+        if upper.startswith("INSERT INTO SCHEMA_MIGRATIONS"):
+            self._conn._record_migration(params)
+            self._result = []
+            return
+
+        if "FROM SCHEMA_MIGRATIONS" in upper and upper.startswith("SELECT"):
+            self._result = self._conn._select_migrations(sql, params)
+            return
+
+        # ── fill-the-brain: THE GRANDFATHER backfill (status-where-status) ───
+        # The grandfather migration runs
+        #   UPDATE rag_patterns SET status='promoted' WHERE status='staged'
+        # possibly wrapped in a DO $$ block inside a whole-file apply. Detect its
+        # signature ANYWHERE in the statement (not just at the start) and model the
+        # one-time backfill. Matched BEFORE the where-id status UPDATE.
+        _norm = re.sub(r"\s+", " ", upper)
+        if ("UPDATE RAG_PATTERNS" in _norm
+                and "SET STATUS = 'PROMOTED'" in _norm
+                and "WHERE STATUS = 'STAGED'" in _norm):
+            self._conn._grandfather_promote(sql)
+            self._result = []
+            return
+
+        # ── p1: status-transition UPDATE (WHERE id=%s) ──────────────────────
         if upper.startswith("UPDATE RAG_PATTERNS") and "SET STATUS" in upper:
             self._conn._update_status(params)
             self._result = []
@@ -193,10 +217,17 @@ class FakeConn:
         Optional pre-existing rows (list of dicts) for retriever tests.
     """
 
-    def __init__(self, raise_on_indices=None, promoted_urls=None, seed_rows=None):
+    def __init__(self, raise_on_indices=None, promoted_urls=None, seed_rows=None,
+                 legacy_no_status=False):
         self._store: dict[str, dict] = {}
         self._pending: list[tuple[str, dict]] = []  # (op, row) since last commit
         self._savepoints: dict[str, int] = {}
+        # fill-the-brain: a forward-only migration version ledger (schema_migrations)
+        # and a flag marking seed rows as the LEGACY (pre-status-column) corpus so
+        # the grandfather migration can be proven to make them visible.
+        self._migrations: dict[str, dict] = {}   # version -> {applied_at}
+        self._next_migration_seq = 1
+        self._legacy_no_status = bool(legacy_no_status)
         self._insert_seq = 0
         self._raise_on = set(raise_on_indices or [])
         self._promoted_urls = set(promoted_urls or [])
@@ -228,6 +259,8 @@ class FakeConn:
                 if "id" not in row:
                     row["id"] = self._next_row_id
                     self._next_row_id += 1
+                # Legacy rows predate the status column: leave status absent so the
+                # promoted-only retriever does NOT see them until grandfathered.
                 self._store[r["source_url"]] = row
 
     # -- writer-facing operations ---------------------------------------------
@@ -320,6 +353,44 @@ class FakeConn:
             st = row.get("status", "staged")
             counts[st] = counts.get(st, 0) + 1
         return [(st, n) for st, n in sorted(counts.items())]
+
+    # -- fill-the-brain: migration ledger + grandfather backfill --------------
+    def _record_migration(self, params) -> None:
+        """INSERT INTO schema_migrations (version, applied_at) — idempotent.
+
+        Re-recording an already-applied version is a no-op (the runner only
+        records a version it just applied; the ON CONFLICT DO NOTHING is honored).
+        """
+        version = params[0]
+        if version in self._migrations:
+            return
+        self._migrations[version] = {
+            "version": version,
+            "applied_at": params[1] if len(params) > 1 else None,
+            "seq": self._next_migration_seq,
+        }
+        self._next_migration_seq += 1
+
+    def _select_migrations(self, sql: str, params) -> list[tuple]:
+        """SELECT version FROM schema_migrations [ORDER BY ...] — the applied set."""
+        rows = sorted(self._migrations.values(), key=lambda r: r["seq"])
+        return [(r["version"],) for r in rows]
+
+    def _grandfather_promote(self, sql: str) -> None:
+        """Model `UPDATE rag_patterns SET status='promoted' WHERE status='staged'`.
+
+        Faithful to the real Postgres sequence: migration 0002's
+        `ADD COLUMN status ... DEFAULT 'staged'` first backfills any LEGACY row
+        (no status column yet) to 'staged'; THEN the grandfather promotes every
+        currently-staged row to 'promoted'. New rows inserted AFTER this point
+        carry their own explicit status and are unaffected.
+        """
+        for row in self._store.values():
+            if "status" not in row:
+                # 0002 ADD COLUMN ... DEFAULT 'staged' backfill for legacy rows.
+                row["status"] = "staged"
+            if row.get("status") == "staged":
+                row["status"] = "promoted"
 
     # -- p2: recall_vault upsert + chunks store -------------------------------
     def _upsert_recall(self, params) -> list:
