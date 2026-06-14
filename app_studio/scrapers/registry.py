@@ -192,6 +192,38 @@ def _run_indexer(args) -> dict:
         return {"status": "error", "error": str(exc)}
 
 
+def _run_agents(args) -> dict:
+    """Index local AGENT/WORKFLOW DEFINITIONS into the corpus, HARD-BLOCKING secrets.
+
+    Roots come from --agent-roots as a comma-list of ``name=path`` pairs (e.g.
+    ``--agent-roots fleet=~/.claude/agents``), or, when omitted, existence-checked
+    default fleet roots. Each is gated through secrets_guard BEFORE any file read;
+    a denylisted root contributes ZERO records. Captures agent cards / squad
+    classes / workflow defs — NOT .tsx UI (that is the 'indexer' source). Read-only.
+    """
+    from ..db import is_available
+    from ..scrapers.writer import write_patterns, count_patterns
+    try:
+        from ..scrapers.agent_indexer import index_agent_roots, default_agent_roots
+        spec = getattr(args, "agent_roots", "") or ""
+        if spec:
+            # ONE shared parser does the name=path split + denylist exclusion.
+            pairs, blocked = parse_repo_specs(spec)
+        else:
+            pairs, blocked = default_agent_roots(), []
+        records = index_agent_roots(pairs)
+        result: dict = {"blocked": blocked}
+        if is_available():
+            n = write_patterns(records)
+            result.update({"status": "ok", "inserted": n,
+                           "total": count_patterns("agent_indexer")})
+        else:
+            result.update({"status": "offline", "indexed": len(records)})
+        return result
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
+
+
 # Ordered registry. Order is the build order when multiple sources are requested.
 CORPUS_SOURCES: dict[str, CorpusSource] = {
     "static": CorpusSource("static", _run_static, "Static corpus.py PATTERNS"),
@@ -200,6 +232,8 @@ CORPUS_SOURCES: dict[str, CorpusSource] = {
     "github": CorpusSource("github", _run_github, "GitHub TSX scraper (slow)"),
     "indexer": CorpusSource("indexer", _run_indexer,
                             "Local clone indexer (rig-secrets HARD-BLOCK)"),
+    "agents": CorpusSource("agents", _run_agents,
+                           "Agent/workflow definition indexer (secrets HARD-BLOCK)"),
 }
 
 

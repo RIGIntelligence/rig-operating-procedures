@@ -133,5 +133,12 @@ VALUES
     ('recall',  FALSE, NULL, FALSE, NULL),
     ('shadcn',  FALSE, NULL, FALSE, NULL),
     ('github',  FALSE, NULL, FALSE, NULL),
-    ('indexer', FALSE, NULL, FALSE, NULL)
+    ('indexer', FALSE, NULL, FALSE, NULL),
+    -- 'agents' = the agent-fleet indexer (app_studio/scrapers/agent_indexer.py).
+    -- Seeded HERE (not in a later migration) so nothing ships AFTER the grandfather
+    -- (0007) — the grandfather must remain the FINAL migration so no later file can
+    -- re-stage what it promoted. Same safe posture as every other source: DISABLED,
+    -- kill_switch off, uncapped; a human must flip enabled=TRUE to run it. This row
+    -- writes NO rag_patterns and promotes nothing — it only registers the control row.
+    ('agents',  FALSE, NULL, FALSE, NULL)
 ON CONFLICT (name) DO NOTHING;

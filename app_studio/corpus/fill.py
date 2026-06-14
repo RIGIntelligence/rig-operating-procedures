@@ -285,13 +285,17 @@ def _enabled_sources(conn) -> set[str]:
     return {str(r[0]) for r in rows if r and r[0] is not None}
 
 
-def cli_sources(conn, *, archetypes=None, repos=None) -> list[FillSource]:
+def cli_sources(conn, *, archetypes=None, repos=None, agent_roots=None) -> list[FillSource]:
     """Build FillSources from the real scraper registry, honoring corpus_sources.
 
     Each source's scraper is the registry's offline-safe scrape function; the
     artifact_fn is the conservative default builder. `enabled` is read from
     corpus_sources (DISABLED by default), so the live fill only touches sources a
     human has explicitly turned on. Heavy scrapers are lazily imported.
+
+    `agent_roots` is the agent-indexer spec (``name=path,...``) — Mike's agent
+    FLEET (agent cards, squad classes, workflow defs). When omitted the indexer
+    falls back to existence-checked default fleet roots.
     """
     enabled = _enabled_sources(conn)
     out: list[FillSource] = []
@@ -322,6 +326,25 @@ def cli_sources(conn, *, archetypes=None, repos=None) -> list[FillSource]:
             pairs = auto_discover_repos(_os.path.expanduser("~"))
         return index_repos(pairs)
 
+    def _agents():
+        """Index Mike's OWN agent/workflow/persona DEFINITIONS via agent_indexer.
+
+        Offline-safe by construction: no network, read-only on the roots, and the
+        rig-secrets / RIG-Vault HARD-BLOCK fires inside the indexer BEFORE any file
+        is read (per-root name+path AND per-file path). Roots come from the explicit
+        `agent_roots` spec (name=path,...) or, when none is given, existence-checked
+        default fleet roots. Captures agent cards / squad classes / workflow defs —
+        NOT .tsx UI (that is the SEPARATE 'indexer' source). Returns [] when there
+        is nothing to index (the safe default).
+        """
+        from ..scrapers.registry import parse_repo_specs
+        from ..scrapers.agent_indexer import index_agent_roots, default_agent_roots
+        if agent_roots:
+            pairs = parse_repo_specs(agent_roots)[0]
+        else:
+            pairs = default_agent_roots()
+        return index_agent_roots(pairs)
+
     out.append(FillSource("shadcn", _shadcn, artifact_from_record,
                           enabled="shadcn" in enabled))
     out.append(FillSource("github", _github, artifact_from_record,
@@ -331,6 +354,11 @@ def cli_sources(conn, *, archetypes=None, repos=None) -> list[FillSource]:
     # upstream; Gate-D + content-hash dedup + proof sealing all still apply.
     out.append(FillSource("indexer", _indexer, artifact_from_record,
                           enabled="indexer" in enabled, trusted=True))
+    # The agent indexer is ALSO TRUSTED — same reasoning: Mike's vetted internal
+    # agent/workflow definitions, promoted without the external gate, rig-secrets
+    # HARD-BLOCKED upstream, Gate-D + dedup + proof all still enforced.
+    out.append(FillSource("agents", _agents, artifact_from_record,
+                          enabled="agents" in enabled, trusted=True))
     return out
 
 
