@@ -1,32 +1,37 @@
-# HANDOFF — RIG Operating Procedures (Authored Experience + Full-Stack + Memory)
+# HANDOFF — RIG Operating Procedures (v2 Operationalized)
 
 **Date:** 2026-06-13
-**Branch:** `mission/agentforge-1000x` (pushed, clean) · **Head:** `485d943`
-**Status:** Full-stack RIG OP system + operational memory DONE. 24 procedures live + installed. Tier 2/3 collisions remain.
+**Branch:** `mission/agentforge-1000x` (pushed, clean) · **Head:** `7dbda60`
+**Status:** OP Standard v2 operationalized in-repo (conformance + evolution engines run + tested). Live infra pending creds + Gate-D.
 
-## STATE (what works now, all pushed)
-- **Authored Experience doctrine** — `docs/authored-experience/`: 6 vehicle + 7 build (incl. `bc-cyclic-memory`) + 6 studio cards + COINVENT theory, all at the v2 executability bar.
-- **`rig_ops` surface (operational)** — `app_studio` core untouched (B3):
-  - `rig list | build <name> "<spec>" | doctrine <name>` (entry point `rig`); FastMCP server `python3 -m rig_ops.mcp` (`rig_list`/`rig_build`/`rig_doctrine`).
-  - `fullstack.py` — builders emit running code (app-arc→a4, build-slice→a1, …). **Phase 4 gate** (`compute_gate`): CLI exit reflects the FULL LOOP exit-test (right tiers on disk + verify green), not just "files written".
-  - `checkpoint.py` — operational MiMo Cycle/Rebuild memory: 11-field `write_checkpoint`, `read_checkpoint`, `due_checkpoints` (20/45/70), gated `promote`. 7/7 tests.
-  - `registry.py` — single source of truth, **24 procedures** (6 builders + 18 authors). Installer sources from it.
-- **24 procedures installed cross-harness** as `rig-ae-*` — Hermes (`~/.hermes/skills/`, canonical) + Claude symlinks + Codex commands. Re-run `python3 tools/install_cross_harness.py`; undo `tools/uninstall_cross_harness.py`.
-- **8 Tier-1 collision procedures built** (commands at v2 bar): knowledge-immune-system (C2), phase-retrieval (C13), projection-lie-ledger (C16), session-apoptosis (C17), sealed-verdict-gate (C19), stare-decisis-packet (C26), cut-detector (C27), myelin-ledger (C31). Plus `checkpoint-cycle`.
-- **50 COINVENT collisions designed** — `coinvent-{15,25,50}-design.md` (C1–C50). 8 of the Tier-1 set are now built; the rest are designed only.
-- **676 tests green** (full suite, excl. flaky `test_scrapers::test_write_and_count_real` + DB `test_recall_vault`).
+## STATE (all pushed, 688 tests green)
+- **OP Standard v2 enforced in code** — `docs/process/RIG-OP-STANDARD-v2.md` + engines:
+  - `rig_ops/conformance.py` — six-component prime-law checker; `must_not_run=True` on any missing/invalid component. Proven both ways (green on full spec, red on drops / `anti_generic_floor<80` / missing L-layer / missing improvement-contract key).
+  - `rig_ops/evolution.py` — self-heal repair ladder (10 steps, 3 laws, rollback-on-fail) + improvement contract (ImprovementProofPacket, 5x target, 2-week redesign flag).
+  - `rig conformance [--strict]` (dashboard + CI gate), `rig retrofit` (baseline v2 specs), `rig_conformance` MCP tool. **24/24 procedures spec-conformant** (`.rig/spec/*.json`).
+  - Vertical slice proven locally (`tests/test_v2_conformance.py::TestVerticalSlice`): conformance → checkpoint memory → self-heal → improvement sealed.
+- **rig_ops surface** — `rig list|build|doctrine|conformance|retrofit` + FastMCP (`rig_list/rig_build/rig_doctrine/rig_conformance`). 24 procedures, registry = single source of truth, installed cross-harness (`rig-ae-*` in Hermes/Claude/Codex).
+- **Full-stack generator bridge** (Phases 1-4) — `rig build <name>` emits running FastAPI+React code, gated by `compute_gate` (exit reflects the build, not "files written"). app_studio core untouched.
+- **Memory** — `rig_ops/checkpoint.py` operational (MiMo Cycle/Rebuild: 11-field, 20/45/70, gated promotion).
+- **50 COINVENT collisions designed** (C1-C50); 8 Tier-1 built as commands.
 
-## NEXT SLICE
-Build the **remaining Tier-1 + Tier-2 collision procedures** into commands (same serial-workflow pattern, then `install_cross_harness.py` picks them up once added to `registry.py`). Remaining Tier-1: C5 GTM-Epidemiology, C6 Insight-Evolution, C10 Memory-Archaeology, C18 Coercive-Gate, C28 Reynolds-Gate, C29 Annealing-Hold, C30 Accretion-Proof, C32 Blind-Tasting-Cal-v2, C33 Locked-Fault-Audit. Pattern: author command → add registry entry (author kind) → add to `fullstack.AUTHORING_ONLY` → run installer.
+## NEXT — the live-infra phase (NEEDS MIKE: credentials + Gate-D)
+Spec-conformance is done; **live-readiness** is the next axis. Each needs you:
+- **Supabase** project URL + service key → stand up `documents→chunks→embeddings` + RLS.
+- **GraphRAG**: Mem0 + a graph backend (FalkorDB/Neo4j/Memgraph) + Qdrant endpoint.
+- **Argus** ingestion source credentials → wire the one-way provenance membrane.
+- **Observability** (OTel/Langfuse) for self-learning trace capture + **weekly cron** (Gate-D) for ImprovementProofPackets.
+Seam is clean: implement the store interfaces behind `data_stack`, point the cron at `evolution.seal_improvement`. No engine changes.
 
-## OPEN (decisions not yet made)
-- **CLI/MCP spec 5 open decisions** (`docs/cli-mcp-spec.md`): distribution name, default model, streaming, Phronema persistence, build-slice v1 scope.
-- `pip install -e .` not run → bare `rig` not on PATH; use `python3 -m rig_ops.cli`.
-- Tier 2/3 collisions (~30) designed, not built.
+## OPEN
+- Tier 2/3 collision procedures (~30 designed, not built) — pattern: command → registry → installer.
+- CLI/MCP 5 decisions (`docs/cli-mcp-spec.md`).
+- `pip install -e .` for bare `rig` (works now as `python3 -m rig_ops.cli`).
 
 ## DO-NOT-REDO (locked facts)
-- app_studio is ALREADY a full-stack generator (a4 = FastAPI+React+migrations+billing). Do NOT build a backend generator. Bridge to it. Core untouched (B3); `rig_ops` is the additive layer.
-- `registry.py` is the single source of truth — add new procedures there; CLI/MCP/installer all read it. Keep `fullstack.AUTHORING_ONLY` in sync (a test enforces it).
-- Northstar pre-push hook gates on source change → `northstar verify -- bash -c 'python3 -m pytest tests/ --ignore=tests/test_recall_vault.py --ignore=tests/test_scrapers.py -q'` before push.
-- Parallel agent fan-out >~8 = server throttle. Serial workflows work; the tail can still hit a transient limit (build the stragglers directly).
-- `missions/agentforge-1000x/DECISIONS.md` is untracked + authored by another process — do NOT commit it.
+- app_studio is ALREADY a full-stack generator. Do NOT rebuild. `rig_ops` is the additive layer (core untouched, B3).
+- `registry.py` = single source of truth (CLI/MCP/installer read it). Keep `fullstack.AUTHORING_ONLY` in sync (a test enforces it).
+- v2 spec-conformance (declarations) ≠ live-readiness (infra stood up). Don't conflate them; the dashboard is the spec axis.
+- Northstar pre-push: `northstar verify -- bash -c 'python3 -m pytest tests/ --ignore=tests/test_recall_vault.py --ignore=tests/test_scrapers.py -q'` before push.
+- Parallel agent fan-out >~8 = throttle. Serial workflows; build stragglers directly.
+- `missions/agentforge-1000x/*` (DECISIONS.md, PHASE-1000X.md, PROGRESS.md) are authored by another process — do NOT commit them.
