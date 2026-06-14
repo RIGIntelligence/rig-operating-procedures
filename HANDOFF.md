@@ -2,7 +2,14 @@
 
 **Date:** 2026-06-13
 **Branch:** `mission/agentforge-1000x` (pushed, clean) · **Head:** `7dbda60`
-**Status:** OP Standard v2 operationalized in-repo (conformance + evolution engines run + tested). Live infra pending creds + Gate-D.
+**Status:** OP v2 operationalized + **Component 5 data stack LIVE on Supabase**. Remaining live infra (GraphRAG/Argus/cron) pending creds + Gate-D.
+
+> ⚠️ **Flagged, not mine:** `tests/test_repo_indexer.py::TestSecretsGuard::test_matched_token_names_the_reason`
+> fails — from parallel commit `ee4123c` (rig-secrets HARD-BLOCK). `matched_block_token("org/rig-secrets")`
+> returns `"secrets"`, test wants `"rig-secrets"` (bug in `app_studio/scrapers/secrets_guard.py`, owned by that
+> process). NOT touched per multi-agent safety. Fix: return the full matched token, not the last `-`/`/` segment.
+> **Gate honesty:** do NOT pipe pytest through `| tail` in `northstar verify` — it masks pytest's exit code.
+> Use `northstar verify -- bash -c 'python3 -m pytest ... -q'` (no pipe) so the gate reflects real pass/fail.
 
 ## STATE (all pushed, 688 tests green)
 - **OP Standard v2 enforced in code** — `docs/process/RIG-OP-STANDARD-v2.md` + engines:
@@ -15,9 +22,13 @@
 - **Memory** — `rig_ops/checkpoint.py` operational (MiMo Cycle/Rebuild: 11-field, 20/45/70, gated promotion).
 - **50 COINVENT collisions designed** (C1-C50); 8 Tier-1 built as commands.
 
-## NEXT — the live-infra phase (NEEDS MIKE: credentials + Gate-D)
-Spec-conformance is done; **live-readiness** is the next axis. Each needs you:
-- **Supabase** project URL + service key → stand up `documents→chunks→embeddings` + RLS.
+## DONE THIS PUSH — Component 5 LIVE
+- Supabase data stack live: `rig_ops` schema, `documents→chunks→embeddings`, pgvector HNSW + keyword FTS,
+  per-scope RLS membrane. `rig_ops/data_stack.py` + `migrations/0001_data_stack.sql`. Surface:
+  `rig data-stack status|migrate|query` + MCP `rig_data_stack`. Proven live (ingest + hybrid retrieval +
+  scope isolation). Embedder is a deterministic local default — swap for a real model = the one seam left here.
+
+## NEXT — remaining live infra (NEEDS MIKE: credentials + Gate-D)
 - **GraphRAG**: Mem0 + a graph backend (FalkorDB/Neo4j/Memgraph) + Qdrant endpoint.
 - **Argus** ingestion source credentials → wire the one-way provenance membrane.
 - **Observability** (OTel/Langfuse) for self-learning trace capture + **weekly cron** (Gate-D) for ImprovementProofPackets.
