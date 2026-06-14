@@ -23,10 +23,38 @@ def get_conn():
         return None
     try:
         import psycopg2  # type: ignore
+        _register_jsonb_dict_adapter()
         return psycopg2.connect(url)
     except Exception as exc:
         logger.warning("db.get_conn: cannot connect (%s)", exc)
         return None
+
+
+_JSONB_ADAPTER_REGISTERED = False
+
+
+def _register_jsonb_dict_adapter() -> None:
+    """Teach psycopg2 to adapt a Python ``dict`` to JSONB automatically.
+
+    Without this, ``cur.execute(..., (some_dict,))`` against a JSONB column raises
+    ``can't adapt type 'dict'`` — the hermetic FakeConn accepts raw dicts (it just
+    stores the object), so a proof/payload insert that works in tests crashes live.
+    Registering ``dict -> Json`` once closes that fake-vs-real divergence for EVERY
+    JSONB insert (proof_packets.payload, rag_patterns.hints, gev_verdict, ...) with
+    no call-site changes. Idempotent. (Same root-cause class as the UUID-vs-int and
+    bigint-vs-uuid bugs: the fake is more permissive than real psycopg2.)
+    """
+    global _JSONB_ADAPTER_REGISTERED
+    if _JSONB_ADAPTER_REGISTERED:
+        return
+    try:
+        from psycopg2.extensions import register_adapter  # type: ignore
+        from psycopg2.extras import Json  # type: ignore
+
+        register_adapter(dict, Json)
+        _JSONB_ADAPTER_REGISTERED = True
+    except Exception as exc:  # pragma: no cover - psycopg2 always present when live
+        logger.debug("db: could not register jsonb dict adapter (%s)", exc)
 
 
 def is_available() -> bool:

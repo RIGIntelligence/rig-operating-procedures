@@ -337,7 +337,12 @@ def _resolve_record_id(conn, rec: PatternRecord):
     cur = conn.cursor()
     cur.execute("SELECT id FROM rag_patterns WHERE source_url=%s", (url,))
     row = cur.fetchone()
-    return int(row[0]) if row else None
+    # NOTE: rag_patterns.id is UUID on the live DB (the hermetic fake used ints and
+    # took the rag_pattern_id() branch above, so int() here never ran in tests and
+    # crashed live on a UUID — "invalid literal for int()"). The id is only ever used
+    # in parameterized WHERE id=%s queries, which accept a UUID string as-is. Do NOT
+    # cast: return the id verbatim (UUID str on real PG, int on the fake).
+    return row[0] if row else None
 
 
 def _count_promoted_for_records(conn, records: list[PatternRecord]) -> int:
