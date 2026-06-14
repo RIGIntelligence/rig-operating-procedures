@@ -21,6 +21,8 @@ from pathlib import Path
 
 HOME = Path.home()
 REPO = Path("/Users/mikerodgers/rig-operating-procedures")
+sys.path.insert(0, str(REPO))
+from rig_ops import registry as _registry  # noqa: E402  single source of truth for the catalog
 CMD_SRC = REPO / ".claude" / "commands"
 DOC_BASE = "docs/authored-experience"
 
@@ -31,54 +33,9 @@ CODEX_AGENTS = HOME / ".codex" / "config-agents-rig-ae.md"  # additive, not the 
 
 NS = "rig-ae-"
 
-# name -> (Title, USE-WHEN description, doctrine card relative path)
-CATALOG = [
-    ("ae", "Authored Experience Dispatcher",
-     "Route any authored-experience request to the right doctrine + harness. USE WHEN the output type is unclear, or before building any website / app / process / strategy / GTM / post / build / decision.",
-     f"{DOC_BASE}/00-ROOT-DOCTRINE.md"),
-    ("doctrine-check", "Aliveness Scorer",
-     "Score any artifact ALIVE / DEAD / NEEDS-VALLEY against the flat-line test before shipping. USE WHEN reviewing a draft, page, post, deck, or any deliverable for whether it moves the needle.",
-     f"{DOC_BASE}/00-ROOT-DOCTRINE.md"),
-    ("arc", "Three-Act Arc Author",
-     "Author a 3-act transformation arc with an explicit valley for any deliverable. USE WHEN something feels flat, has no tension, or needs an emotional structure.",
-     f"{DOC_BASE}/00-ROOT-DOCTRINE.md"),
-    ("website-arc", "Website-as-Story",
-     "Audit or design a website as a visitor's emotional journey (altitude curve, scenes, gates). USE WHEN building or fixing a landing page, marketing site, or microsite.",
-     f"{DOC_BASE}/vehicle-cards/vc1-story-is-website.md"),
-    ("app-arc", "App-as-Protagonist-Journey",
-     "Design or score an app as the user's protagonist journey with mandatory scored scenes. USE WHEN designing app UX, onboarding, or diagnosing churn.",
-     f"{DOC_BASE}/vehicle-cards/vc2-experience-is-app.md"),
-    ("process-design", "Process-as-Scored-Journey",
-     "Design a process or workflow as a scored 3-act journey with a midpoint win. USE WHEN designing an operational process, SOP, or multi-step service flow.",
-     f"{DOC_BASE}/vehicle-cards/vc3-outcome-is-process.md"),
-    ("interaction-score", "Micro-Interaction Foley Layer",
-     "Map the micro-interaction foley layer (haptic / sound / motion) under the DUCK rule. USE WHEN polishing interactions, transitions, or feedback moments.",
-     f"{DOC_BASE}/vehicle-cards/vc4-feeling-is-interaction.md"),
-    ("strategy-run", "Conviction-to-Commitment Strategy Harness",
-     "Run the full strategy harness with a mandatory red-team valley and calibrated forecast. USE WHEN making a real decision under uncertainty, especially high-stakes or irreversible.",
-     f"{DOC_BASE}/studio-cards/sc-strategy-doctrine.md"),
-    ("gtm-run", "Buyer-Conviction GTM Harness",
-     "Run the full buyer-conviction GTM harness with the JEPA energy gate. USE WHEN designing a campaign, launch, outreach motion, or go-to-market.",
-     f"{DOC_BASE}/studio-cards/sc-gtm-doctrine.md"),
-    ("linkedin-run", "Belief-Shift Post Harness",
-     "Write a belief-shift LinkedIn post with a friction valley, first comment, and JEPA gate. USE WHEN writing a post, thread, or thought-leadership piece.",
-     f"{DOC_BASE}/studio-cards/sc-linkedin-doctrine.md"),
-    ("build-slice", "Capability-First Build Harness",
-     "Build one capability slice transformation-first with TDD and doctrine gates. USE WHEN implementing a feature, slice, or bugfix that should ship a real capability.",
-     f"{DOC_BASE}/build-cards/bc-hermes-app-build.md"),
-    ("phronema-ingest", "Trust-Arc Knowledge Ingestion",
-     "Ingest knowledge through the trust arc (extract -> contradict -> promote) with provenance gates. USE WHEN saving research, a doc, or a finding into memory.",
-     f"{DOC_BASE}/build-cards/bc-phronema.md"),
-    ("business-os-intake", "Living Company Model",
-     "Build a 12-part living company model separating facts from hypotheses. USE WHEN analyzing a company, prospect, competitor, or your own business.",
-     f"{DOC_BASE}/build-cards/bc-business-os.md"),
-    ("perspective-blend", "COINVENT Conceptual Blending",
-     "Run COINVENT conceptual blending to generate the signature question only a collision can ask. USE WHEN you need a non-obvious insight, a content angle, or differentiated positioning.",
-     f"{DOC_BASE}/build-cards/bc-perspective-engine.md"),
-    ("hermes-doc", "Director-Mode Meta-Command",
-     "Director-mode: name the genre, design the arc, reject off-genre output before it ships. USE WHEN you want any response handled with full authored-experience discipline.",
-     f"{DOC_BASE}/vehicle-cards/vc6-collaboration-is-director.md"),
-]
+# Single source of truth: rig_ops.registry. (name, Title, USE-WHEN description, doctrine path)
+# Installs every registered procedure — builders AND authors — as a rig-ae-* skill.
+CATALOG = [(p.name, p.name, p.summary, p.doctrine) for p in _registry.PROCEDURES]
 
 LOOP_TEMPLATE = """
 ---

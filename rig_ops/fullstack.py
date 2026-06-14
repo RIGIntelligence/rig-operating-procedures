@@ -35,6 +35,9 @@ PROCEDURE_ARCHETYPE: dict[str, Optional[str]] = {
 AUTHORING_ONLY: frozenset[str] = frozenset({
     "ae", "arc", "doctrine-check", "strategy-run", "gtm-run", "linkedin-run",
     "phronema-ingest", "perspective-blend", "hermes-doc",
+    # memory architecture + Tier-1 collision procedures (harnesses/knowledge sets, not app builders)
+    "checkpoint-cycle", "knowledge-immune-system", "phase-retrieval", "projection-lie-ledger",
+    "session-apoptosis", "sealed-verdict-gate", "stare-decisis-packet", "cut-detector", "myelin-ledger",
 })
 
 # A handful of paths that, if present, prove a real full-stack tree (backend + frontend).
