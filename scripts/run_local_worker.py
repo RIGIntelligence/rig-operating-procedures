@@ -30,6 +30,17 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
+
+# Make `app_studio` importable no matter how launchd (or a human) invokes this:
+# running a script BY PATH puts scripts/ on sys.path[0], not the repo root, so
+# `import app_studio.db` would fail. WorkingDirectory does NOT add cwd to
+# sys.path, so we cannot rely on the plist's WorkingDirectory alone. Put the
+# repo root on the path explicitly — same idiom as scripts/ci_process_gate.py
+# and scripts/rig_self_audit.py. Idempotent and offline-safe.
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 
 def _maybe_source_env_file() -> None:
