@@ -240,3 +240,27 @@ Return is verifiable iff: 0 placeholders, every gate has a verdict, every DUCK r
 *Top 3 changes:* (1) PR detection · reveal latency · 140ms → <100ms. (2) PR detection · haptic · medium-impact → `notification` (heavier, distinct from a plain set). (3) Rest-timer expiry · final cue · single beep → 3-2-1 selection pulses + one HEAVY "go" — turns a deadline into a launch.
 
 *DEAD interaction:* **add-set tap.** It scored LIGHT/diegetic/no-duck across the board — provably the flattest row, the one rep of the flow with no stakes and no payoff. Bring it alive not with noise but with *anticipation*: the new row should slide in pre-filled with the last set's weight, so the tap feels like the app already knew what's next — a quiet competence cue, not a celebration.
+
+
+---
+
+## FULL-STACK CODEGEN (this is a builder)
+
+This procedure emits **running code**, not just a plan. Once the harness has designed the
+transformation and named the spec, the IMPLEMENT step calls the generator bridge — it does
+NOT hand-write the app:
+
+```bash
+rig build interaction-score "<the spec you authored>" --out ./out --verify
+```
+
+or via MCP: `rig_build(procedure="interaction-score", spec="...", verify=true)`.
+
+Routing: `interaction-score` -> archetype **frontend-only** (the existing app_studio full-stack generator:
+FastAPI backend + Alembic migrations + OpenAPI + React frontend + typed TS client where the
+archetype includes them).
+
+**Loop exit-test (checkable):** the generated tree exists AND (for full-stack archetypes)
+`backend_present` and `frontend_present` are both true AND `--verify` (tsc --noEmit + vite
+build) is green. Files written without a green build do NOT pass the gate — that is the dead
+version (code that exists but does not run).

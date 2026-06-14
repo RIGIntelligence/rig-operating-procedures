@@ -24,9 +24,12 @@ app_studio = "app_studio.cli:main"
 # RIG Operating Procedures mission-control CLI (Phase 2). Separate entrypoint; wraps the
 # Mission/Guard/PacketStore library — `rigapp mission|next|packet`.
 rigapp = "app_studio.rigapp.cli:main"
+# RIG Operating Procedures surface — `rig build|list|doctrine`. Bridges the Authored
+# Experience procedures to the app_studio full-stack generator. MCP server: `python -m rig_ops.mcp`.
+rig = "rig_ops.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["app_studio", "app_studio.*"]
+include = ["app_studio", "app_studio.*", "rig_ops", "rig_ops.*"]
 
 [tool.setuptools.package-data]
 # Ship the non-Python build inputs (Jinja templates + frozen contracts/config data) so an

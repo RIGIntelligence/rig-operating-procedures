@@ -191,3 +191,27 @@ If any gate is false, the run is INCOMPLETE — fix and re-emit, do not ship.
 **Gates:** G1 PASS · G2 PASS (win=5 < valley=6) · G3 PASS (ship=7, loop-close=8) · G4 PASS · G5 PASS · G6 PASS · G7 PASS → **7/7 PASS**
 
 `PROCESS-DESIGN: RIG pre-sales clone motion | genre=Relationship Build | midpoint-win=rendered preview URL | gates=7/7 PASS`
+
+
+---
+
+## FULL-STACK CODEGEN (this is a builder)
+
+This procedure emits **running code**, not just a plan. Once the harness has designed the
+transformation and named the spec, the IMPLEMENT step calls the generator bridge — it does
+NOT hand-write the app:
+
+```bash
+rig build process-design "<the spec you authored>" --out ./out --verify
+```
+
+or via MCP: `rig_build(procedure="process-design", spec="...", verify=true)`.
+
+Routing: `process-design` -> archetype **a3** (the existing app_studio full-stack generator:
+FastAPI backend + Alembic migrations + OpenAPI + React frontend + typed TS client where the
+archetype includes them).
+
+**Loop exit-test (checkable):** the generated tree exists AND (for full-stack archetypes)
+`backend_present` and `frontend_present` are both true AND `--verify` (tsc --noEmit + vite
+build) is green. Files written without a green build do NOT pass the gate — that is the dead
+version (code that exists but does not run).

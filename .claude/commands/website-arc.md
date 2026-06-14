@@ -172,3 +172,27 @@ If any gate is FALSE, the audit is incomplete — re-run that step before return
 3. **Final CTA** (35 → 78): Convert the generic "Request a demo" into a decision-shaped close. Direction: pull the one named, funded-idea close-up directly above the button so the ask rides on proof, not optimism. Highest-leverage change: name the outcome the call produces ("a scoped routing pilot"), not the meeting.
 
 *CHECKABLE GATES — this run:* G1 TRUE · G2 TRUE (6 rows) · G3 TRUE · G4 TRUE (INVERTED) · G5 TRUE (Valley → Final CTA region named in map) · G6 TRUE (FAILS + diagnosis) · G7 TRUE (3) · G8 TRUE.
+
+
+---
+
+## FULL-STACK CODEGEN (this is a builder)
+
+This procedure emits **running code**, not just a plan. Once the harness has designed the
+transformation and named the spec, the IMPLEMENT step calls the generator bridge — it does
+NOT hand-write the app:
+
+```bash
+rig build website-arc "<the spec you authored>" --out ./out --verify
+```
+
+or via MCP: `rig_build(procedure="website-arc", spec="...", verify=true)`.
+
+Routing: `website-arc` -> archetype **frontend-only** (the existing app_studio full-stack generator:
+FastAPI backend + Alembic migrations + OpenAPI + React frontend + typed TS client where the
+archetype includes them).
+
+**Loop exit-test (checkable):** the generated tree exists AND (for full-stack archetypes)
+`backend_present` and `frontend_present` are both true AND `--verify` (tsc --noEmit + vite
+build) is green. Files written without a green build do NOT pass the gate — that is the dead
+version (code that exists but does not run).

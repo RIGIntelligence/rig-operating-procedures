@@ -282,3 +282,27 @@ Each gate is a true/false check a fresh agent can evaluate without interpretatio
 No transformation named. No done-test. No entry/exit state. Code ships. User opens the page. Needle: unmoved.
 
 The dead version is a ticket. The alive version is a capability.
+
+
+---
+
+## FULL-STACK CODEGEN (this is a builder)
+
+This procedure emits **running code**, not just a plan. Once the harness has designed the
+transformation and named the spec, the IMPLEMENT step calls the generator bridge — it does
+NOT hand-write the app:
+
+```bash
+rig build build-slice "<the spec you authored>" --out ./out --verify
+```
+
+or via MCP: `rig_build(procedure="build-slice", spec="...", verify=true)`.
+
+Routing: `build-slice` -> archetype **a1** (the existing app_studio full-stack generator:
+FastAPI backend + Alembic migrations + OpenAPI + React frontend + typed TS client where the
+archetype includes them).
+
+**Loop exit-test (checkable):** the generated tree exists AND (for full-stack archetypes)
+`backend_present` and `frontend_present` are both true AND `--verify` (tsc --noEmit + vite
+build) is green. Files written without a green build do NOT pass the gate — that is the dead
+version (code that exists but does not run).

@@ -250,3 +250,27 @@ A run missing any of items 1–5, or presenting a BLOCK gate as passed, is non-c
 > "IdeaWake is a B2B SaaS startup in the innovation management space. They have enterprise customers and are growing. We should focus on their product roadmap and sales motion."
 
 Generic. No model. Every recommendation that follows is advice for any B2B SaaS company. The alive version knows IdeaWake specifically — who Coby is, what deal sizes look like, what customers actually complain about, what's undecided right now.
+
+
+---
+
+## FULL-STACK CODEGEN (this is a builder)
+
+This procedure emits **running code**, not just a plan. Once the harness has designed the
+transformation and named the spec, the IMPLEMENT step calls the generator bridge — it does
+NOT hand-write the app:
+
+```bash
+rig build business-os-intake "<the spec you authored>" --out ./out --verify
+```
+
+or via MCP: `rig_build(procedure="business-os-intake", spec="...", verify=true)`.
+
+Routing: `business-os-intake` -> archetype **a1** (the existing app_studio full-stack generator:
+FastAPI backend + Alembic migrations + OpenAPI + React frontend + typed TS client where the
+archetype includes them).
+
+**Loop exit-test (checkable):** the generated tree exists AND (for full-stack archetypes)
+`backend_present` and `frontend_present` are both true AND `--verify` (tsc --noEmit + vite
+build) is green. Files written without a green build do NOT pass the gate — that is the dead
+version (code that exists but does not run).
