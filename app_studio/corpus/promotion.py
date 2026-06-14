@@ -159,7 +159,9 @@ def _seal_promotion_proof(
             prev,
             record_id,
             score_result["score"],
-            verdict["verdict"],
+            verdict,            # gev_verdict is JSONB: pass the dict (db.py adapts dict->Json);
+                                # a bare string like 'BLOCK' is not valid JSON ("invalid input
+                                # syntax for type json"). The fake stores it verbatim.
             approval,
             packet,
         ),
