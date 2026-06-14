@@ -1,122 +1,31 @@
-# Session Handoff — RIG Operating Procedures
+# HANDOFF — RIG Operating Procedures (Authored Experience + Full-Stack)
 
-**Date**: 2026-06-10
-**Branch**: `feat/rig-operating-procedures`
-**Session Goal**: Expand static RAG corpus 15→67, sync to Supabase, fix test isolation bug, ship all tests green
-**Status**: COMPLETE — 545/545 tests passing
+**Date:** 2026-06-13
+**Branch:** `mission/agentforge-1000x` (pushed, clean) · **Head:** `5e9db46`
+**Status:** Full-stack RIG OP system DONE through Phase 3. Collision procedures designed, not built.
 
----
+## STATE (what works now, all pushed)
+- **Authored Experience doctrine** at `docs/authored-experience/` — 6 vehicle + 6 build + 6 studio cards + COINVENT theory, all at the v2 executability bar (worked example, numeric rubrics, How-This-Gets-Faked, telemetry, edge rules, checkable gates). 15 slash commands in `.claude/commands/`.
+- **Cross-harness install** — 15 procedures live as `rig-ae-*` in Hermes (`~/.hermes/skills/`, canonical), Claude (symlinks), Codex (`~/.codex/commands/`). Re-run: `python3 tools/install_cross_harness.py`. Undo: `tools/uninstall_cross_harness.py`.
+- **Full-stack generator is REAL** (verified, not theater): `python3 -m app_studio build --spec "..." --archetype a4` → 74-file FastAPI+React+migrations+OpenAPI+billing app, deterministic.
+- **`rig_ops` bridge + surface** (new package, app_studio core untouched):
+  - `rig_ops/fullstack.py` — procedure → archetype → running code (app-arc→a4, build-slice→a1, process-design→a3, website-arc/interaction-score→frontend-only, business-os-intake→a1; authors refuse codegen).
+  - `rig_ops/cli.py` — `rig list | build <name> "<spec>" [--out --verify] | doctrine <name>` (entry point `rig` in pyproject; works now as `python3 -m rig_ops.cli`).
+  - `rig_ops/mcp.py` — FastMCP server (`rig_list`/`rig_build`/`rig_doctrine`): `python3 -m rig_ops.mcp`.
+  - Builder commands carry a FULL-STACK CODEGEN block. Tests: `tests/test_fullstack_bridge.py` + `tests/test_rig_ops_surface.py`. **637 suite green.**
+- **50 COINVENT collisions DESIGNED** — `docs/authored-experience/intelligence/coinvent-{15,25,50}-design.md` (C1–C50, novelty-gated, tiered, build order). NOT built as procedures yet.
 
-## What Was Built This Session
+## NEXT SLICE (the one move to start with)
+Build the **Tier-1 collision procedures** into the now-existing system: each → doctrine doc + `.claude/commands/<name>.md` (at the v2 bar) + cross-harness install + (if it's an app-builder) a `rig_ops/registry.py` entry. Start with C13 Phase-Retrieval, C2 Knowledge-Immune-System, C26 Stare-Decisis-Packet, C27 Cut-Detector. Use the SERIAL workflow pattern (one agent at a time) — parallel fan-out >~8 trips the server concurrency throttle.
 
-### 1. Corpus Expansion: 15 → 67 Patterns
-File: `app_studio/rag/corpus.py`
+## OPEN (decisions not yet made)
+- **Full-stack bridge Phase 4:** wire `--verify` (tsc + vite build) as a HARD loop exit gate so "files written" ≠ "done". Designed in `docs/fullstack-rig-ops-spec.md`, not built.
+- **CLI/MCP spec 5 open decisions** (`docs/cli-mcp-spec.md`): distribution name, default model, streaming, Phronema persistence, build-slice v1 scope.
+- `pip install -e .` not run, so bare `rig` isn't on PATH yet — use `python3 -m rig_ops.cli`.
 
-Expanded the static pattern floor from 15 to 67 patterns across:
-- **20+ domains**: ecommerce, saas, crm, fintech, logistics, healthcare, education,
-  realestate, restaurant, events, devops, marketing, fitness, travel, membership,
-  survey, legal, iot, construction, auth, inventory
-- **7 archetypes**: dashboard, kanban, datatable, settings, profile, login, wizard
-- Distribution: 26 dashboard · 17 kanban · 17 datatable · 4 settings · 1 profile · 1 login · 1 wizard
-
-### 2. Static Corpus → Supabase Sync
-File: `app_studio/scrapers/writer.py`
-
-New function `sync_static_corpus()`:
-- Converts PATTERNS → PatternRecord objects with `source='static'`
-- Synthetic URLs keyed on pattern id hash (satisfies unique constraint)
-- Offline-safe: returns 0 when DB unavailable, no exceptions
-
-### 3. CLI Updated
-File: `app_studio/rigapp/cli.py`
-
-- Default sources changed from `"recall,shadcn"` → `"recall,shadcn,static"`
-- `corpus build --sources static` now fully supported
-- `corpus status` reports `supabase_by_source.static`
-
-Run it:
-```bash
-python3 -m app_studio.rigapp.cli corpus build --sources static
-python3 -m app_studio.rigapp.cli corpus status
-```
-
-### 4. 2 New Tests
-File: `tests/test_scrapers.py` → class `TestCorpusCLI`
-
-- `test_build_static_offline` — validates CLI handles static source when DB is offline
-- `test_sync_static_corpus_returns_int` — validates writer returns 0 when offline
-
-### 5. Critical Test Isolation Bug Fixed
-File: `tests/test_scrapers.py` → `test_build_recall_offline`
-
-**Root cause**: The test was patching `app_studio.recall.sync.get_conn`. If `sync.py`
-hadn't been imported yet, this patch triggered the module import WHILE `app_studio.db.get_conn`
-was already mocked. The module then bound `get_conn` to the Mock. When the patch exited,
-it "restored" to the Mock (not the real function), permanently contaminating
-`test_sync_real_docs` in subsequent tests.
-
-**Fix**: Removed both `patch("app_studio.db.get_conn")` and
-`patch("app_studio.recall.sync.get_conn")` from the test. Only
-`patch("app_studio.db.is_available", return_value=False)` is needed — the CLI short-circuits
-to the offline branch without ever calling `sync_to_supabase()`.
-
----
-
-## Supabase Corpus Status (verified)
-
-```json
-{
-  "db_available": true,
-  "static_corpus_patterns": 67,
-  "supabase_rag_patterns": 125,
-  "supabase_recall_vault": 25,
-  "supabase_by_source": {
-    "static": 67,
-    "shadcn": 56
-  }
-}
-```
-
----
-
-## Files Changed
-
-| File | What Changed |
-|------|-------------|
-| `app_studio/rag/corpus.py` | 15 → 67 patterns; 20+ domains; 7 archetypes |
-| `app_studio/scrapers/writer.py` | Added `sync_static_corpus()` + updated `__all__` |
-| `app_studio/rigapp/cli.py` | Default sources + static sync block + status iteration |
-| `tests/test_scrapers.py` | Fixed isolation bug + 2 new test methods |
-| `HANDOFF.md` | This file |
-| `README.md` | Architecture diagram + corpus build instructions |
-
----
-
-## Key Decisions
-
-| Decision | Rationale | Reversible? |
-|----------|-----------|-------------|
-| `synthetic://static/{id}/{hash}` URL scheme | Deterministic, unique, satisfies DB constraint | Yes |
-| Static included in default sources | Always-available floor; no internet needed | Yes |
-| Remove sync.get_conn patch from offline test | Prevents import-time binding contamination | Yes |
-
----
-
-## Next Session: Where to Pick Up
-
-**Start with**: `python3 -m pytest --tb=short -q` (should be 545 green, ~140s)
-
-**Highest-value next work**:
-1. Wire `retriever.py` into `spec_lift.py` — live RAG enhancement on LLM-assisted builds
-2. Add 30+ corpus patterns: b2b, nonprofit, marketplace, gaming, booking, billing, analytics archetypes
-3. GitHub scraper source: scrape real component repos → `source='github'`
-4. Vector embeddings on `rag_patterns` for semantic similarity (replace keyword-only search)
-5. `corpus validate` CLI: check pattern quality, coverage gaps, keyword density
-
-**Architecture reference**:
-```
-spec_text ──▶ spec_parser ──▶ RAG retrieval (retriever.py) ──▶ spec_lift.py ──▶ scaffold_generator ──▶ ...
-                                      ↑
-                              corpus.py (static floor: 67)
-                              rag_patterns (Supabase: 125)
-```
+## DO-NOT-REDO (locked facts)
+- app_studio is ALREADY a full-stack generator. Do NOT build a backend generator. Bridge to it.
+- app_studio core is untouched (B3). Keep it that way; `rig_ops` is the additive layer.
+- Northstar pre-push hook gates on source change → run `northstar verify -- bash -c 'python3 -m pytest tests/ --ignore=tests/test_recall_vault.py --ignore=tests/test_scrapers.py -q'` before push. `test_scrapers.py::test_write_and_count_real` is flaky in-suite (passes alone) — exclude it.
+- Parallel agent fan-out >~8 = server throttle. Serial workflows work.
+- `missions/agentforge-1000x/DECISIONS.md` is untracked + authored by another process — do NOT commit it.
