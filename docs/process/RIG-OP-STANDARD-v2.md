@@ -46,13 +46,23 @@ The `spec.yaml` conformance block lives per procedure at `.rig/spec/<name>.json`
 - **Vertical slice (local)** — `tests/test_v2_conformance.py::TestVerticalSlice`: conformance gate →
   checkpoint write → self-heal → improvement sealed, end-to-end with local components.
 
-## What needs LIVE infra + Gate-D (the seams, honestly flagged)
+## Component 5 data stack — LIVE (Supabase)
 
-These are declared in every spec and have local interfaces, but standing up the live backends needs
-your credentials and a Gate-D approval — they are NOT asserted as running by the conformance dashboard
-(that axis is **spec conformance**; **live-readiness** is separate):
+The data stack is no longer a seam — it runs against the live Supabase:
 
-- **Supabase** project (3-table `documents→chunks→embeddings`, HNSW, RLS) — needs project URL + keys.
+- `rig_ops/migrations/0001_data_stack.sql` — the canonical `rig_ops.documents → chunks → embeddings`
+  schema (namespaced; never touches `public.*`), pgvector **HNSW** + keyword **GIN/FTS**, per-scope **RLS**.
+- `rig_ops/data_stack.py` — `apply_migration`, membrane-gated `ingest` (provenance + scope + gate_hash),
+  `hybrid_retrieve` (vector + keyword, RRF-fused), `health`. Embedder is pluggable (deterministic local
+  default; swap for a real model — the only remaining seam).
+- Surface: `rig data-stack status|migrate|query "<q>" --scope S`; MCP `rig_data_stack`.
+- Verified live: migration applied, docs ingested, hybrid retrieval returns correct ranked results,
+  scope isolation holds. `tests/test_data_stack.py` (live roundtrip + scope isolation, skips without DB).
+
+## What still needs LIVE infra + Gate-D (the remaining seams)
+
+Declared in every spec, local interfaces ready, but the live backends need credentials + Gate-D:
+
 - **GraphRAG** (Mem0 + FalkorDB/Neo4j/Memgraph + Qdrant) — needs a graph backend + Qdrant endpoint.
 - **Argus ingestion** scrapers + the one-way provenance membrane — needs source credentials.
 - **L2/L3/L4 stores** (postgres/qdrant, graph+pgvector, gitea+registry) — needs the hosts.
@@ -81,7 +91,8 @@ the cron at `evolution.seal_improvement`. No engine changes — the operational 
 - [x] Conformance dashboard per procedure (24/24 spec-conformant).
 - [x] One vertical slice proven end-to-end with local components.
 - [x] Self-healing + improvement-contract engines operational + tested.
-- [ ] Live infra stood up (Supabase/GraphRAG/Qdrant/Argus/cron) — **pending credentials + Gate-D**.
+- [x] **Supabase data stack LIVE** — schema + HNSW + RLS applied; ingest + hybrid retrieval proven.
+- [ ] Remaining live infra (GraphRAG/Qdrant/Argus/cron) — **pending credentials + Gate-D**.
 - [ ] Weekly +5x curve with real ImprovementProofPackets — **pending live signal capture**.
 
 ---

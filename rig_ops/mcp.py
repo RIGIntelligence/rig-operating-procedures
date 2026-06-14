@@ -103,6 +103,25 @@ def serve() -> None:
         must_not_run=true means the procedure is missing a mandatory component and may not run."""
         return _conformance(procedure)
 
+    @server.tool()
+    def rig_data_stack(action: str = "status", query: str = "", scope: str = "rig:doctrine") -> str:
+        """Component 5 live data stack (Supabase). action=status -> health; action=query + query text
+        -> hybrid (vector+keyword) retrieval within scope. Returns JSON."""
+        try:
+            from app_studio.db import get_conn
+            from . import data_stack as ds
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+        conn = get_conn()
+        if conn is None:
+            return json.dumps({"live": False, "error": "no Supabase connection"})
+        try:
+            if action == "query" and query:
+                return json.dumps(ds.hybrid_retrieve(conn, query, scope=scope, k=5), indent=2)
+            return json.dumps(ds.health(conn), indent=2)
+        finally:
+            conn.close()
+
     server.run()
 
 

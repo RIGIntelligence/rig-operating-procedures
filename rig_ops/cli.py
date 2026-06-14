@@ -69,6 +69,35 @@ def _cmd_doctrine(args) -> int:
     return 0
 
 
+def _cmd_data_stack(args) -> int:
+    """Component 5 data stack (live Supabase). status | migrate | query "<q>" --scope S."""
+    import json as _json
+    try:
+        from app_studio.db import get_conn
+        from . import data_stack as ds
+    except Exception as e:  # pragma: no cover
+        print(_json.dumps({"error": f"data stack import failed: {e}"}))
+        return 2
+    conn = get_conn()
+    if conn is None:
+        print(_json.dumps({"live": False, "error": "no JIB_DATABASE_URL / Supabase connection"}))
+        return 1
+    try:
+        if args.action == "migrate":
+            ds.apply_migration(conn)
+            print(_json.dumps({"migrated": True, **ds.health(conn)}, indent=2))
+        elif args.action == "query":
+            if not args.q:
+                print(_json.dumps({"error": "query requires a text argument"})); return 2
+            hits = ds.hybrid_retrieve(conn, args.q, scope=args.scope, k=args.k)
+            print(_json.dumps(hits, indent=2))
+        else:  # status
+            print(_json.dumps(ds.health(conn), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def _cmd_retrofit(args) -> int:
     """Retrofit procedures to v2 — write a baseline conformant spec.yaml (json) per procedure to
     .rig/spec/<name>.json (Phases 8-12 made repeatable). This is SPEC conformance (declarations the
@@ -170,6 +199,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_retro.add_argument("name", nargs="?", default=None, help="one procedure, or omit for all")
     p_retro.add_argument("--force", action="store_true", help="overwrite existing specs")
     p_retro.set_defaults(fn=_cmd_retrofit)
+
+    p_ds = sub.add_parser("data-stack", help="Component 5 live data stack (Supabase)")
+    p_ds.add_argument("action", choices=["status", "migrate", "query"], default="status", nargs="?")
+    p_ds.add_argument("q", nargs="?", default=None, help="query text (for `query`)")
+    p_ds.add_argument("--scope", default="rig:doctrine", help="retrieval scope")
+    p_ds.add_argument("--k", type=int, default=5)
+    p_ds.set_defaults(fn=_cmd_data_stack)
 
     args = ap.parse_args(argv)
     return args.fn(args)
