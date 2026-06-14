@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rig-operating-procedures"
+version = "2.0.0"
+description = "RIG Operating Procedures — the OP Standard v2 surface: six-component conformance, full-stack codegen bridge, GraphRAG data/memory stack, and the self-healing/self-learning evolution loop. Orchestrates the rig-app-studio generator."
+requires-python = ">=3.11"
+dependencies = [
+    # the generator engine rig_ops bridges to (full-stack app generation + Supabase conn).
+    # local-first path dependency; swap for a pinned git/version ref when published.
+    "rig-app-studio @ file:///Users/mikerodgers/rig-operating-procedures",
+    "psycopg2-binary>=2.9",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.0"]
+openai = ["openai>=1.0"]
+
+[project.scripts]
+# `rig list | build | doctrine | conformance | retrofit | data-stack | graph | improve`
+rig = "rig_ops.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rig_ops", "rig_ops.*"]
+
+[tool.setuptools.package-data]
+"rig_ops" = ["migrations/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

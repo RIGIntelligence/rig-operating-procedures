@@ -1,0 +1,98 @@
+{
+  "coordinate": "L1-D1-A1",
+  "approval": "B3",
+  "done_contract": "executable tests pass",
+  "goal_loop": {
+    "done_contract": "outcome verifier confirms stop-condition"
+  },
+  "harness": {
+    "sealed_files": [
+      "soul",
+      "identity",
+      "output-contract",
+      "workflows",
+      "gates"
+    ]
+  },
+  "deviate_engines": {
+    "engine_subset": [
+      "physics",
+      "cognitive"
+    ],
+    "gate_order": [
+      "physics",
+      "cognitive",
+      "nature",
+      "rig_l",
+      "detonation"
+    ],
+    "anti_generic_floor": 80
+  },
+  "transmission": {
+    "gears_allowed": [
+      "/cot",
+      "/tot",
+      "/got"
+    ],
+    "gear_ceiling": "/got",
+    "bms_shift": "confidence-based"
+  },
+  "data_stack": {
+    "supabase": {
+      "schema": "documents->chunks->embeddings",
+      "index": "hnsw",
+      "retrieval": "hybrid",
+      "rls": "per-scope"
+    },
+    "graph_rag": {
+      "engine": "Mem0+FalkorDB",
+      "vectors": "Qdrant",
+      "retrieval": "a*semantic+b*recency+g*graph_proximity+d*procedural_match"
+    },
+    "memory_lattice": {
+      "L1_working": "declared",
+      "L2_episodic": "declared",
+      "L3_semantic": "declared",
+      "L4_procedural": "declared"
+    },
+    "ingestion": {
+      "sources": [
+        "web",
+        "clients",
+        "competitors"
+      ],
+      "membrane": "one-way provenance"
+    }
+  },
+  "evolution_loop": {
+    "self_healing": {
+      "ladder": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "laws": [
+        "never hide failures",
+        "never broaden scope",
+        "never delete tests to pass"
+      ]
+    },
+    "self_learning": {
+      "online_evals": true,
+      "case_gen": true,
+      "crystallize": true
+    },
+    "improvement_contract": {
+      "primary_metric": "solve_rate",
+      "target": "5x_per_week",
+      "proof": "weekly ImprovementProofPacket"
+    }
+  }
+}

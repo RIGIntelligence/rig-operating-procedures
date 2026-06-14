@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.rig/persona-memory/
+.rig/session/
+.DS_Store
+.venv/
+dist/
+build/
