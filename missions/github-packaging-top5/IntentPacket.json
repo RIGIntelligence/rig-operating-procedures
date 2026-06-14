@@ -1,0 +1,24 @@
+{
+  "packet": "IntentPacket",
+  "missionId": "github-packaging-top5",
+  "owner": "Mike Rodgers",
+  "objective": "Identify and package the top 5 RIG Operating Procedures / GitHub capabilities to sell, using the RIG Strategy Studio and GTM Studio. Output: a ranked top-5 list with strategy rationale, a committed packaging decision, and a GTM conviction arc for attracting buyers to rodgersintelligence.com.",
+  "successCriteria": [
+    "Strategy studio completes with \u22653 options, probabilistic forecasts, red-team valley, ethics scan, committed bet, and Deviate score \u2265 85",
+    "Top 5 procedures/capabilities are named, ranked, and traceable to real GitHub repos or RIG OP processes",
+    "GTM studio completes with named buyer, current/target belief, rising proof, offer-as-resolution, channel table, and JEPA theta \u2265 0.40",
+    "One free/giveaway capability is designated with clear mechanism for lead generation",
+    "Mission packets (Intent, QuestionLedger, Spec, Plan) are sealed and chain-verified via rigapp",
+    "No outbound publish, deploy, or paid amplification without explicit Gate-D approval"
+  ],
+  "nonGoals": [
+    "Actually rewriting READMEs or changing repo visibility today \u2014 this session is strategy/GTM only",
+    "Building the backend or website integration \u2014 deferred to follow-up mission",
+    "Executing the LinkedIn post series or influencer outreach \u2014 deferred until packaging is complete",
+    "Re-locking to IdeaWake, rodgersintelligence.com deploy, or any other mission"
+  ],
+  "routeNotes": {
+    "primary": "Run RIG OP strategy studio + GTM studio harnesses sequentially; ground options in the real GitHub repo audit",
+    "fallback": "If workflow fails, run studios inline with Agent tool and manual packet writing"
+  }
+}

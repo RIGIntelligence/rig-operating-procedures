@@ -1,0 +1,83 @@
+{
+  "packet": "UXWorkflowPacket",
+  "missionId": "github-packaging-top5",
+  "screens": [
+    {
+      "id": "github-proofpacket-template",
+      "name": "Free RIG ProofPacket Sealing Template repo (README + verification script)",
+      "stateTransition": "discover -> fork"
+    },
+    {
+      "id": "rodgersintelligence-landing",
+      "name": "rodgersintelligence.com landing page carrying the conviction arc and email-list CTA",
+      "stateTransition": "curious -> signed-up"
+    },
+    {
+      "id": "product-readme-suite",
+      "name": "Buyer-facing READMEs for the 5 paid products on GitHub",
+      "stateTransition": "browsing -> considering"
+    },
+    {
+      "id": "email-teardown",
+      "name": "Personalized email teardown campaign for 40 named VP Engineering / Head of AI accounts",
+      "stateTransition": "considering -> booked"
+    },
+    {
+      "id": "linkedin-post-series",
+      "name": "LinkedIn thought-post series naming the demo-to-staging graveyard",
+      "stateTransition": "unaware -> aware"
+    },
+    {
+      "id": "github-weekly-feature",
+      "name": "GitHub Weekly / newsletter feature driving to landing page or template",
+      "stateTransition": "aware -> considering"
+    },
+    {
+      "id": "30-day-mission",
+      "name": "First paid RIG Process OS mission on buyer's own backlog item",
+      "stateTransition": "considering -> committed"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-to-list",
+      "transitions": [
+        {
+          "from": "github-proofpacket-template",
+          "to": "rodgersintelligence-landing",
+          "event": "User forks template and clicks 'see the full RIG Process OS' CTA"
+        },
+        {
+          "from": "rodgersintelligence-landing",
+          "to": "email-teardown",
+          "event": "User joins email list; 40-account teardown campaign sends personalized ProofPacket invite"
+        }
+      ]
+    },
+    {
+      "id": "aware-to-committed",
+      "transitions": [
+        {
+          "from": "linkedin-post-series",
+          "to": "rodgersintelligence-landing",
+          "event": "Post names the demo-to-staging graveyard; reader clicks to landing page"
+        },
+        {
+          "from": "github-weekly-feature",
+          "to": "product-readme-suite",
+          "event": "Feature links to one of the 5 product READMEs"
+        },
+        {
+          "from": "product-readme-suite",
+          "to": "email-teardown",
+          "event": "README CTA invites a 30-day mission teardown"
+        },
+        {
+          "from": "email-teardown",
+          "to": "30-day-mission",
+          "event": "Buyer books the teardown and agrees to the 30-day ProofPacket-backed mission"
+        }
+      ]
+    }
+  ]
+}

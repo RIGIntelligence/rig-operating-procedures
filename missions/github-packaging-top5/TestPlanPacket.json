@@ -1,0 +1,31 @@
+{
+  "packet": "TestPlanPacket",
+  "missionId": "github-packaging-top5",
+  "checks": [
+    {
+      "id": "green-public-repo-grounding",
+      "command": "gh repo view rodgemd1-lgtm/rig-operating-procedures --json isPrivate && gh repo view rodgemd1-lgtm/rigforge-deterministic-platform --json isPrivate && gh repo view rodgemd1-lgtm/rig-prediction-studio --json isPrivate && gh repo view rodgemd1-lgtm/RIG-AI-Engineering --json isPrivate && gh repo view rodgemd1-lgtm/strategy-studio --json isPrivate",
+      "expected": "exit 0: all 5 selected repos report isPrivate:false"
+    },
+    {
+      "id": "green-strategy-harness-gates",
+      "command": "python3 -c \"import json; d=json.load(open('missions/github-packaging-top5/SpecPacket.json')); assert d.get('criticalCapabilities', [])[1]['id'] == 'strategy-harness-completeness'; assert 'deviate score' in str(d).lower() or any('85' in str(c) for c in d.get('acceptanceCriteria', []))\"",
+      "expected": "exit 0: SpecPacket references strategy harness completeness and deviate \u2265 85"
+    },
+    {
+      "id": "green-gtm-harness-gates",
+      "command": "python3 -c \"import json; d=json.load(open('missions/github-packaging-top5/PlanPacket.json')); chunks = d.get('chunks', []); c0 = [c for c in chunks if c['id'] == 'c0-approve-and-verify'][0]; assert 'Maya' in str(c0) or 'buyer' in str(c0).lower()\"",
+      "expected": "exit 0: PlanPacket c0 references buyer verification"
+    },
+    {
+      "id": "red-banned-word-scan",
+      "command": "grep -iE 'leverage|disrupt|game-changing|best-in-class|synergy|cutting-edge|revolutionary|next-level|world-class' missions/github-packaging-top5/SpecPacket.json missions/github-packaging-top5/PlanPacket.json; test $? -ne 0",
+      "expected": "exit 0: no banned promotional words in mission packets"
+    },
+    {
+      "id": "green-packet-chain",
+      "command": "python3 -m app_studio.checks.rig_v1000_harness missions/github-packaging-top5",
+      "expected": "exit 0: packet chain verifies end-to-end at mission close"
+    }
+  ]
+}

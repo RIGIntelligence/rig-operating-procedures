@@ -1,0 +1,106 @@
+{
+  "packet": "PlanPacket",
+  "missionId": "github-packaging-top5",
+  "route": "B3",
+  "plannedOutwardActions": [
+    "Update READMEs for the 5 public paid-product repos (Gate-D approval before push to main)",
+    "Create or publish RIG ProofPacket Sealing Template giveaway repo (Gate-D approval before first release or public visibility change)",
+    "Publish rodgersintelligence.com landing page carrying the conviction arc (Gate-D approval before deploy)",
+    "Send email teardown campaign and LinkedIn post series (Gate-D approval before any outbound send)",
+    "Pitch GitHub Weekly / YouTube influencers (Gate-D approval before paid amplification or influencer engagement)"
+  ],
+  "chunks": [
+    {
+      "id": "c0-approve-and-verify",
+      "description": "Obtain Mike Rodgers typed APPROVAL for the committed bet; validate buyer language and cost-of-inaction with 2-3 Maya-class buyers; record findings in RESEARCH-BUYER.json.",
+      "acceptanceCheck": "Approval phrase logged; buyer interviews complete; no unsourced claims remain in the GTM arc.",
+      "proofCommand": "grep -q 'APPROVE github-packaging-top5' missions/github-packaging-top5/APPROVAL.log && test -f missions/github-packaging-top5/RESEARCH-BUYER.json",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "missions/github-packaging-top5/APPROVAL.log",
+        "missions/github-packaging-top5/RESEARCH-BUYER.json"
+      ],
+      "filesForbidden": [
+        "rig-operating-procedures/",
+        "rigforge-deterministic-platform/",
+        "rig-prediction-studio/",
+        "RIG-AI-Engineering/",
+        "strategy-studio/"
+      ]
+    },
+    {
+      "id": "c1-free-giveaway",
+      "description": "Package the RIG ProofPacket Sealing Template as a standalone, runnable GitHub repo: README in Matt Pocock style, one-command verification script, and a clear CTA to rodgersintelligence.com email list. Characterize existing behavior before changing anything.",
+      "acceptanceCheck": "Repo is public or staged for release; README passes banned-word scan; verification script runs and produces a sealed ProofPacket on a sample artifact; non-vacuity proven by planting a tampered artifact and confirming verification fails.",
+      "proofCommand": "cd <giveaway-repo> && python3 verify_proofpacket.py --sample && python3 verify_proofpacket.py --tamper-expect-fail",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "new giveaway repo README.md",
+        "new giveaway repo verify_proofpacket.py",
+        "new giveaway repo sample-artifacts/"
+      ],
+      "filesForbidden": [
+        "rig-operating-procedures/app_studio/",
+        "rig-operating-procedures/missions/"
+      ]
+    },
+    {
+      "id": "c2-paid-readmes",
+      "description": "Rewrite the READMEs of the 5 public paid-product repos to follow a buyer-facing structure: problem, mechanism, proof, transformation, cost of inaction, risk removed, CTA. Preserve existing technical content in a separate section. Matt Pocock style: clear, specific, no fluff.",
+      "acceptanceCheck": "Each README contains the 6 required sections; banned-word scan clean; all claims sourced; existing tests/docs links preserved.",
+      "proofCommand": "python3 scripts/scan_readme.py --dirs rig-operating-procedures rigforge-deterministic-platform rig-prediction-studio RIG-AI-Engineering strategy-studio --check-sections problem,mechanism,proof,transformation,cost,risk,cta --banned-words-list banned.txt",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "rig-operating-procedures/README.md",
+        "rigforge-deterministic-platform/README.md",
+        "rig-prediction-studio/README.md",
+        "RIG-AI-Engineering/README.md",
+        "strategy-studio/README.md"
+      ],
+      "filesForbidden": [
+        "*.py",
+        "src/",
+        "app/",
+        "tests/"
+      ]
+    },
+    {
+      "id": "c3-landing-page",
+      "description": "Build a rodgersintelligence.com landing page that carries the full conviction arc from the GTM Studio: buyer journey narrative, offer statement, channel entry points, and email-list signup. Light on code; heavy on message fidelity.",
+      "acceptanceCheck": "Page contains the 5 paid products, free giveaway, enemy framing, rising proof, and email CTA; Buyer-Panel BOOK verdict recorded; Lighthouse a11y score \u2265 90.",
+      "proofCommand": "npx playwright test landing-page.spec.ts && npx lhci autorun --collect.url=https://rodgersintelligence.com/landing",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "rig-design-studio/landing.html",
+        "rig-design-studio/landing.css",
+        "rig-design-studio/landing.js"
+      ],
+      "filesForbidden": [
+        "rig-design-studio/build/index-webgl.html"
+      ]
+    },
+    {
+      "id": "c4-gtm-execution",
+      "description": "Execute the prioritized channel plan: email teardown campaign (40 named accounts), LinkedIn post series, GitHub Weekly pitch, and rodgersintelligence.com analytics dashboard. Only after Gate-D approval.",
+      "acceptanceCheck": "All outbound assets reviewed; human approval logged; leading indicators tracked in a dashboard; zero sends occur before approval.",
+      "proofCommand": "test -f missions/github-packaging-top5/GATE-D-approval.log && grep -q 'outbound-send' missions/github-packaging-top5/GATE-D-approval.log",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "rig-gtm-studio/",
+        "missions/github-packaging-top5/GATE-D-approval.log"
+      ],
+      "filesForbidden": []
+    },
+    {
+      "id": "c5-calibrate",
+      "description": "On 2026-09-22, review paid transactions and email sign-ups against the falsification criteria. Decide whether to add second-wave products (music stack, rig-day, rig-mesh-studio) or pivot to OPT-2.",
+      "acceptanceCheck": "Falsification outcome recorded; memory updated; next mission or pivot documented.",
+      "proofCommand": "test -f missions/github-packaging-top5/MEMORY-UPDATE.json && jq -e '.falsification_outcome != \"pending\"' missions/github-packaging-top5/MEMORY-UPDATE.json",
+      "independentlyVerifiable": true,
+      "filesAllowed": [
+        "missions/github-packaging-top5/MEMORY-UPDATE.json"
+      ],
+      "filesForbidden": []
+    }
+  ]
+}

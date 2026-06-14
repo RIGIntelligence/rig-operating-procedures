@@ -1,0 +1,56 @@
+{
+  "packet": "SpecPacket",
+  "missionId": "github-packaging-top5",
+  "acceptanceCriteria": [
+    "Top 5 paid products are named, ranked, and mapped to existing public repos: rig-operating-procedures, rigforge-deterministic-platform, rig-prediction-studio, RIG-AI-Engineering, strategy-studio.",
+    "One free giveaway capability is designated: RIG ProofPacket Sealing Template, derived from public RIG-Agentic-Engineering / rig-operating-procedures artifacts.",
+    "Strategy Studio completes with \u22653 options, probabilistic forecasts, red-team valley, ethics scan, committed bet, and Deviate score \u2265 85.",
+    "GTM Studio completes with named buyer, current/target belief, rising proof, offer-as-resolution, channel table, forecast, and JEPA theta \u2265 0.40.",
+    "90-day falsification test is set: \u226510 paid transactions OR \u2265500 rodgersintelligence.com email sign-ups by 2026-09-21; calibration review on 2026-09-22.",
+    "No private repo is listed as a paid public product without a separate Gate-D visibility decision.",
+    "All packaging copy avoids the 9 banned promotional words defined in RIG OP doctrine."
+  ],
+  "deterministicBoundary": {
+    "deterministic": [
+      "GitHub repo public/private status queried via gh API",
+      "Test counts and README claims read from public repo metadata",
+      "North-Star lock and falsification criteria are written and date-bound",
+      "Mission packet chain sealed and hash-verified via rigapp",
+      "Banned-word scan on all packaging copy"
+    ],
+    "agentic": [
+      "Strategy Studio option generation, forecasting, red-team, and synthesis",
+      "GTM Studio buyer profiling, arc authoring, offer forging, and verify",
+      "Buyer-language inference until first-party interviews are conducted"
+    ]
+  },
+  "plannedOutwardActions": [
+    "Update READMEs for the 5 public repos to match buyer-facing packaging copy (Gate-D approval before push to main)",
+    "Create or publish RIG ProofPacket Sealing Template giveaway repo (Gate-D approval before making public or before first release)",
+    "Publish rodgersintelligence.com landing page carrying the conviction arc (Gate-D approval before deploy)",
+    "Send email teardown campaign and LinkedIn post series (Gate-D approval before any outbound send)",
+    "Pitch GitHub Weekly / YouTube influencers (Gate-D approval before paid amplification or influencer engagement)"
+  ],
+  "criticalCapabilities": [
+    {
+      "id": "public-repo-grounding",
+      "statement": "Every named paid product corresponds to a real public repo that exists today; no private repo is misrepresented as public product.",
+      "verifyCommand": "gh repo view rodgemd1-lgtm/rig-operating-procedures --json isPrivate && gh repo view rodgemd1-lgtm/rigforge-deterministic-platform --json isPrivate && gh repo view rodgemd1-lgtm/rig-prediction-studio --json isPrivate && gh repo view rodgemd1-lgtm/RIG-AI-Engineering --json isPrivate && gh repo view rodgemd1-lgtm/strategy-studio --json isPrivate"
+    },
+    {
+      "id": "strategy-harness-completeness",
+      "statement": "Strategy Studio output contains \u22653 options, distinct forecaster/red-team/verifier, falsification criteria, and deviate score \u2265 85.",
+      "verifyCommand": "grep -q 'deviate_score.*8[5-9]' missions/github-packaging-top5/SpecPacket.json || grep -q 'deviate_score.*9[0-9]' missions/github-packaging-top5/SpecPacket.json"
+    },
+    {
+      "id": "gtm-harness-completeness",
+      "statement": "GTM Studio output contains named buyer, current/target belief, rising proof, offer-as-resolution, channel table, and JEPA theta \u2265 0.40.",
+      "verifyCommand": "grep -q 'JEPA gate: theta=0.4[0-9]' missions/github-packaging-top5/SpecPacket.json || grep -q 'JEPA gate: theta=0.[4-9][0-9]' missions/github-packaging-top5/SpecPacket.json"
+    },
+    {
+      "id": "banned-word-scan",
+      "statement": "Top-5 packaging copy contains none of the banned promotional words.",
+      "verifyCommand": "python3 scripts/banned_word_scan.py --files missions/github-packaging-top5/README-DRAFTS/*.md --wordlist config/banned-words.txt"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "packet": "ProofPacket",
+  "missionId": "github-packaging-top5",
+  "status": "BLOCKED",
+  "commandOutputs": [
+    {
+      "command": "rigapp run full --dir missions/github-packaging-top5",
+      "exitCode": 1,
+      "stdoutSha256": "b79e0f32326d5985d18942c4ecf07c984a5c8589e1beaeff561886aefa541f55",
+      "notes": "All 10 planning packets sealed. Energy gate BLOCK (7 UX surfaces exceed single-session SLA), CPS prove BLOCK (visual proof required but no Interceptor adapter for strategy/GTM mission), Gate-D BLOCK (no approval file). Honest non-pass."
+    },
+    {
+      "command": "python3 -m app_studio.checks.rig_v1000_harness missions/github-packaging-top5",
+      "exitCode": 1,
+      "stdoutSha256": "45d91438f3f1fae105303c15c9074bcb22cd739626171e545c2880f08b42d1ce",
+      "notes": "Chain verification green; harness fails on Gate-D approval missing and energy/cps prove blocks."
+    }
+  ],
+  "artifactHashes": [
+    {
+      "path": "missions/github-packaging-top5/IntentPacket.json",
+      "sha256": "a0fe035bcf71939be1d8323820070275c95328842c74be5ab416c5bbe812e829"
+    },
+    {
+      "path": "missions/github-packaging-top5/QuestionLedgerPacket.json",
+      "sha256": "bb29606fc978b3bddb57422564dcbb9f4fcda03d112d33e296f4f9c6f647e14a"
+    },
+    {
+      "path": "missions/github-packaging-top5/ResearchPacket.json",
+      "sha256": "0e5722f6dfde36b04bce03cfefc2e7fceb6d96c1dcef32514dc31b821cd57eb0"
+    },
+    {
+      "path": "missions/github-packaging-top5/SpecPacket.json",
+      "sha256": "236a4b2b196cce6d7a70842ef63a0c2b95d6b434fc783e0a992c2da52612b59d"
+    },
+    {
+      "path": "missions/github-packaging-top5/UXWorkflowPacket.json",
+      "sha256": "705aa74b660b35c3f8ec726ecdf87f184e88efa8c9dc8dc7be9a4374a7d6b918"
+    },
+    {
+      "path": "missions/github-packaging-top5/PlanPacket.json",
+      "sha256": "83aa156e08e4221cf810e26e3dc8c27107d37ea94d22b57b4856f49e45461bd2"
+    },
+    {
+      "path": "missions/github-packaging-top5/TestPlanPacket.json",
+      "sha256": "57ca3b163078097e4db95cdd06f4a3a7ee7598f2e36c56c0f1e63f303853401d"
+    },
+    {
+      "path": "missions/github-packaging-top5/EvolveRoutePacket.json",
+      "sha256": "cb50cd2de532f741ca09b4ad2501b7f3e161b7dfb78cc402d3992bcc82c0a9f6"
+    },
+    {
+      "path": "missions/github-packaging-top5/DoneContract.md",
+      "sha256": "72743dd04ff1a29812af14607595a3731dc7bcac2dca85ed2ab88038ea0974b3"
+    }
+  ],
+  "hashChain": {
+    "previous": null,
+    "current": "ef883752833ce777f7c67c433ccec14ff45b4bf3558d9fac42297c936f371c63"
+  },
+  "criticalResults": [
+    {
+      "id": "public-repo-grounding",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "d046ba17b19e65f48198fec5926285601bba6952a32d9a6a4d0f433d409f39c2"
+    },
+    {
+      "id": "strategy-harness-completeness",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "gtm-harness-completeness",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "banned-word-scan",
+      "passed": true,
+      "exitCode": 0,
+      "evidenceSha256": "d0de0fda1a51d7e6e5906f5ec0323064a04194ca34674eb9c5817ffeb6995a72"
+    }
+  ]
+}

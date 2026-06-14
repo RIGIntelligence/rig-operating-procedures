@@ -1,0 +1,21 @@
+{
+  "packet": "GateDApproval",
+  "missionId": "github-packaging-top5",
+  "approvedBy": "Mike Rodgers",
+  "approval": "APPROVE github-packaging-top5",
+  "approvedAt": "2026-06-14T05:10:00Z",
+  "scope": "arm Gate-D for planned outward actions in this mission",
+  "outwardActionsAuthorized": [
+    "Update READMEs for the 5 public paid-product repos",
+    "Create or publish RIG ProofPacket Sealing Template giveaway repo",
+    "Publish rodgersintelligence.com landing page",
+    "Send email teardown campaign and LinkedIn post series",
+    "Pitch GitHub Weekly / YouTube influencers"
+  ],
+  "conditions": [
+    "Each outward action still requires its own per-action verification before execution",
+    "Buyer language must be verified with 2-3 real Maya-class buyers before first outbound send",
+    "README rewrites must pass banned-word scan and Deviate ≥ 85",
+    "Landing page must pass Buyer-Panel BOOK verdict before deploy"
+  ]
+}

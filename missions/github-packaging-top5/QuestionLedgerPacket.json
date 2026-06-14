@@ -1,0 +1,59 @@
+{
+  "packet": "QuestionLedgerPacket",
+  "missionId": "github-packaging-top5",
+  "grillLoops": [
+    {
+      "cycle": 1,
+      "questions": [
+        "What is the ONE locked deliverable for this session?",
+        "Are we selling code repos, process methodology, or both?",
+        "What is the free giveaway and how does it feed paid products?"
+      ],
+      "answers": [
+        "Identify the top 5 RIG Operating Procedures / GitHub capabilities to package and sell, plus a GTM conviction arc \u2014 strategy/GTM only, no README rewrites or repo visibility changes today.",
+        "Both. The bundle mixes runnable code tools (deterministic platform, prediction studio, AI engineering coach pack) with process harnesses (Process Enforcement OS, Strategy Studio). The red-team forced the process products to be packaged as runnable templates, not PDF doctrine.",
+        "Free giveaway = RIG ProofPacket Sealing Template (GitHub repo template + hash-chain verification script). It invites users to the rodgersintelligence.com email list for the full paid Process OS and advanced tooling."
+      ]
+    },
+    {
+      "cycle": 2,
+      "questions": [
+        "Which 5 capabilities are real and public enough to sell today?",
+        "Who is the buyer and what do they currently believe?",
+        "What is the falsifiable 90-day success metric?"
+      ],
+      "answers": [
+        "(1) RIG Process Enforcement OS (rig-operating-procedures, public), (2) RIG Deterministic Agentic Engineering Platform (rigforge-deterministic-platform, public), (3) RIG Calibrated Prediction Studio (rig-prediction-studio, public), (4) RIG AI Engineering Coach Pack (RIG-AI-Engineering, public), (5) RIG Strategy Studio Decision Harness (strategy-studio, public). No private repos are listed as paid public products without a separate Gate-D decision.",
+        "Maya Chen, VP of Engineering at a 220-person B2B SaaS with a 6-person AI-engineering cell. Current belief: agent experiments fail because model outputs aren't reliable enough, so the CTO only green-lights projects with a clear 30-day ROI, which means almost none get approved. Target belief: the failures are missing process enforcement, so she should run the RIG Process OS on one backlog item to ship a feature with a sealed ProofPacket in under 30 days.",
+        "At least 10 paid transactions or at least 500 rodgersintelligence.com email sign-ups in the 90 days after launch. Calibration review on 2026-09-22."
+      ]
+    },
+    {
+      "cycle": 3,
+      "questions": [
+        "What is the strongest counter-argument against the 5-product bundle?",
+        "How is the counter-argument addressed?",
+        "What is the single biggest GTM gap?"
+      ],
+      "answers": [
+        "The red-team argued that GitHub buyers are code-first and will not pay for methodology products, that five launches fragment marketing attention, and that the free ProofPacket template may cannibalize the paid Process OS.",
+        "Addressed by packaging process products as runnable templates (not PDF doctrine), narrowing the free item to a single sealing template, and deferring additional concrete products (e.g., music stack) to a second wave once the method-bundle validates demand.",
+        "No live buyer conversation or outbound test has been run yet; buyer-language phrases and cost-of-inaction numbers are inferred, not verified from real buyers."
+      ]
+    },
+    {
+      "cycle": 4,
+      "questions": [
+        "What remains open before the strategy verdict can flip from BLOCK to SHIP?",
+        "What buyer verification is still needed?",
+        "What private-repo visibility decisions are deferred?"
+      ],
+      "answers": [
+        "Mike Rodgers must type APPROVE github-packaging-top5.",
+        "2-3 real Maya-class buyers must confirm the demo-to-staging graveyard language and cost-of-inaction assumption.",
+        "Any decision to make a private repo a paid public product is deferred to a follow-up mission with separate Gate-D."
+      ]
+    }
+  ],
+  "openQuestions": []
+}

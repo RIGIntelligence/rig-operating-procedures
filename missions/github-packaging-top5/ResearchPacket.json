@@ -1,0 +1,41 @@
+{
+  "packet": "ResearchPacket",
+  "missionId": "github-packaging-top5",
+  "claims": [
+    {
+      "claim": "Rodgemd1-lgtm GitHub org contains ~100 repos; 5 public repos are immediately packageable as paid products and 1 public capability is suitable as a free lead magnet without any visibility changes.",
+      "source": "gh repo list rodgemd1-lgtm --limit 100 --json name,description,primaryLanguage,stargazerCount,forkCount,updatedAt,pushedAt,url,isPrivate,isArchived (run 2026-06-14)",
+      "confidence": 0.95
+    },
+    {
+      "claim": "The 5 paid products correspond to public repos with documented test coverage: rig-operating-procedures (632 tests), rigforge-deterministic-platform (110+ tests), rig-prediction-studio (8/8 runner tests), RIG-AI-Engineering (13 v15 proof gates, 100 intake questions), strategy-studio (8-stage Archon harness, 147-cell lattice).",
+      "source": "Public README audits of rig-operating-procedures, rigforge-deterministic-platform, rig-prediction-studio, RIG-AI-Engineering, strategy-studio",
+      "confidence": 0.92
+    },
+    {
+      "claim": "No direct competitor in the agentic-engineering/AI-platform space leads with deterministic spec-to-seal governance, hash-bound ProofPackets, or calibrated Brier forecasting as a consumer GitHub product.",
+      "source": "Market positioning audit: CrewAI, LangGraph, AutoGPT, Cursor, GitHub Copilot, Codex CLI positioning compared against RIG OP doctrine cards",
+      "confidence": 0.85
+    },
+    {
+      "claim": "The most addressable buyer is a VP/Head of Engineering at a 50-500 person B2B SaaS with a stalled AI-engineering initiative and a CTO demanding a 30-day shipped feature with a paper trail.",
+      "source": "GTM Studio intake based on inferred buyer language from engineering-leader posts, HN/Reddit agent-engineering threads, and peer Slack conversations",
+      "confidence": 0.8
+    },
+    {
+      "claim": "The inferred buyer language includes: 'We keep building agent demos, not agent products'; 'The prototype looked great in the meeting, then died in staging'; 'I can't defend headcount for another AI experiment that doesn't ship'; 'I need a paper trail before my CTO signs off'.",
+      "source": "Inferred from LinkedIn engineering-leader posts, Hacker News / Reddit agent-engineering threads, and peer Slack conversations; not yet verified with first-party buyers",
+      "confidence": 0.7
+    },
+    {
+      "claim": "Private flagship repos (agentforge, rig-day, rig-app-studio, build-cards, rig-mesh-studio, rig-reconstructor, rig-design-studio, rig-creative-booster, hed-brain-studio) are not required for the first wave and are excluded to avoid a Gate-D visibility decision in this session.",
+      "source": "GitHub repo audit; RIG OP Gate-D doctrine (no outward visibility change without typed approval)",
+      "confidence": 0.95
+    },
+    {
+      "claim": "The biggest research gap is first-party buyer verification \u2014 cost-of-inaction and buyer-language assumptions must be validated with 2-3 real Maya-class buyers before outbound send.",
+      "source": "GTM Studio Phase 7 output; verifier identified single-biggest-gap",
+      "confidence": 0.9
+    }
+  ]
+}

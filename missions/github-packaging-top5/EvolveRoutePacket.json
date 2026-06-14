@@ -1,0 +1,14 @@
+{
+  "packet": "EvolveRoutePacket",
+  "missionId": "github-packaging-top5",
+  "route": "B3",
+  "reason": "Brownfield change across five existing public GitHub repos: READMEs and positioning will be rewritten, but no source code is changed. A new giveaway repo may be created. rodgersintelligence.com landing page will be updated. The risk is reputational and messaging drift, not data loss. Not B2 because existing public READMEs are modified; not B4 because there is no destructive migration or high-blast data move. B3 obligations honored: characterize current README traffic/structure before rewriting, keep technical docs intact, typed Gate-D approval before any push or deploy.",
+  "plannedOutwardActions": [
+    "Update READMEs for 5 public repos (Gate-D before push to main)",
+    "Create or publish RIG ProofPacket Sealing Template giveaway repo (Gate-D before public release)",
+    "Publish rodgersintelligence.com landing page (Gate-D before deploy)",
+    "Send email teardown campaign and LinkedIn posts (Gate-D before outbound send)",
+    "Pitch GitHub Weekly / YouTube influencers (Gate-D before paid amplification)"
+  ],
+  "riskBand": "B3-brownfield"
+}
