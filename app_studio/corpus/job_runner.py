@@ -152,6 +152,26 @@ def _readback_source_count(conn, source: str) -> int:
     return int(row[0]) if row else 0
 
 
+def _count_staged_for_records(conn, records: list[PatternRecord]) -> int:
+    """Read back how many of THESE records actually landed as rows in the DB.
+
+    Counts by resolving each record's id (the same id-based read-back the promoted
+    counter uses), so it is correct regardless of whether the run's source NAME
+    (e.g. 'indexer') matches the records' `source` column (e.g. 'repo_indexer').
+    A poisoned record that the SAVEPOINT rolled back resolves to no id and is not
+    counted — staged is the DB truth, never the attempt count.
+    """
+    seen: set = set()
+    staged = 0
+    for rec in records:
+        rid = _resolve_record_id(conn, rec)
+        if rid is None or rid in seen:
+            continue
+        seen.add(rid)
+        staged += 1
+    return staged
+
+
 def _finalize(
     conn,
     run_id: str,
@@ -190,6 +210,7 @@ def run_source(
     cost_per_item: float = DEFAULT_COST_PER_ITEM,
     now_fn: NowFn = None,  # type: ignore[assignment]
     llm=None,
+    trusted: bool = False,
 ) -> dict[str, Any]:
     """Run ONE source end-to-end with accounting, kill-switch, and cost-cap.
 
@@ -232,8 +253,10 @@ def run_source(
             _stage_record(conn, rec, savepoint=f"jr_{i}")
         conn.commit()
 
-        # items_staged is a DB READ-BACK, not the attempt count.
-        items_staged = _readback_source_count(conn, source_name)
+        # items_staged is a DB READ-BACK of THESE records (by id), not the attempt
+        # count — correct even when the run's source NAME ('indexer') differs from
+        # the records' source column ('repo_indexer').
+        items_staged = _count_staged_for_records(conn, records)
 
         # 4. PROMOTE each staged record; poll kill switch + cost cap between items.
         for i, rec in enumerate(records):
@@ -261,6 +284,7 @@ def run_source(
                 llm=llm,
                 approval=approval,
                 mission_id=mission_id,
+                trusted=trusted,
             )
             if outcome.get("promoted"):
                 cost_spent += cost_per_item

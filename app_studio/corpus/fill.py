@@ -57,11 +57,18 @@ class FillSource:
     enabled:     only enabled sources run (mirrors corpus_sources.enabled; a
                  freshly-migrated DB has every source DISABLED until a human
                  turns it on, so fill respects that flag)
+    trusted:     own-repo (internal) source — promote WITHOUT the external
+                 stars/license GEV gate. DEFAULT FALSE: only the own-repo indexer
+                 sets it True. A trusted source still requires Gate-D approval,
+                 still content-hash dedups, still seals a proof, and rig-secrets
+                 is still HARD-BLOCKED upstream in the indexer. shadcn/github keep
+                 the full external gate (trusted=False) — trust is never global.
     """
     name: str
     scraper: ScraperFn
     artifact_fn: ArtifactFn
     enabled: bool = True
+    trusted: bool = False
 
 
 def _would_promote(
@@ -70,23 +77,30 @@ def _would_promote(
     approval: Optional[str],
     mission_id: str,
     llm: Optional[CompleteFn],
+    trusted: bool = False,
 ) -> bool:
     """Dry-run gate check: would this candidate PROMOTE? No DB writes.
 
-    Computes the SAME four gates promotion.evaluate_and_promote enforces — license,
-    score threshold, doctrine PASS, byte-exact Gate-D approval — purely from the
-    artifact + injected llm. This is a read-only mirror of the real gate logic, not
-    a second bar: it reuses gev.score_candidate, gev.evaluate_doctrine, the shared
-    promotion.PROMOTION_THRESHOLD, and promotion.required_approval.
+    Computes the SAME gates promotion.evaluate_and_promote enforces — purely from
+    the artifact + injected llm. This is a read-only mirror of the real gate logic,
+    not a second bar: it reuses gev.score_candidate, gev.evaluate_doctrine, the
+    shared promotion.PROMOTION_THRESHOLD, and promotion.required_approval.
+
+    When ``trusted`` (own-repo internal source), the external stars/license and
+    score gates are bypassed and the doctrine BLOCK is treated as PASS — EXACTLY
+    mirroring promotion.evaluate_and_promote(trusted=True). The Gate-D approval is
+    ALWAYS required; trust is never a Gate-D bypass.
     """
     sc = gev.score_candidate(artifact)
-    if not sc["license_ok"]:
-        return False
-    if sc["score"] < promotion.PROMOTION_THRESHOLD:
-        return False
-    verdict = gev.evaluate_doctrine(artifact, llm=llm)
-    if verdict["verdict"] != gev.VERDICT_PASS:
-        return False
+    if not trusted:
+        if not sc["license_ok"]:
+            return False
+        if sc["score"] < promotion.PROMOTION_THRESHOLD:
+            return False
+        verdict = gev.evaluate_doctrine(artifact, llm=llm)
+        if verdict["verdict"] != gev.VERDICT_PASS:
+            return False
+    # Gate-D is enforced for trusted and untrusted sources alike.
     return bool(approval) and approval == promotion.required_approval(mission_id)
 
 
@@ -96,7 +110,8 @@ def _fill_one_dry(src: FillSource, *, approval, mission_id, llm) -> dict[str, An
     would_promote = 0
     for rec in records:
         artifact = src.artifact_fn(rec)
-        if _would_promote(artifact, approval=approval, mission_id=mission_id, llm=llm):
+        if _would_promote(artifact, approval=approval, mission_id=mission_id,
+                          llm=llm, trusted=src.trusted):
             would_promote += 1
     return {
         "status": "dry_run",
@@ -131,6 +146,7 @@ def _fill_one_live(
         cost_per_item=cost_per_item,
         now_fn=now_fn,
         llm=llm,
+        trusted=src.trusted,
     )
     return {
         "status": result["status"],
@@ -288,10 +304,33 @@ def cli_sources(conn, *, archetypes=None, repos=None) -> list[FillSource]:
         from ..scrapers.github import scrape_all
         return scrape_all(archetypes=archetypes or None)
 
+    def _indexer():
+        """Index Mike's OWN local clones via the real repo_indexer.
+
+        Offline-safe by construction: no network, read-only on the clones, and the
+        rig-secrets / RIG-Vault HARD-BLOCK fires inside the indexer BEFORE any file
+        is read. Repos come from the explicit `repos` spec (name=path,...) or, when
+        none is given, auto-discovery of rodgemd1-lgtm clones under $HOME. Returns
+        [] when there is nothing to index (the safe default).
+        """
+        from ..scrapers.registry import parse_repo_specs, auto_discover_repos
+        from ..scrapers.repo_indexer import index_repos
+        import os as _os
+        if repos:
+            pairs = parse_repo_specs(repos)[0]
+        else:
+            pairs = auto_discover_repos(_os.path.expanduser("~"))
+        return index_repos(pairs)
+
     out.append(FillSource("shadcn", _shadcn, artifact_from_record,
                           enabled="shadcn" in enabled))
     out.append(FillSource("github", _github, artifact_from_record,
                           enabled="github" in enabled))
+    # The own-repo indexer is TRUSTED: its records are Mike's vetted internal work,
+    # promoted without the external stars/license gate. rig-secrets stays blocked
+    # upstream; Gate-D + content-hash dedup + proof sealing all still apply.
+    out.append(FillSource("indexer", _indexer, artifact_from_record,
+                          enabled="indexer" in enabled, trusted=True))
     return out
 
 

@@ -692,7 +692,8 @@ def _cmd_corpus_fill(args) -> int:
         a.strip() for a in (getattr(args, "archetypes", "") or "").split(",") if a.strip()
     ] or None
     try:
-        sources = corpus_fill.cli_sources(conn, archetypes=archetypes)
+        sources = corpus_fill.cli_sources(
+            conn, archetypes=archetypes, repos=getattr(args, "repos", "") or "")
         report = corpus_fill.fill(
             sources,
             conn,
@@ -964,6 +965,9 @@ def _build_parser() -> argparse.ArgumentParser:
                      help="byte-exact Gate-D phrase 'APPROVE <missionId>' required to promote")
     cpf.add_argument("--archetypes", default="",
                      help="comma-separated archetype filter for the github scraper")
+    cpf.add_argument("--repos", default="",
+                     help="comma-separated name=path clones for the own-repo indexer "
+                          "(rig-secrets / RIG-Vault HARD-BLOCKED; empty = auto-discover)")
     cpf.set_defaults(fn=_cmd_corpus_fill)
 
     # ── db: forward-only migration runner (apply / status) ─────────────────────

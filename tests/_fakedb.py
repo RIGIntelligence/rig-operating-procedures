@@ -145,6 +145,11 @@ class FakeCursor:
             self._result = self._conn._select_scrape_runs(sql, params)
             return
 
+        # ── fill-the-brain: corpus_sources.enabled flag (cli_sources reads it) ─
+        if "FROM CORPUS_SOURCES" in upper and upper.startswith("SELECT"):
+            self._result = self._conn._select_enabled_sources()
+            return
+
         # ── fill-the-brain: schema_migrations version ledger ─────────────────
         if upper.startswith("INSERT INTO SCHEMA_MIGRATIONS"):
             self._conn._record_migration(params)
@@ -253,6 +258,10 @@ class FakeConn:
         # so scrape_runs are durable on insert rather than buffered to commit.
         self._scrape_runs: dict[str, dict] = {}    # run_id -> row (durable)
         self._next_run_id = 1
+        # fill-the-brain: which corpus_sources are enabled=TRUE. cli_sources reads
+        # `SELECT name FROM corpus_sources WHERE enabled = TRUE`; a freshly-migrated
+        # DB has every source DISABLED (empty set) until a human enables one.
+        self._sources_enabled: set[str] = set()
         if seed_rows:
             for r in seed_rows:
                 row = dict(r)
@@ -291,6 +300,8 @@ class FakeConn:
             "hints": p[7] if len(p) > 7 else "{}",
             "content": p[8] if len(p) > 8 else "",
             "status": status,
+            # _INSERT_SQL column order: ... status(9), sensitivity(10), ...
+            "sensitivity": p[10] if len(p) > 10 and isinstance(p[10], str) else "internal",
         }
         self._pending.append(("upsert", row))
 
@@ -345,6 +356,10 @@ class FakeConn:
             return [(rows[-1]["packet_sha256"],)]
         # Generic projection of packet_sha256 (head queries are the only consumer).
         return [(r["packet_sha256"],) for r in rows]
+
+    def _select_enabled_sources(self) -> list[tuple]:
+        """SELECT name FROM corpus_sources WHERE enabled = TRUE — the enabled set."""
+        return [(name,) for name in sorted(self._sources_enabled)]
 
     def _status_breakdown(self) -> list[tuple]:
         """SELECT status, COUNT(*) ... GROUP BY status over the durable store."""

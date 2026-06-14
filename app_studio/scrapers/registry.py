@@ -10,6 +10,7 @@ scraper modules so importing this registry stays cheap and offline-safe.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Callable
 
@@ -19,6 +20,77 @@ class CorpusSource:
     name: str
     run: Callable  # (args) -> dict   per-source result
     help: str = ""
+
+
+# ── shared repo-spec parsing (ONE parser for both `corpus build` + `corpus fill`)
+
+# The default GitHub org whose LOCAL clones are auto-discovered when no explicit
+# --repos is given. Mike's own vetted work lives under this org.
+DEFAULT_OWN_ORG = "rodgemd1-lgtm"
+
+
+def parse_repo_specs(spec: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """Parse a ``name=path,name2=path2`` repo spec into (pairs, blocked).
+
+    The ONE place the comma-list of ``name=path`` clones is parsed and the
+    secrets denylist is applied — reused by both the registry indexer source and
+    the fill indexer source so there is no forked exclusion logic. A repo whose
+    NAME or PATH is denylisted (rig-secrets / RIG-Vault / a secret-bearing
+    segment) is excluded BEFORE indexing and reported under ``blocked``; it never
+    becomes a pair the indexer is asked to read.
+
+    Returns ``(pairs, blocked)`` where pairs is ``[(name, expanded_path), ...]``
+    and blocked is the list of excluded names.
+    """
+    from .secrets_guard import is_blocked
+
+    pairs: list[tuple[str, str]] = []
+    blocked: list[str] = []
+    for item in (spec or "").split(","):
+        item = item.strip()
+        if not item or "=" not in item:
+            continue
+        name, path = item.split("=", 1)
+        name, path = name.strip(), os.path.expanduser(path.strip())
+        if is_blocked(name) or is_blocked(path):
+            blocked.append(name)
+            continue
+        pairs.append((name, path))
+    return pairs, blocked
+
+
+def auto_discover_repos(home: str, org: str = DEFAULT_OWN_ORG) -> list[tuple[str, str]]:
+    """Discover LOCAL git clones under ``home`` whose origin points at ``org``.
+
+    Scans the immediate children of ``home`` for directories containing a
+    ``.git`` and an origin remote that mentions ``org`` (Mike's GitHub org), then
+    applies the secrets denylist via parse_repo_specs so rig-secrets / RIG-Vault
+    are excluded. Offline-safe and read-only: it only reads ``.git/config`` text,
+    never runs git, never writes. Returns ``[(basename, path), ...]``.
+
+    When ``home`` is missing or unreadable, returns an empty list (the safe
+    default — fill then runs the indexer over nothing).
+    """
+    pairs: list[tuple[str, str]] = []
+    try:
+        entries = sorted(os.listdir(home))
+    except OSError:
+        return []
+    for name in entries:
+        path = os.path.join(home, name)
+        cfg = os.path.join(path, ".git", "config")
+        if not os.path.isfile(cfg):
+            continue
+        try:
+            with open(cfg, "r", encoding="utf-8", errors="ignore") as fh:
+                body = fh.read()
+        except OSError:
+            continue
+        if org.lower() in body.lower():
+            pairs.append((name, path))
+    # Apply the denylist through the ONE shared parser (re-using its exclusion).
+    spec = ",".join(f"{n}={p}" for n, p in pairs)
+    return parse_repo_specs(spec)[0]
 
 
 def _run_static(args) -> dict:
@@ -104,21 +176,9 @@ def _run_indexer(args) -> dict:
     from ..scrapers.writer import write_patterns, count_patterns
     try:
         from ..scrapers.repo_indexer import index_repos
-        from ..scrapers.secrets_guard import is_blocked
-        pairs: list[tuple[str, str]] = []
-        blocked: list[str] = []
-        spec = getattr(args, "repos", "") or ""
-        import os
-        for item in spec.split(","):
-            item = item.strip()
-            if not item or "=" not in item:
-                continue
-            name, path = item.split("=", 1)
-            name, path = name.strip(), os.path.expanduser(path.strip())
-            if is_blocked(name) or is_blocked(path):
-                blocked.append(name)
-                continue
-            pairs.append((name, path))
+        # ONE shared parser (parse_repo_specs) does the name=path split + denylist
+        # exclusion — no forked loop. rig-secrets / RIG-Vault land in `blocked`.
+        pairs, blocked = parse_repo_specs(getattr(args, "repos", "") or "")
         records = index_repos(pairs)
         result: dict = {"blocked": blocked}
         if is_available():

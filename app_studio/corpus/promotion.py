@@ -177,6 +177,7 @@ def evaluate_and_promote(
     llm=None,
     approval: Optional[str] = None,
     mission_id: str = "",
+    trusted: bool = False,
 ) -> dict[str, Any]:
     """Score → evaluate → (gate) → promote|reject for one candidate.
 
@@ -189,6 +190,15 @@ def evaluate_and_promote(
     ONLY on their hard AND. The Gate-D approval is checked LAST so an unapproved
     clean candidate stays un-promoted (and is recorded as rejected: not approved)
     without sealing a proof.
+
+    ``trusted`` (own-repo internal source — Mike's vetted work): the external
+    stars/license + score gates are BYPASSED and a BLOCK doctrine verdict is
+    treated as PASS. The bypass is RECORDED, not silent — gates_passed in the
+    sealed ProofPacket carries ``trusted_internal_source: True`` so the audit
+    trail shows exactly why those gates were waived. Trust does NOT touch Gate-D
+    (still byte-exact required), the content-hash dedup (still upstream), or the
+    proof seal / append-only chain. ``trusted`` defaults FALSE — external sources
+    (github/shadcn) keep the full gate.
     """
     sc = gev.score_candidate(artifact)
     verdict = gev.evaluate_doctrine(artifact, llm=llm)
@@ -196,12 +206,17 @@ def evaluate_and_promote(
     # Transition staged → candidate now that it has been scored.
     _set_status(conn, record_id, STATUS_CANDIDATE)
 
+    # For a trusted internal source the external gates are WAIVED (recorded as
+    # passed-by-trust); for an external source they are enforced normally.
     gates = {
-        "license_ok": bool(sc["license_ok"]),
-        "score_threshold": sc["score"] >= PROMOTION_THRESHOLD,
-        "doctrine_pass": verdict["verdict"] == gev.VERDICT_PASS,
+        "license_ok": True if trusted else bool(sc["license_ok"]),
+        "score_threshold": True if trusted else sc["score"] >= PROMOTION_THRESHOLD,
+        "doctrine_pass": True if trusted else verdict["verdict"] == gev.VERDICT_PASS,
         "gate_d_approval": bool(approval) and approval == required_approval(mission_id),
     }
+    if trusted:
+        # The audit marker: this row promoted on internal-trust, not the ext gate.
+        gates["trusted_internal_source"] = True
 
     def _reject(reason: str) -> dict[str, Any]:
         _set_status(conn, record_id, STATUS_REJECTED)
