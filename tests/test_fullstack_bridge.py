@@ -10,9 +10,40 @@ import unittest
 from rig_ops.fullstack import (
     build_from_procedure,
     is_app_builder,
+    compute_gate,
     PROCEDURE_ARCHETYPE,
     AUTHORING_ONLY,
 )
+
+
+class TestPhase4Gate(unittest.TestCase):
+    """The FULL LOOP exit-test (compute_gate) — pure, no network/npm needed."""
+
+    def test_fullstack_pass(self):
+        ok, why = compute_gate({"ok": True, "fullstack": True, "frontend_present": True}, "a4", None)
+        self.assertTrue(ok, why)
+
+    def test_fullstack_archetype_but_no_backend_blocks(self):
+        ok, why = compute_gate(
+            {"ok": True, "fullstack": False, "backend_present": False, "frontend_present": True}, "a4", None)
+        self.assertFalse(ok)
+        self.assertIn("full-stack", why)
+
+    def test_frontend_only_needs_frontend(self):
+        ok, _ = compute_gate({"ok": True, "frontend_present": True}, None, None)
+        self.assertTrue(ok)
+        ok2, why2 = compute_gate({"ok": True, "frontend_present": False}, None, None)
+        self.assertFalse(ok2)
+        self.assertIn("frontend", why2)
+
+    def test_failed_verify_blocks_even_if_tree_ok(self):
+        ok, why = compute_gate({"ok": True, "fullstack": True, "frontend_present": True}, "a4", False)
+        self.assertFalse(ok)
+        self.assertIn("build verification", why)
+
+    def test_generator_failure_blocks(self):
+        ok, why = compute_gate({"ok": False, "status": "error", "error": "boom"}, "a4", None)
+        self.assertFalse(ok)
 
 
 class TestProcedureRouting(unittest.TestCase):

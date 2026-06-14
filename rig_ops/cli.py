@@ -56,7 +56,8 @@ def _cmd_build(args) -> int:
         print(json.dumps({"ok": False, "error": str(e)}, indent=2))
         return 2
     print(json.dumps(res, indent=2))
-    return 0 if res["ok"] else 1
+    # Phase 4: exit reflects the FULL LOOP exit-test, not just "files written".
+    return 0 if res.get("gate_passed") else 1
 
 
 def _cmd_doctrine(args) -> int:

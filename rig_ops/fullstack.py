@@ -51,6 +51,33 @@ def _tree_markers(root: Path, markers: tuple[str, ...]) -> list[str]:
     return [m for m in markers if (root / m).exists()]
 
 
+def compute_gate(result: dict, archetype: Optional[str], verified: Optional[bool]) -> tuple[bool, str]:
+    """Phase 4 — the FULL LOOP exit-test as a pure, checkable function.
+
+    "Files written" is not "done". A builder run passes the gate only if:
+      - the generator returned ok, AND
+      - the right tiers exist on disk (full-stack archetype -> both backend+frontend;
+        frontend-only -> frontend present), AND
+      - if a build verification was requested, it went green.
+    Returns (passed, reason). Reason names the first failing condition.
+    """
+    if not result.get("ok"):
+        return False, f"generator status={result.get('status')} error={result.get('error')}"
+    frontend_only = archetype in (None, "frontend-only")
+    if frontend_only:
+        if not result.get("frontend_present"):
+            return False, "frontend-only archetype but no frontend on disk"
+    else:
+        if not result.get("fullstack"):
+            return False, (
+                f"full-stack archetype '{archetype}' but tree is not full-stack "
+                f"(backend={result.get('backend_present')}, frontend={result.get('frontend_present')})"
+            )
+    if verified is False:
+        return False, "build verification (tsc --noEmit + vite build) did not pass"
+    return True, "ok"
+
+
 def build_from_procedure(
     procedure: str,
     spec_text: str,
@@ -95,8 +122,9 @@ def build_from_procedure(
     files = [p for p in root.rglob("*") if p.is_file()] if root.exists() else []
     backend = _tree_markers(root, _BACKEND_MARKERS)
     frontend = _tree_markers(root, _FRONTEND_MARKERS)
+    verified = result.get("build_verification", {}).get("ok") if verify else None
 
-    return {
+    out = {
         "ok": result.get("status") == "ok",
         "procedure": procedure,
         "archetype": archetype or "frontend-only",
@@ -109,9 +137,13 @@ def build_from_procedure(
         "fullstack": bool(backend) and bool(frontend),
         "backend_markers": backend,
         "frontend_markers": frontend,
-        "build_verified": result.get("build_verification", {}).get("ok") if verify else None,
+        "build_verified": verified,
         "error": result.get("error"),
     }
+    gate_passed, gate_reason = compute_gate(out, archetype, verified)
+    out["gate_passed"] = gate_passed
+    out["gate_reason"] = gate_reason
+    return out
 
 
 def _main(argv: Optional[list[str]] = None) -> int:
