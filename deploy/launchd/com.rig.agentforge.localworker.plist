@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ===========================================================================
+  NOT INSTALLED — this is a launchd DESCRIPTOR (an emitted file) ONLY.
+  Loading it (`launchctl bootstrap gui/$(id -u) <this>` /
+  `launchctl load <this>`) is a manual, human, Gate-D action. Nothing in this
+  repo loads it; no script self-activates it. See README.md in this directory.
+  ===========================================================================
+
+  LANE B — the LOCAL worker that indexes the private clones (the ~62 local
+  repos) into the corpus. Local-first by doctrine: restricted/private content
+  is processed where it lives and NEVER syncs to hosted Supabase. The
+  rig-secrets / RIG-Vault repos are HARD-EXCLUDED by the indexer's secrets_guard
+  BEFORE any file read.
+
+  This job runs the deterministic scrape->stage->promote engine
+  (app_studio/corpus/job_runner.py via scripts/run_local_worker.py) on a cadence.
+  It honors corpus_sources.kill_switch and cost_cap exactly like Lane A, and
+  writes scrape_runs rows with READ-BACK counts.
+
+  PLACEHOLDERS to fill at install (Gate-D):
+    * PROGRAM PATHS below assume a repo at /Users/<you>/rig-operating-procedures
+      and a venv python — adjust to the real install location.
+    * Secrets (JIB_DATABASE_URL etc.) are provided by REFERENCE via an
+      EnvironmentVariables plist key or a sourced env file — NEVER inline a DSN
+      in this descriptor.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.rig.agentforge.localworker</string>
+
+    <!-- The worker entrypoint. Files-only here: the path is a placeholder the
+         installer points at the real repo + interpreter. -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/env</string>
+        <string>python3</string>
+        <string>/Users/REPLACE_ME/rig-operating-procedures/scripts/run_local_worker.py</string>
+        <string>--source</string>
+        <string>indexer</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/REPLACE_ME/rig-operating-procedures</string>
+
+    <!-- Cadence: run every 6 hours (21600s). StartInterval is simplest; swap to
+         StartCalendarInterval for wall-clock alignment if desired. The worker
+         itself re-checks corpus_sources.enabled / kill_switch and the overlap
+         lock, so an over-eager interval is safe (a disabled/locked source is a
+         cheap no-op). -->
+    <key>StartInterval</key>
+    <integer>21600</integer>
+
+    <!-- Do NOT auto-run at load; let the first scheduled tick fire it so a load
+         during the day does not immediately scrape. -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Single-instance: launchd will not start a second copy while one runs.
+         Defense-in-depth on top of the runner's DB overlap lock. -->
+    <key>LaunchOnlyOnce</key>
+    <false/>
+
+    <!-- Secrets BY REFERENCE: point at an env file the installer creates outside
+         the repo (chmod 600). The DSN is NEVER written into this plist. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>RIG_ENV_FILE</key>
+        <string>/Users/REPLACE_ME/.config/rig/localworker.env</string>
+    </dict>
+
+    <!-- Scrubbed logs. The runner already DSN-scrubs exceptions; these capture
+         stdout/stderr to a user-owned path, never a world-readable location. -->
+    <key>StandardOutPath</key>
+    <string>/Users/REPLACE_ME/Library/Logs/rig-localworker.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/REPLACE_ME/Library/Logs/rig-localworker.err.log</string>
+
+    <!-- Be a good citizen: low priority so the worker never starves interactive
+         work on the machine. -->
+    <key>Nice</key>
+    <integer>10</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>
