@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS proof_packets (
     id             BIGSERIAL PRIMARY KEY,
     packet_sha256  TEXT NOT NULL,
     prev_sha256    TEXT,                 -- chain linkage; NULL at genesis
-    rag_pattern_id BIGINT REFERENCES rag_patterns (id),
+    rag_pattern_id UUID REFERENCES rag_patterns (id),
     gev_score      NUMERIC,
     gev_verdict    JSONB,
     signer         TEXT,                 -- the byte-exact Gate-D phrase that authorized it
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS revoke_packets (
     id              BIGSERIAL PRIMARY KEY,
     packet_sha256   TEXT NOT NULL,
     prev_sha256     TEXT,
-    rag_pattern_id  BIGINT REFERENCES rag_patterns (id),
+    rag_pattern_id  UUID REFERENCES rag_patterns (id),
     revokes_proof   BIGINT REFERENCES proof_packets (id),
     reason          TEXT NOT NULL,
     signer          TEXT,
@@ -84,7 +84,7 @@ CREATE INDEX IF NOT EXISTS revoke_packets_rag_pattern_idx
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS approval_queue (
     id              BIGSERIAL PRIMARY KEY,
-    rag_pattern_id  BIGINT REFERENCES rag_patterns (id),
+    rag_pattern_id  UUID REFERENCES rag_patterns (id),
     mission_id      TEXT,
     required_phrase TEXT NOT NULL,
     granted         BOOLEAN NOT NULL DEFAULT false,

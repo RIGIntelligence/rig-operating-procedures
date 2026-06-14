@@ -58,7 +58,7 @@ END$$;
 CREATE TABLE IF NOT EXISTS chunks (
     id           BIGSERIAL PRIMARY KEY,
     parent_kind  TEXT        NOT NULL,
-    parent_id    BIGINT      NOT NULL,
+    parent_id    UUID        NOT NULL,
     ordinal      INTEGER     NOT NULL DEFAULT 0,
     content      TEXT        NOT NULL DEFAULT '',
     content_hash TEXT        NOT NULL DEFAULT '',
