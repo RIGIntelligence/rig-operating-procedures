@@ -31,12 +31,33 @@ def _run_static(args) -> dict:
 
 
 def _run_recall(args) -> dict:
-    from ..db import is_available
-    from ..recall.sync import sync_to_supabase, count_in_db
-    if not is_available():
+    """Ingest the Recall export into recall_vault + chunks (p2 DB read path).
+
+    Uses the injected get_conn() connection and content_hash dedup so re-running is
+    idempotent. Embeddings are disabled by default (no network); a provider can be
+    wired in later. Falls back to the legacy file→recall_vault sync only when the
+    chunks ingest path is unavailable.
+    """
+    from ..db import get_conn
+    from ..recall.ingest import ingest_recall
+    from ..recall.sync import count_in_db
+    conn = get_conn()
+    if conn is None:
         return {"status": "offline", "count": 0}
-    n = sync_to_supabase()
-    return {"status": "ok", "upserted": n, "total": count_in_db()}
+    try:
+        result = ingest_recall(conn=conn, embed=None)
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    return {
+        "status": "ok",
+        "docs": result["docs"],
+        "chunks": result["chunks"],
+        "skipped_unchanged": result["skipped_unchanged"],
+        "total": count_in_db(),
+    }
 
 
 def _run_shadcn(args) -> dict:

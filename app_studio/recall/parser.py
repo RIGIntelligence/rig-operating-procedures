@@ -14,11 +14,31 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
 
-_DEFAULT_EXPORT_DIR = (
-    Path.home() / "Downloads" / "Recall_export_2026-06-09T21-54-09"
-)
-
 _RECALL_EXPORT_PATH_ENV = "RECALL_EXPORT_PATH"
+
+# No hardcoded DATED default (the old Recall_export_2026-06-09T... path went stale
+# and silently read nothing). The export dir is configured via RECALL_EXPORT_PATH;
+# when unset we fall back to the newest Recall_export_* directory under ~/Downloads
+# so ingest tracks the latest export without an annual code edit. If none exists,
+# iter_docs() simply yields nothing (degrade-safe).
+_DEFAULT_DOWNLOADS = Path.home() / "Downloads"
+
+
+def _resolve_export_dir() -> Path:
+    """Resolve the Recall export dir: env override, else newest Recall_export_*."""
+    env_path = os.environ.get(_RECALL_EXPORT_PATH_ENV, "")
+    if env_path:
+        return Path(env_path)
+    try:
+        candidates = sorted(
+            (p for p in _DEFAULT_DOWNLOADS.glob("Recall_export_*") if p.is_dir()),
+            key=lambda p: p.name,
+        )
+    except Exception:
+        candidates = []
+    if candidates:
+        return candidates[-1]  # lexically-newest timestamped export
+    return _DEFAULT_DOWNLOADS / "Recall_export"  # non-existent sentinel → empty iter
 
 
 @dataclass(frozen=True)
@@ -70,8 +90,7 @@ def parse_doc(path: Path) -> VaultDoc:
 def iter_docs(export_dir: Path | None = None) -> Iterator[VaultDoc]:
     """Yield all VaultDoc objects from the export directory."""
     if export_dir is None:
-        env_path = os.environ.get(_RECALL_EXPORT_PATH_ENV, "")
-        export_dir = Path(env_path) if env_path else _DEFAULT_EXPORT_DIR
+        export_dir = _resolve_export_dir()
     if not export_dir.exists():
         return
     for md_file in sorted(export_dir.glob("*.md")):

@@ -83,6 +83,37 @@ class FakeCursor:
             self._result = []
             return
 
+        # ── p2: recall_vault upsert (RETURNING id) — check BEFORE generic ────
+        if upper.startswith("INSERT INTO RECALL_VAULT"):
+            self._result = self._conn._upsert_recall(params)
+            return
+
+        if upper.startswith("UPDATE RECALL_VAULT"):
+            self._conn._update_recall(sql, params)
+            self._result = []
+            return
+
+        if "FROM RECALL_VAULT" in upper and upper.startswith("SELECT COUNT(*)"):
+            self._result = [(self._conn._count_recall(),)]
+            return
+
+        if "FROM RECALL_VAULT" in upper and upper.startswith("SELECT"):
+            self._result = self._conn._select_recall(sql, params)
+            return
+
+        # ── p2: chunks table — insert (de-dup) + retrieval select ────────────
+        if upper.startswith("INSERT INTO CHUNKS"):
+            self._result = self._conn._insert_chunk(params)
+            return
+
+        if "FROM CHUNKS" in upper and upper.startswith("SELECT COUNT(*)"):
+            self._result = [(self._conn._count_chunks(params, sql),)]
+            return
+
+        if "FROM CHUNKS" in upper and upper.startswith("SELECT"):
+            self._result = self._conn._select_chunks(sql, params)
+            return
+
         # ── p1: proof_packets table (check BEFORE the generic rag branches) ──
         if upper.startswith("INSERT INTO PROOF_PACKETS"):
             self._result = self._conn._insert_proof(params)
@@ -158,6 +189,15 @@ class FakeConn:
         self._proofs: list[dict] = []   # committed proof rows (durable)
         self._proofs_pending: list[dict] = []
         self._next_proof_id = 1
+        # p2: recall_vault rows (keyed by filename) + chunks (keyed by
+        # (parent_kind, parent_id, ordinal)). Both honor commit/rollback via the
+        # same pending buffer so de-dup and read-back are real reads.
+        self._recall: dict[str, dict] = {}       # filename -> row (durable)
+        self._next_recall_id = 1
+        self._chunks: dict[tuple, dict] = {}      # (kind,pid,ord) -> row (durable)
+        self._next_chunk_id = 1
+        self._recall_pending: list[dict] = []
+        self._chunk_pending: list[dict] = []
         if seed_rows:
             for r in seed_rows:
                 row = dict(r)
@@ -257,6 +297,125 @@ class FakeConn:
             counts[st] = counts.get(st, 0) + 1
         return [(st, n) for st, n in sorted(counts.items())]
 
+    # -- p2: recall_vault upsert + chunks store -------------------------------
+    def _upsert_recall(self, params) -> list:
+        """INSERT INTO recall_vault (...) ON CONFLICT (filename) DO UPDATE
+        ... RETURNING id, content_hash.
+
+        Param order (p2 ingest): filename, title, tags, content, content_hash,
+        sensitivity, <tsv-input>. Returns [(id, prior_content_hash)] so ingest can
+        decide skip-unchanged. A new row gets a fresh id; an existing filename keeps
+        its id and we report the PRIOR content_hash (pre-update) for the dedup test.
+        """
+        p = list(params)
+        filename = p[0]
+        new_hash = p[4] if len(p) > 4 else ""
+        sensitivity = p[5] if len(p) > 5 else "internal"
+        existing = self._recall.get(filename)
+        if existing is not None:
+            prior_hash = existing.get("content_hash", "")
+            rid = existing["id"]
+        else:
+            prior_hash = None
+            rid = self._next_recall_id
+            self._next_recall_id += 1
+        row = {
+            "id": rid,
+            "filename": filename,
+            "title": p[1] if len(p) > 1 else "",
+            "tags": list(p[2]) if len(p) > 2 and p[2] else [],
+            "content": p[3] if len(p) > 3 else "",
+            "content_hash": new_hash,
+            "sensitivity": sensitivity,
+        }
+        self._recall_pending.append(row)
+        return [(rid, prior_hash)]
+
+    def _update_recall(self, sql: str, params) -> None:
+        """UPDATE recall_vault SET chunked_at=now() WHERE id=%s (durable)."""
+        if not params:
+            return
+        rid = params[-1]
+        for row in self._recall.values():
+            if row.get("id") == rid:
+                row["chunked_at"] = "now"
+
+    def _count_recall(self) -> int:
+        return len(self._recall)
+
+    def _select_recall(self, sql: str, params) -> list[tuple]:
+        """SELECT id, content_hash FROM recall_vault WHERE filename=%s — dedup probe.
+
+        Returns the durable row (post-commit) so a re-ingest in a *fresh*
+        connection sees the prior hash.
+        """
+        upper = sql.upper()
+        if "WHERE FILENAME" in upper and params:
+            row = self._recall.get(params[0])
+            if row is None:
+                return []
+            return [(row["id"], row.get("content_hash", ""))]
+        # Bare SELECT * FROM recall_vault (retrieval) — project id, content, etc.
+        return [
+            (r["id"], r.get("filename"), r.get("title"), r.get("content"),
+             r.get("sensitivity", "internal"))
+            for r in self._recall.values()
+        ]
+
+    def _insert_chunk(self, params) -> list:
+        """INSERT INTO chunks (...) ON CONFLICT (...) DO UPDATE ... RETURNING id.
+
+        Param order: parent_kind, parent_id, ordinal, content, content_hash,
+        sensitivity. De-dup is by (parent_kind, parent_id, ordinal): re-inserting
+        the same key with the same content_hash is a no-op upsert (idempotent);
+        a changed content_hash updates in place. Returns [(id,)].
+        """
+        p = list(params)
+        key = (p[0], p[1], p[2])
+        existing = self._chunks.get(key)
+        if existing is not None:
+            cid = existing["id"]
+        else:
+            cid = self._next_chunk_id
+            self._next_chunk_id += 1
+        row = {
+            "id": cid,
+            "parent_kind": p[0],
+            "parent_id": p[1],
+            "ordinal": p[2],
+            "content": p[3] if len(p) > 3 else "",
+            "content_hash": p[4] if len(p) > 4 else "",
+            "sensitivity": p[5] if len(p) > 5 else "internal",
+        }
+        self._chunk_pending.append(row)
+        return [(cid,)]
+
+    def _count_chunks(self, params, sql: str) -> int:
+        upper = sql.upper()
+        rows = list(self._chunks.values())
+        if "WHERE PARENT_ID" in upper and params:
+            pid = params[-1]
+            return sum(1 for r in rows if r.get("parent_id") == pid)
+        if "WHERE PARENT_KIND" in upper and params:
+            return sum(1 for r in rows if r.get("parent_kind") == params[0])
+        return len(rows)
+
+    def _select_chunks(self, sql: str, params) -> list[tuple]:
+        """SELECT content, ordinal, sensitivity FROM chunks [WHERE parent_id=%s]
+        ORDER BY ordinal — the retrieval read path.
+        """
+        upper = sql.upper()
+        rows = list(self._chunks.values())
+        if "WHERE PARENT_ID" in upper and params:
+            pid = params[-1]
+            rows = [r for r in rows if r.get("parent_id") == pid]
+        rows = sorted(rows, key=lambda r: (r.get("parent_id", 0), r.get("ordinal", 0)))
+        return [
+            (r.get("content"), r.get("ordinal"), r.get("sensitivity", "internal"),
+             r.get("parent_id"))
+            for r in rows
+        ]
+
     def _count_rag(self, params, sql: str) -> int:
         source = None
         if params and "SOURCE=" in sql.upper().replace(" ", ""):
@@ -304,12 +463,22 @@ class FakeConn:
         # Land pending proof rows into the durable append-only ledger (p1).
         self._proofs.extend(self._proofs_pending)
         self._proofs_pending.clear()
+        # p2: land recall_vault + chunk upserts (keyed, idempotent).
+        for row in self._recall_pending:
+            self._recall[row["filename"]] = row
+        self._recall_pending.clear()
+        for row in self._chunk_pending:
+            key = (row["parent_kind"], row["parent_id"], row["ordinal"])
+            self._chunks[key] = row
+        self._chunk_pending.clear()
         self._savepoints.clear()
         self.committed = True
 
     def rollback(self):
         self._pending.clear()
         self._proofs_pending.clear()
+        self._recall_pending.clear()
+        self._chunk_pending.clear()
         self._savepoints.clear()
         self.rolled_back = True
 
@@ -332,6 +501,28 @@ class FakeConn:
 
     def count_proofs(self) -> int:
         return len(self._proofs)
+
+    # -- p2: recall_vault + chunks accessors ----------------------------------
+    def recall_rows(self) -> list[dict]:
+        """Committed recall_vault rows (durable), ordered by id."""
+        return sorted((dict(r) for r in self._recall.values()), key=lambda r: r["id"])
+
+    def count_recall_rows(self) -> int:
+        return len(self._recall)
+
+    def chunk_rows(self) -> list[dict]:
+        """Committed chunk rows (durable), ordered by (parent_id, ordinal)."""
+        return sorted(
+            (dict(r) for r in self._chunks.values()),
+            key=lambda r: (r.get("parent_id", 0), r.get("ordinal", 0)),
+        )
+
+    def count_chunk_rows(self) -> int:
+        return len(self._chunks)
+
+    def recall_id(self, filename: str):
+        row = self._recall.get(filename)
+        return row.get("id") if row else None
 
 
 def _token_after(sql: str, keyword: str) -> str:
