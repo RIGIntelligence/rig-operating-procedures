@@ -92,12 +92,54 @@ def _run_github(args) -> dict:
         return {"status": "error", "error": str(exc)}
 
 
+def _run_indexer(args) -> dict:
+    """Index local git clones into the corpus, HARD-BLOCKING rig-secrets.
+
+    Repos are taken from --repos as a comma-list of ``name=path`` pairs (e.g.
+    ``--repos myapp=~/clones/myapp``). Each is gated through secrets_guard BEFORE
+    any file read; a denylisted repo (rig-secrets / RIG-Vault) contributes ZERO
+    records. Read-only on clones (the indexer only opens files for read).
+    """
+    from ..db import is_available
+    from ..scrapers.writer import write_patterns, count_patterns
+    try:
+        from ..scrapers.repo_indexer import index_repos
+        from ..scrapers.secrets_guard import is_blocked
+        pairs: list[tuple[str, str]] = []
+        blocked: list[str] = []
+        spec = getattr(args, "repos", "") or ""
+        import os
+        for item in spec.split(","):
+            item = item.strip()
+            if not item or "=" not in item:
+                continue
+            name, path = item.split("=", 1)
+            name, path = name.strip(), os.path.expanduser(path.strip())
+            if is_blocked(name) or is_blocked(path):
+                blocked.append(name)
+                continue
+            pairs.append((name, path))
+        records = index_repos(pairs)
+        result: dict = {"blocked": blocked}
+        if is_available():
+            n = write_patterns(records)
+            result.update({"status": "ok", "inserted": n,
+                           "total": count_patterns("repo_indexer")})
+        else:
+            result.update({"status": "offline", "indexed": len(records)})
+        return result
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
+
+
 # Ordered registry. Order is the build order when multiple sources are requested.
 CORPUS_SOURCES: dict[str, CorpusSource] = {
     "static": CorpusSource("static", _run_static, "Static corpus.py PATTERNS"),
     "recall": CorpusSource("recall", _run_recall, "Recall vault docs"),
     "shadcn": CorpusSource("shadcn", _run_shadcn, "shadcn/ui registry scraper"),
     "github": CorpusSource("github", _run_github, "GitHub TSX scraper (slow)"),
+    "indexer": CorpusSource("indexer", _run_indexer,
+                            "Local clone indexer (rig-secrets HARD-BLOCK)"),
 }
 
 

@@ -107,6 +107,43 @@ def _classify_domain(text: str) -> str:
     return "generic"
 
 
+def _fetch_license(repo: str) -> str:
+    """Capture a repo's SPDX license id via `gh api repos/<repo>/license`.
+
+    Returns the SPDX id (e.g. "MIT", "Apache-2.0") on success, or the "UNKNOWN"
+    sentinel on any failure / missing license. UNKNOWN is intentional and SAFE:
+    p1's LICENSE_WHITELIST is fail-closed, so an UNKNOWN-licensed item is correctly
+    refused promotion rather than silently treated as permissive.
+
+    Cached per-repo to respect the gh rate limit. Network-isolated in tests:
+    scrape_archetype injects a fake fetch_license, so this real `gh` call never
+    runs under the suite.
+    """
+    if not repo:
+        return "UNKNOWN"
+    import hashlib
+    cp = _CACHE_DIR / f"license_{hashlib.md5(repo.encode()).hexdigest()}.txt"
+    if cp.exists():
+        try:
+            return cp.read_text().strip() or "UNKNOWN"
+        except Exception:
+            return "UNKNOWN"
+    cmd = ["gh", "api", f"repos/{repo}/license", "--jq", ".license.spdx_id"]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        if result.returncode == 0:
+            spdx = (result.stdout or "").strip()
+            # gh returns "NOASSERTION" / "null" / "" when the license is unknown.
+            if spdx and spdx not in ("null", "NOASSERTION", "NONE"):
+                _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                cp.write_text(spdx)
+                time.sleep(_SLEEP_S)
+                return spdx
+    except Exception as exc:
+        logger.debug("gh license fetch error for %s: %s", repo, exc)
+    return "UNKNOWN"
+
+
 def _fetch_file_content(repo: str, path: str) -> str:
     """Fetch raw file content via gh api."""
     cache_key = f"{repo}:{path}"
@@ -131,10 +168,20 @@ def _fetch_file_content(repo: str, path: str) -> str:
 def scrape_archetype(
     archetype: str,
     max_per_query: int = 5,
+    *,
+    fetch_license=None,
 ) -> Iterator[PatternRecord]:
-    """Yield PatternRecord objects for a given archetype."""
+    """Yield PatternRecord objects for a given archetype.
+
+    ``fetch_license`` is dependency-injected (repo -> SPDX id). It defaults to the
+    real ``_fetch_license`` (gh api) but is mocked in tests so the suite makes no
+    network call. License is captured ONCE per repo (cached in-loop) so multiple
+    files from one repo do not re-hit the API.
+    """
+    fetch_license = fetch_license or _fetch_license
     queries = _ARCHETYPE_QUERIES.get(archetype, [])
     seen_urls: set[str] = set()
+    license_by_repo: dict[str, str] = {}
     for query in queries:
         items = _search_cached(query, per_page=max_per_query)
         for item in items:
@@ -150,29 +197,40 @@ def scrape_archetype(
             content = _fetch_file_content(repo, path) if repo and path else ""
             domain = _classify_domain(f"{path} {content[:500]}")
             hints = extract_hints(content, archetype) if content else {}
+            # Capture license per repo (cached). UNKNOWN sentinel on failure —
+            # p1's fail-closed whitelist refuses to promote it, never a free pass.
+            if repo not in license_by_repo:
+                license_by_repo[repo] = fetch_license(repo) if repo else "UNKNOWN"
             yield PatternRecord(
                 domain=domain,
                 archetype=archetype,
                 keywords=hints.get("keywords", []),
                 source="github",
                 source_url=url,
-                license="",  # would need separate API call to check
+                license=license_by_repo[repo],
                 stars=0,
                 hints={k: v for k, v in hints.items() if k != "keywords"},
                 content=content[:4000],  # cap stored content
             )
 
 
-def scrape_all(archetypes: list[str] | None = None) -> list[PatternRecord]:
-    """Scrape all archetypes and return a deduplicated list."""
+def scrape_all(
+    archetypes: list[str] | None = None,
+    *,
+    fetch_license=None,
+) -> list[PatternRecord]:
+    """Scrape all archetypes and return a deduplicated list.
+
+    ``fetch_license`` is forwarded to scrape_archetype (injected/mockable).
+    """
     if archetypes is None:
         archetypes = list(_ARCHETYPE_QUERIES.keys())
     results: list[PatternRecord] = []
     for arch in archetypes:
         logger.info("github scraper: scraping archetype=%s", arch)
-        for rec in scrape_archetype(arch):
+        for rec in scrape_archetype(arch, fetch_license=fetch_license):
             results.append(rec)
     return results
 
 
-__all__ = ["scrape_archetype", "scrape_all"]
+__all__ = ["scrape_archetype", "scrape_all", "_fetch_license"]

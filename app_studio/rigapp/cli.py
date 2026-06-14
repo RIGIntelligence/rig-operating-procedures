@@ -866,10 +866,13 @@ def _build_parser() -> argparse.ArgumentParser:
     cpsub = cp.add_subparsers(dest="cmd", required=True)
     cpb = cpsub.add_parser("build", help="run scrapers and sync to Supabase")
     cpb.add_argument("--sources", default="recall,shadcn,static",
-                     help="comma-separated: static,recall,shadcn,github "
+                     help="comma-separated: static,recall,shadcn,github,indexer "
                           "(default: recall,shadcn,static)")
     cpb.add_argument("--archetypes", default="",
                      help="comma-separated archetype filter for github scraper")
+    cpb.add_argument("--repos", default="",
+                     help="comma-separated name=path clones for the indexer source "
+                          "(rig-secrets / RIG-Vault are HARD-BLOCKED)")
     cpb.set_defaults(fn=_cmd_corpus_build)
     cps = cpsub.add_parser("status", help="show corpus row counts and DB availability")
     cps.set_defaults(fn=_cmd_corpus_status)

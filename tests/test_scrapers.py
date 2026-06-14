@@ -133,6 +133,79 @@ class TestShadcnScraper(unittest.TestCase):
         self.assertEqual(records, [])
 
 
+class TestGithubLicenseCapture(unittest.TestCase):
+    """HOLE-2 closure: github scraper captures license (was hardcoded empty)."""
+
+    _FAKE_ITEMS = [
+        {
+            "url": "https://github.com/acme/app/blob/main/Dashboard.tsx",
+            "repository": {"nameWithOwner": "acme/app"},
+            "path": "src/Dashboard.tsx",
+        },
+    ]
+
+    def test_license_is_captured_not_empty(self):
+        """A scraped github record carries the captured SPDX license, not ''.
+
+        NON-VACUITY: the OLD code hardcoded license="" — this test fails against it.
+        The injected fetch_license returns 'MIT'; the record must reflect it.
+        """
+        from app_studio.scrapers.github import scrape_archetype
+        with patch("app_studio.scrapers.github._search_cached", return_value=self._FAKE_ITEMS), \
+             patch("app_studio.scrapers.github._fetch_file_content", return_value="const D = () => <div/>;"):
+            records = list(scrape_archetype(
+                "dashboard", fetch_license=lambda repo: "MIT"
+            ))
+        self.assertGreater(len(records), 0)
+        for r in records:
+            self.assertEqual(r.license, "MIT", "license must be captured, never ''")
+
+    def test_unknown_license_is_fail_closed_by_p1(self):
+        """An UNKNOWN-licensed github item is correctly BLOCKED from promotion.
+
+        Proves the failure mode is SAFE: a license-less item does not promote.
+        """
+        from app_studio.scrapers.github import scrape_archetype
+        from app_studio.corpus.gev import license_ok
+        with patch("app_studio.scrapers.github._search_cached", return_value=self._FAKE_ITEMS), \
+             patch("app_studio.scrapers.github._fetch_file_content", return_value="x"):
+            records = list(scrape_archetype(
+                "dashboard", fetch_license=lambda repo: "UNKNOWN"
+            ))
+        self.assertGreater(len(records), 0)
+        for r in records:
+            self.assertEqual(r.license, "UNKNOWN")
+            # p1's fail-closed whitelist refuses to promote it.
+            self.assertFalse(license_ok(r.license),
+                             "UNKNOWN license must fail the permissive whitelist")
+
+    def test_license_fetched_once_per_repo(self):
+        """License is captured once per repo (cached), not per file — rate-limit safe."""
+        from app_studio.scrapers.github import scrape_archetype
+        calls: list[str] = []
+
+        def counting_fetch(repo: str) -> str:
+            calls.append(repo)
+            return "MIT"
+
+        two_files_same_repo = [
+            {"url": "https://github.com/acme/app/blob/main/A.tsx",
+             "repository": {"nameWithOwner": "acme/app"}, "path": "A.tsx"},
+            {"url": "https://github.com/acme/app/blob/main/B.tsx",
+             "repository": {"nameWithOwner": "acme/app"}, "path": "B.tsx"},
+        ]
+        with patch("app_studio.scrapers.github._search_cached", return_value=two_files_same_repo), \
+             patch("app_studio.scrapers.github._fetch_file_content", return_value="x"):
+            records = list(scrape_archetype("dashboard", fetch_license=counting_fetch))
+        self.assertEqual(len(records), 2)
+        self.assertEqual(calls, ["acme/app"], "license fetched exactly once for the repo")
+
+    def test_fetch_license_handles_missing_repo(self):
+        """_fetch_license('') returns the UNKNOWN sentinel with no network call."""
+        from app_studio.scrapers.github import _fetch_license
+        self.assertEqual(_fetch_license(""), "UNKNOWN")
+
+
 class TestCorpusWriter(unittest.TestCase):
     def test_write_returns_zero_when_offline(self):
         from app_studio.scrapers.writer import write_patterns
@@ -270,6 +343,37 @@ class TestCorpusCLI(unittest.TestCase):
         with patch("app_studio.scrapers.writer.get_conn", return_value=None):
             n = sync_static_corpus()
         self.assertEqual(n, 0)
+
+    def test_indexer_source_is_registered(self):
+        """The repo-indexer source is in the registry (HOLE-1: was missing)."""
+        from app_studio.scrapers.registry import source_names, get_source
+        self.assertIn("indexer", source_names())
+        self.assertIsNotNone(get_source("indexer"))
+
+    def test_build_indexer_blocks_rig_secrets_offline(self):
+        """corpus build --sources indexer --repos blocks rig-secrets, runs offline."""
+        from app_studio.rigapp.cli import main
+        import io
+        import sys
+        from unittest.mock import patch
+        old = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            with patch("app_studio.db.is_available", return_value=False), \
+                 patch("app_studio.scrapers.writer.get_conn", return_value=None):
+                rc = main([
+                    "corpus", "build", "--sources", "indexer",
+                    "--repos", "rig-secrets=/tmp/rig-secrets,goodapp=/tmp/none",
+                ])
+        finally:
+            out = sys.stdout.getvalue()
+            sys.stdout = old
+        self.assertEqual(rc, 0)
+        data = json.loads(out)
+        idx = data.get("sources", {}).get("indexer", {})
+        # rig-secrets was hard-blocked and reported, never indexed.
+        self.assertIn("rig-secrets", idx.get("blocked", []))
+        self.assertNotIn("goodapp", idx.get("blocked", []))
 
 
 if __name__ == "__main__":
