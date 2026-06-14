@@ -69,6 +69,78 @@ def _cmd_doctrine(args) -> int:
     return 0
 
 
+def _cmd_retrofit(args) -> int:
+    """Retrofit procedures to v2 — write a baseline conformant spec.yaml (json) per procedure to
+    .rig/spec/<name>.json (Phases 8-12 made repeatable). This is SPEC conformance (declarations the
+    CI gate checks); live-infra readiness (Supabase/GraphRAG/Qdrant/Argus/cron stood up) is a
+    separate Gate-D axis and is NOT asserted here."""
+    from . import conformance as C
+    import json as _json
+
+    targets = registry.builders() + registry.authors()
+    if args.name:
+        p = registry.get(args.name)
+        if not p:
+            print(f"unknown procedure '{args.name}'.", file=sys.stderr)
+            return 2
+        targets = [p]
+    spec_dir = registry.REPO / ".rig" / "spec"
+    spec_dir.mkdir(parents=True, exist_ok=True)
+    # primary metric by kind: builders ship code (solve_rate); authors produce judged output (eval_pass_rate)
+    written = []
+    for p in targets:
+        metric = "solve_rate" if p.kind == "builder" else "eval_pass_rate"
+        approval = "B3" if p.kind == "builder" else "none"
+        f = spec_dir / f"{p.name}.json"
+        if f.exists() and not args.force:
+            continue  # don't clobber a hand-tuned spec unless --force
+        spec = C.default_v2_spec(p.name, primary_metric=metric, approval=approval)
+        f.write_text(_json.dumps(spec, indent=2))
+        written.append(p.name)
+    print(f"retrofit: wrote {len(written)} v2 specs to {spec_dir} "
+          f"({'forced' if args.force else 'skipped existing'}). Run `rig conformance` to verify.")
+    return 0
+
+
+def _cmd_conformance(args) -> int:
+    """v2 six-component conformance dashboard over the registry.
+
+    A procedure carries a v2 spec at .rig/spec/<name>.yaml (json or yaml) when retrofitted; absent
+    that, it is reported NON-CONFORMANT on components 5-6 (honest: retrofit pending). --strict makes
+    the exit code fail if any procedure is non-conformant (CI gate)."""
+    from . import conformance as C
+    import json as _json
+    from pathlib import Path
+
+    if args.name:
+        names = [args.name] if registry.get(args.name) else []
+        if not names:
+            print(f"unknown procedure '{args.name}'.", file=sys.stderr)
+            return 2
+    else:
+        names = [p.name for p in registry.PROCEDURES]
+
+    spec_dir = registry.REPO / ".rig" / "spec"
+    rows = []
+    for name in names:
+        f = spec_dir / f"{name}.json"
+        spec = _json.loads(f.read_text()) if f.exists() else {}
+        r = C.check(spec)
+        rows.append((name, r))
+
+    if args.json:
+        print(_json.dumps([{"procedure": n, "conformant": r.conformant,
+                            "missing": list(r.missing), "invalid": list(r.invalid)} for n, r in rows], indent=2))
+    else:
+        ok = sum(1 for _, r in rows if r.conformant)
+        print(f"RIG OP Standard v2 conformance — {ok}/{len(rows)} conformant\n")
+        for n, r in rows:
+            mark = "OK " if r.conformant else "XX "
+            detail = "" if r.conformant else "  " + r.summary()
+            print(f"  {mark} {n:<26}{detail}")
+    return 0 if (not args.strict or all(r.conformant for _, r in rows)) else 1
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="rig", description="RIG Operating Procedures surface.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -87,6 +159,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_doc = sub.add_parser("doctrine", help="print a procedure's harness + loop")
     p_doc.add_argument("name", help="procedure name (see `rig list`)")
     p_doc.set_defaults(fn=_cmd_doctrine)
+
+    p_conf = sub.add_parser("conformance", help="v2 six-component conformance dashboard")
+    p_conf.add_argument("name", nargs="?", default=None, help="one procedure, or omit for all")
+    p_conf.add_argument("--json", action="store_true")
+    p_conf.add_argument("--strict", action="store_true", help="exit non-zero if any is non-conformant (CI gate)")
+    p_conf.set_defaults(fn=_cmd_conformance)
+
+    p_retro = sub.add_parser("retrofit", help="write baseline v2 specs (Phases 8-12) per procedure")
+    p_retro.add_argument("name", nargs="?", default=None, help="one procedure, or omit for all")
+    p_retro.add_argument("--force", action="store_true", help="overwrite existing specs")
+    p_retro.set_defaults(fn=_cmd_retrofit)
 
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -53,6 +53,26 @@ def _doctrine(procedure: str) -> str:
     return registry.doctrine_text(procedure)
 
 
+def _conformance(procedure: str = "") -> str:
+    """v2 six-component conformance verdict for one procedure, or all if blank."""
+    from . import conformance as C
+    from pathlib import Path
+    spec_dir = registry.REPO / ".rig" / "spec"
+    names = [procedure] if procedure else [p.name for p in registry.PROCEDURES]
+    out = []
+    for name in names:
+        if registry.get(name) is None:
+            out.append({"procedure": name, "error": "unknown"})
+            continue
+        f = spec_dir / f"{name}.json"
+        spec = json.loads(f.read_text()) if f.exists() else {}
+        r = C.check(spec)
+        out.append({"procedure": name, "conformant": r.conformant,
+                    "must_not_run": r.must_not_run, "missing": list(r.missing),
+                    "invalid": list(r.invalid)})
+    return json.dumps(out if procedure == "" else out[0], indent=2)
+
+
 def serve() -> None:
     """Build the FastMCP server and run it over stdio."""
     from mcp.server.fastmcp import FastMCP
@@ -76,6 +96,12 @@ def serve() -> None:
         """Return a procedure's harness + full loop text, for an agent to execute
         (use for authoring procedures: strategy-run, gtm-run, linkedin-run, etc.)."""
         return _doctrine(procedure)
+
+    @server.tool()
+    def rig_conformance(procedure: str = "") -> str:
+        """RIG OP Standard v2 six-component conformance verdict for a procedure (or all if blank).
+        must_not_run=true means the procedure is missing a mandatory component and may not run."""
+        return _conformance(procedure)
 
     server.run()
 
