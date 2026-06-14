@@ -198,5 +198,133 @@ class TestMigrateCliOffline(unittest.TestCase):
                 os.environ["JIB_DATABASE_URL"] = saved
 
 
+# ── HOLE-CLOSING TESTS (verifier follow-up) ──────────────────────────────────
+# The verifier proved the four happy/sad plants RED→GREEN. These close the
+# latent ORDERING + ledger-integrity holes that protect the GRANDFATHER
+# invariant on the LIVE brain (125 legacy rows that must stay visible).
+
+class TestGrandfatherRunsAfterStatusColumn(unittest.TestCase):
+    """ORDERING DEPENDENCY (Hole 1): the grandfather MUST sort strictly after the
+    migration that introduces `status DEFAULT 'staged'`.
+
+    The grandfather only keeps the legacy corpus visible if it runs AFTER the
+    status column lands (otherwise there are no 'staged' rows to promote, and
+    0002's DEFAULT then silently re-stages the legacy corpus → brain emptied).
+    The runner applies in lexical version order, so this is a guarantee about the
+    SHIPPED filenames, encoded as a regression: status-intro < grandfather.
+    """
+
+    def test_status_intro_sorts_before_grandfather(self):
+        versions = [v for v, _ in migrations.discover()]
+        # 0002 introduces `status`; 0007 is the grandfather. Generalize: find the
+        # file that introduces the status column and the grandfather file by name.
+        names = {v: p.name for v, p in migrations.discover()}
+        status_intro = next(
+            v for v, n in names.items() if "staging_promotion" in n
+        )
+        grandfather = next(
+            v for v, n in names.items() if "grandfather" in n
+        )
+        self.assertLess(
+            status_intro, grandfather,
+            "the grandfather must run AFTER the status column is introduced, "
+            "or the legacy corpus is silently hidden",
+        )
+        # And the grandfather must be applied LAST among shipped migrations, so no
+        # later migration can re-stage what it promoted.
+        self.assertEqual(
+            grandfather, versions[-1],
+            "the grandfather must be the final shipped migration",
+        )
+
+
+class TestDuplicateVersionRejected(unittest.TestCase):
+    """LEDGER INTEGRITY (Hole 3): two files sharing a version prefix is a hard
+    error — the second would be permanently skipped after the first records the
+    shared version, silently dropping a migration. discover() must refuse it."""
+
+    def test_duplicate_version_prefix_raises(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as d:
+            dd = Path(d)
+            (dd / "0001_a.sql").write_text("SELECT 1;", encoding="utf-8")
+            (dd / "0001_b.sql").write_text("SELECT 1;", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                migrations.discover(migrations_dir=dd)
+
+
+class TestNoOutOfOrderApplyAgainstLiveLedger(unittest.TestCase):
+    """ORDERING SAFETY (Hole 2): a migration whose version sorts BEFORE an
+    already-applied version must NOT be applied out of order.
+
+    Scenario the live brain is exposed to: 0006/0007 are already applied, then a
+    late `0005_*.sql` is dropped into migrations/. A naive forward-only runner
+    would happily apply 0005 AFTER 0007 (history applied out of order). On a live
+    brain that can re-order schema relative to the grandfather. The runner must
+    refuse and report the gap instead of silently mis-ordering.
+    """
+
+    def test_lower_pending_after_higher_applied_is_refused(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as d:
+            dd = Path(d)
+            (dd / "0001_a.sql").write_text("SELECT 1;", encoding="utf-8")
+            (dd / "0003_c.sql").write_text("SELECT 1;", encoding="utf-8")
+            fake = FakeConn()
+            # Apply the initial set (0001, 0003).
+            first = migrations.migrate(conn=fake, migrations_dir=dd)
+            self.assertEqual(first["exit_code"], 0)
+            self.assertEqual(set(first["applied"]), {"0001", "0003"})
+
+            # A late, lower-versioned migration arrives AFTER 0003 is applied.
+            (dd / "0002_b.sql").write_text("SELECT 1;", encoding="utf-8")
+            second = migrations.migrate(conn=fake, migrations_dir=dd)
+
+            # The runner must REFUSE to apply 0002 out of order (it sorts before
+            # the already-applied 0003) — non-zero exit, nothing newly applied.
+            self.assertNotEqual(second["exit_code"], 0)
+            self.assertEqual(second["applied"], [])
+            self.assertIn("0002", str(second.get("error", "")))
+            # And 0002 was NOT recorded — the ledger stays {0001, 0003}.
+            self.assertEqual(set(migrations.applied_versions(fake)), {"0001", "0003"})
+
+
+class TestLedgerReadFailsLoud(unittest.TestCase):
+    """LEDGER INTEGRITY (Hole 4): a genuinely BROKEN ledger read must FAIL LOUD,
+    not silently report 'nothing applied' (which would re-run every migration —
+    catastrophic for any non-idempotent SQL, including a second grandfather sweep
+    against rows scraped after the first apply).
+    """
+
+    def test_broken_ledger_read_does_not_silently_reapply(self):
+        class _BrokenLedgerConn(FakeConn):
+            def cursor(self):
+                cur = super().cursor()
+                real_execute = cur.execute
+
+                def execute(sql, params=None):
+                    if "FROM SCHEMA_MIGRATIONS" in sql.upper() and \
+                       sql.strip().upper().startswith("SELECT"):
+                        raise RuntimeError("ledger read exploded")
+                    return real_execute(sql, params)
+
+                cur.execute = execute
+                return cur
+
+        fake = _BrokenLedgerConn()
+        # migrate must NOT proceed to apply everything on a broken ledger read.
+        result = migrations.migrate(conn=fake)
+        self.assertNotEqual(
+            result["exit_code"], 0,
+            "a broken ledger read must abort, not silently re-run all migrations",
+        )
+        # Nothing was applied (no blind re-run of the whole history).
+        self.assertEqual(result["applied"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

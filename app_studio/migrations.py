@@ -60,15 +60,29 @@ def discover(migrations_dir: Optional[Path] = None) -> list[tuple[str, Path]]:
 
     Only files matching NNNN_<name>.sql are considered. The version is the 4-digit
     prefix; ordering is lexical on that prefix, which is also numeric order.
+
+    LEDGER INTEGRITY: two files sharing a version prefix is a hard error. The
+    ledger keys on the 4-digit version, so a duplicate would let the first file
+    record the version and the second be permanently skipped — a silently dropped
+    migration. We refuse to discover an ambiguous migration set.
     """
     d = migrations_dir or _MIGRATIONS_DIR
     out: list[tuple[str, Path]] = []
     if not d.is_dir():
         return out
+    seen: dict[str, str] = {}
     for path in d.iterdir():
         m = _VERSION_RE.match(path.name)
         if m:
-            out.append((m.group(1), path))
+            version = m.group(1)
+            if version in seen:
+                raise ValueError(
+                    f"duplicate migration version {version!r}: "
+                    f"{seen[version]!r} and {path.name!r} share a version prefix; "
+                    "each migration must have a unique 4-digit version"
+                )
+            seen[version] = path.name
+            out.append((version, path))
     out.sort(key=lambda vp: vp[0])
     return out
 
@@ -90,16 +104,48 @@ def _ensure_ledger(conn) -> None:
     )
 
 
-def applied_versions(conn) -> list[str]:
-    """The versions recorded as applied, ascending. [] when unavailable."""
+def _ledger_missing(exc: Exception) -> bool:
+    """True when the error means the ledger table simply does not exist yet.
+
+    On a fresh DB the ledger is absent until _ensure_ledger creates it; reading it
+    then is a legitimate 'nothing applied', not a failure. Postgres raises
+    UndefinedTable (SQLSTATE 42P01); the hermetic fake never raises here. We match
+    narrowly so a genuine DB fault (Hole 4) is NOT mistaken for an empty ledger.
+    """
+    code = getattr(exc, "pgcode", None)
+    if code == "42P01":  # undefined_table
+        return True
+    text = str(exc).lower()
+    return (
+        "schema_migrations" in text
+        and ("does not exist" in text or "no such table" in text
+             or "undefinedtable" in text)
+    )
+
+
+def applied_versions(conn, *, strict: bool = False) -> list[str]:
+    """The versions recorded as applied, ascending. [] when the ledger is absent.
+
+    LEDGER INTEGRITY (Hole 4): a *genuinely broken* ledger read must NOT be
+    silently treated as 'nothing applied' — that would make migrate re-run the
+    entire history (catastrophic for non-idempotent SQL). Only a MISSING ledger
+    (fresh DB) softens to []. Any other error:
+      - strict=True (the migrate path) → re-raised, so migrate aborts loud.
+      - strict=False (the read-only status report) → logged, returns [].
+    """
     if conn is None:
         return []
     try:
         cur = conn.cursor()
         cur.execute("SELECT version FROM schema_migrations ORDER BY version ASC")
         rows = cur.fetchall() or []
-    except Exception as exc:  # ledger missing / DB hiccup — report nothing applied
-        logger.debug("migrations.applied_versions: %s", exc)
+    except Exception as exc:
+        if _ledger_missing(exc):
+            logger.debug("migrations.applied_versions: ledger absent: %s", exc)
+            return []
+        logger.error("migrations.applied_versions: ledger read failed: %s", exc)
+        if strict:
+            raise
         return []
     return [str(r[0]) for r in rows if r and r[0] is not None]
 
@@ -172,7 +218,33 @@ def migrate(
     except Exception:
         pass
 
-    done = set(applied_versions(conn))
+    # LEDGER INTEGRITY (Hole 4): read the ledger STRICTLY. A genuinely broken read
+    # aborts here instead of silently reporting [] and re-running the whole history.
+    try:
+        applied_now = applied_versions(conn, strict=True)
+    except Exception as exc:
+        logger.error("migrations.migrate: ledger read failed, aborting: %s", exc)
+        return {"applied": [], "already": [], "offline": False,
+                "exit_code": 1, "error": f"ledger read failed: {exc}"}
+    done = set(applied_now)
+
+    # ORDERING SAFETY (Hole 2): forward-only means history is applied in version
+    # order and NEVER back-filled out of order. If a pending migration sorts BEFORE
+    # the highest already-applied version (e.g. a late 0005 arriving after 0006/0007
+    # already landed on the live brain), refuse — applying it now would re-order
+    # schema relative to migrations already in effect (including the grandfather).
+    highest_applied = max(done) if done else None
+    if highest_applied is not None:
+        out_of_order = [v for v, _ in files
+                        if v not in done and v < highest_applied]
+        if out_of_order:
+            msg = (f"out-of-order migration(s) {out_of_order} sort before the "
+                   f"already-applied version {highest_applied!r}; forward-only "
+                   "runner refuses to apply history out of order")
+            logger.error("migrations.migrate: %s", msg)
+            return {"applied": [], "already": sorted(done), "offline": False,
+                    "exit_code": 1, "error": msg}
+
     applied: list[str] = []
     already: list[str] = []
 
