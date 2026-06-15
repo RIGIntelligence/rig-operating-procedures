@@ -1,38 +1,35 @@
-# HANDOFF — RIG Operating Procedures (standalone OP repo)
+# Session Handoff — 2026-06-15
 
-**Date:** 2026-06-14
-**Repo:** github.com/rodgemd1-lgtm/rig-operating-procedures · default branch `main`
-**Local:** `~/rig-ops` (→ origin = rig-operating-procedures repo)
-**Status:** Standalone OP surface, clean + live. 58 tests pass, 24/24 conformant, 3 live Supabase layers.
+**Goal:** Complete the v2 remaining seams: Argus ingestion engine + observability/weekly improvement cron, live against Supabase
+**Done-test:** rig ingest pulls corpus into rig_ops.* through the membrane; rig evolve-week seals ImprovementProofPackets from real run telemetry; both tested
+**Status:** MET ✓
 
-## WHAT THIS REPO IS
-The RIG Operating Procedure Standard v2 surface (`rig_ops`). The engine (`app_studio`) is a
-**dependency**, living in its own repo (`rig-app-studio`, default branch `engine-v2`). Install:
-`pip install -e ~/rig-operating-procedures` (the engine) then `pip install -e . --no-deps`.
+## What this repo is
+The RIG Operating Procedure Standard v2 surface (`rig_ops`), standalone. Engine (`app_studio`) is a
+dependency in its own repo `rig-app-studio` (default `engine-v2`). Install: `pip install -e ~/rig-operating-procedures` then `pip install -e . --no-deps`.
 
-## STATE (all pushed to main)
-- **24 procedures** (registry = single source of truth) — 6 builders + 18 authors. `rig list`.
-- **Components 5+6 LIVE on Supabase** (rig_ops.* schema, never touches public.*):
-  - vector store (documents→chunks→embeddings, pgvector HNSW + FTS, RLS) — `rig data-stack`
-  - GraphRAG (entities/relations, multi-hop, unified RetrievalScore) — `rig graph`
-  - L2 episodic + improvement log (ProofPacket-gated) — `rig improve`
-- **Conformance engine** (`rig conformance --strict` = CI gate) + **evolution loop** (self-heal ladder + +5x contract).
-- **Real embedder**: `RIG_EMBEDDER=openai` (text-embedding-3-small @384) proven; deterministic local default otherwise.
-- Surface: CLI `rig` + MCP (`rig_list/build/doctrine/conformance/data_stack/graph`). Cross-harness installer in tools/.
+## Committed / pushed (main @ 33c15dd)
+- **v2 fully operationalized on live Supabase.** Components 5+6 all live + tested (66 tests):
+  - data stack (vector, HNSW+FTS, RLS membrane) · GraphRAG (multi-hop, unified RetrievalScore) · L2 episodic + improvement log
+  - conformance engine (prime-law CI gate, 24/24) · evolution loop (self-heal ladder + +5x contract)
+  - **Argus ingestion** (`rig ingest`): membrane-gated corpus → chunks→embeddings + graph, idempotent, deadlock-resilient. Docs corpus ingested into `rig:doctrine`.
+  - **Observability + weekly cron** (`rig evolve-week`): per-run telemetry (0004) → metric pack → ImprovementProofPackets from real telemetry (proven 6x MET).
+  - **Real embedder**: `RIG_EMBEDDER=openai` (text-embedding-3-small @384) proven.
+- Surface: CLI `rig` (list/build/doctrine/conformance/retrofit/data-stack/graph/improve/ingest/evolve-week) + MCP (10 tools).
 
-## OPEN / PENDING
-- **Sentinel reconciliation (deferred — correct).** A concurrent process is building a `sentinel` QA
-  engine in the OTHER local dir `~/rig-operating-procedures` (on branch `mission/agentforge-1000x`). As of
-  2026-06-14 it is **uncommitted + half-built** (registry refs sentinel but no `rig_ops/sentinel.py`, no tests,
-  migration misplaced, in-flight shell panes + supabase edge fns). Clean `main` here is canonical (24 procs).
-  When that process commits a coherent sentinel (module + tests + migration in rig_ops/migrations/), bring it
-  in here as procedures 25-26, add specs, run installer. Do NOT pull the half-built snapshot.
-- **Remaining v2 seams (creds + Gate-D):** Argus live ingestion sources; observability (OTel/Langfuse) +
-  the weekly ImprovementProofPacket cron. The membrane + metric writer are built; need external wiring.
-- `pip install -e .` not run system-wide; use `python3 -m rig_ops.cli`.
+## Parked (nothing dropped silently)
+- **OS scheduler + OTel/Langfuse exporter** — `observability.run_weekly_all` is the cron body; point any
+  scheduler (cron/launchd/GH Action) at it. The OTel exporter is an additive hook on `record_run`. Needs a Gate-D for the scheduled job.
+- **Web/YouTube ingestion adapters** — `ingestion.web_source` / `youtube_source` are declared seams (raise NotImplementedError); wire a scraper/transcript fetch → yield SourceDoc. Filesystem adapter is live.
+- **Sentinel reconciliation** — concurrent process building a `sentinel` QA procedure in `~/rig-operating-procedures` (branch mission/agentforge-1000x), still uncommitted/half-built. Fold in as procedures 25-26 once it commits coherently. Do NOT pull the half-built snapshot.
+
+## The ONE next action
+Stand up the weekly cron: a launchd/cron entry (or GitHub Action) that runs
+`python3 -m rig_ops.cli evolve-week --this-week $(date +%F) --last-week <7 days ago>` every Monday —
+this turns the +5x improvement contract from "runnable" into "running unattended." (Gate-D: it's a scheduled job.)
 
 ## DO-NOT-REDO
-- Engine (app_studio) and surface (rig_ops) are SEPARATE repos now (split 2026-06-14, non-lossy). See memory `rig-repo-separation`. Don't recombine.
-- `agent-sentinel` in strategy-run.md / knowledge-immune-system.md = Susan's security agent (a worked-example role), NOT the sentinel QA procedure. Leave it.
-- registry.py is the single source of truth (CLI/MCP/installer read it). Keep fullstack.AUTHORING_ONLY in sync (a test enforces it).
-- Northstar pre-push gate is active; goal card locked. Re-verify after source changes: `northstar verify -- python3 -m pytest tests/ -q`.
+- Engine (app_studio) and surface (rig_ops) are SEPARATE repos (split 2026-06-14). See memory `rig-repo-separation`. Don't recombine.
+- registry.py = single source of truth (CLI/MCP/installer). Keep fullstack.AUTHORING_ONLY in sync (test-enforced).
+- ingestion idempotency MUST use provenance (not source) for gate_hash — matches data_stack.ingest. (Fixed this session.)
+- Northstar pre-push gate active; re-verify after source changes: `northstar verify -- python3 -m pytest tests/ -q`.
