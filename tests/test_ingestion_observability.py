@@ -27,11 +27,18 @@ class TestFilesystemAdapter(unittest.TestCase):
             self.assertEqual(len(docs), 2)  # empty skipped
             self.assertTrue(all(x.scope == "s" and x.provenance == "p" for x in docs))
 
-    def test_seams_raise(self):
-        with self.assertRaises(NotImplementedError):
-            list(ingestion.web_source())
-        with self.assertRaises(NotImplementedError):
-            list(ingestion.youtube_source())
+    def test_web_adapter_is_live_and_skips_dead_urls(self):
+        # web_source is no longer a seam — it's a live free (trafilatura) adapter. An unreachable
+        # host must be skipped (not raise), so a dead link never poisons the membrane.
+        docs = list(ingestion.web_source(
+            ["http://localhost:1/nope"], scope="s", provenance="p"))
+        self.assertEqual(docs, [])
+
+    def test_youtube_adapter_is_live_and_skips_bad_ids(self):
+        # youtube_source is live (youtube-transcript-api); a bogus video id is skipped, not fatal.
+        docs = list(ingestion.youtube_source(
+            ["___not_a_real_video_id___"], scope="s", provenance="p"))
+        self.assertEqual(docs, [])
 
 
 class TestFactorOrientation(unittest.TestCase):
