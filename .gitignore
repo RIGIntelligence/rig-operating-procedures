@@ -39,3 +39,9 @@ examples/**/.rig/
 
 # session visual proof board (regenerable)
 .proofboard/
+.next/
+build/
+venv/
+*.log
+.turbo/
+.cache/
