@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Sentinel runner host — POLL daemon (Hermes/Mac).
+  Claims queued runs from rig-sentinel Supabase and executes /sentinel-harness.
+
+  SECRET: the service-role key is NOT in this file. The poller loads SUPABASE_URL
+  + SUPABASE_SERVICE_ROLE_KEY from ~/.hermes/.env at start. Add them there:
+      SUPABASE_URL=https://oypilfwzbbwoaxkgyuey.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY=<rig-sentinel service_role key>
+
+  SAFE DEFAULT: SENTINEL_LIVE is unset => DRY-RUN (claims + seals, does NOT execute
+  the QA loop). Flip to "1" only when you want it to actually run Claude/Playwright.
+
+  INSTALL (Gate-D — local daemon that will spawn Claude sessions when LIVE):
+      cp deploy/launchd/com.rig.sentinel-runner.plist ~/Library/LaunchAgents/
+      launchctl load ~/Library/LaunchAgents/com.rig.sentinel-runner.plist
+  Verify the python at ProgramArguments has `requests` + this repo importable.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.rig.sentinel-runner</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3</string>
+    <string>-m</string>
+    <string>rig_ops.sentinel.poller</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>/Users/mikerodgers</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/mikerodgers/.local/bin</string>
+    <key>PYTHONPATH</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+    <!-- DRY-RUN by default. Set to "1" to actually execute the Sentinel QA loop. -->
+    <key>SENTINEL_LIVE</key><string>0</string>
+    <key>SENTINEL_POLL_INTERVAL</key><string>20</string>
+    <key>SENTINEL_WORKDIR</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key><false/>
+  </dict>
+  <key>StandardOutPath</key><string>/Users/mikerodgers/rig-operating-procedures/artifacts/sentinel-runner.log</string>
+  <key>StandardErrorPath</key><string>/Users/mikerodgers/rig-operating-procedures/artifacts/sentinel-runner.err.log</string>
+  <key>ThrottleInterval</key><integer>10</integer>
+</dict>
+</plist>

@@ -62,10 +62,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Read secrets BY REFERENCE — never inline a key.
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const RUNNER_INVOKE_URL = Deno.env.get("RUNNER_INVOKE_URL");
-  const RUNNER_SECRET = Deno.env.get("RUNNER_SHARED_SECRET");
 
-  if (!SUPABASE_URL || !SERVICE_KEY || !RUNNER_INVOKE_URL) {
+  if (!SUPABASE_URL || !SERVICE_KEY) {
     return json({ verdict: "error", error: "missing required env (set at Gate-D deploy)" }, 500);
   }
 
@@ -107,38 +105,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ run_id: running.run_id, verdict: "refused_overlap" });
   }
 
-  // 3. Open L1 working state, then invoke the runner host (heavy work off-function).
+  // 3. ENQUEUE (POLL model — chosen 2026-06-15). Insert a 'queued' L1 row; the
+  // runner-host poll daemon (rig_ops.sentinel.poller) claims it atomically via the
+  // sentinel_claim_run RPC and executes the Sentinel loop on the Mac. This function
+  // NEVER reaches into the runner host (no inbound exposure) and NEVER fabricates a
+  // verdict — the poller writes the APPEND-ONLY history row + seals the ProofPacket.
+  // Optionally lock intent first so the poller inherits the Goal Card.
+  let goalId: string | null = null;
+  if (body.goal && body.done_test) {
+    const { data: intent } = await supabase
+      .from("sentinel_intent")
+      .insert({ target: targetKey, target_id: target?.target_id ?? null, goal: body.goal, done_test: body.done_test })
+      .select("goal_id")
+      .single<{ goal_id: string }>();
+    goalId = intent?.goal_id ?? null;
+  }
+
   const { data: state, error: sErr } = await supabase
     .from("sentinel_run_state")
-    .insert({ target: targetKey, phase: "intake", status: "running" })
+    .insert({ target: targetKey, goal_id: goalId, phase: "intake", status: "queued" })
     .select("run_id")
     .single<{ run_id: string }>();
   if (sErr) return json({ verdict: "error", error: sErr.message }, 500);
 
-  try {
-    const resp = await fetch(RUNNER_INVOKE_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(RUNNER_SECRET ? { authorization: `Bearer ${RUNNER_SECRET}` } : {}),
-      },
-      body: JSON.stringify({
-        run_id: state.run_id,
-        target: targetKey,
-        goal: body.goal ?? null,
-        done_test: body.done_test ?? null,
-        gate_d: target?.gate_d ?? "none",
-      }),
-    });
-    const result = (await resp.json()) as RunResult;
-    // The runner host writes the APPEND-ONLY sentinel_run_history row + seals the
-    // ProofPacket. This function only relays — it never fabricates a verdict.
-    return json(result, resp.ok ? 200 : 502);
-  } catch (e) {
-    await supabase
-      .from("sentinel_run_state")
-      .update({ status: "stopped" })
-      .eq("run_id", state.run_id);
-    return json({ run_id: state.run_id, verdict: "error", error: String(e) }, 502);
-  }
+  return json({ run_id: state.run_id, verdict: "queued", target: targetKey });
 });
