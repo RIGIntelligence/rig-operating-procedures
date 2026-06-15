@@ -66,37 +66,54 @@ def _upsert_entity(cur, name: str, scope: str, provenance: str) -> str:
     return cur.fetchone()[0]
 
 
-def ingest_graph(conn, *, chunk_id: str, content: str, scope: str, provenance: str) -> dict:
+def ingest_graph(conn, *, chunk_id: str, content: str, scope: str, provenance: str,
+                 max_retries: int = 3) -> dict:
     """Extract entities + relations from a chunk, upsert into the graph, and link mentions to the
-    chunk (so a graph hop can later boost this chunk). Membrane-stamped. Returns counts."""
+    chunk (so a graph hop can later boost this chunk). Membrane-stamped. Returns counts.
+
+    Deadlock-resilient: concurrent writers updating the same relation edge can deadlock in Postgres;
+    on a deadlock/serialization error the transaction is rolled back and retried (the work is
+    idempotent — ON CONFLICT upserts — so a retry is safe)."""
     if not (chunk_id and scope and provenance):
         raise ValueError("ingest_graph requires chunk_id, scope, provenance")
+    import psycopg2  # type: ignore
+
     ents, rels = extract(content)
-    cur = conn.cursor()
-    name_to_id: dict[str, str] = {}
-    for name in ents:
-        eid = _upsert_entity(cur, name, scope, provenance)
-        name_to_id[name.lower()] = eid
-        cur.execute(
-            "INSERT INTO rig_ops.entity_mentions (entity_id, chunk_id, scope) VALUES (%s,%s,%s) "
-            "ON CONFLICT DO NOTHING", (eid, chunk_id, scope),
-        )
-    edge_count = 0
-    for src, rel, dst in rels:
-        sid = name_to_id.get(src.lower()) or _upsert_entity(cur, src, scope, provenance)
-        did = name_to_id.get(dst.lower()) or _upsert_entity(cur, dst, scope, provenance)
-        if sid == did:
-            continue
-        gate = gate_stamp(f"{src}|{rel}|{dst}", scope, provenance)
-        cur.execute(
-            "INSERT INTO rig_ops.relations (src, dst, rel, scope, provenance, gate_hash) "
-            "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (src, dst, rel, scope) "
-            "DO UPDATE SET weight = rig_ops.relations.weight + 1 ", (sid, did, rel, scope, provenance, gate),
-        )
-        edge_count += 1
-    conn.commit()
-    cur.close()
-    return {"entities": len(ents), "relations": edge_count}
+    for attempt in range(max_retries):
+        cur = conn.cursor()
+        try:
+            name_to_id: dict[str, str] = {}
+            for name in ents:
+                eid = _upsert_entity(cur, name, scope, provenance)
+                name_to_id[name.lower()] = eid
+                cur.execute(
+                    "INSERT INTO rig_ops.entity_mentions (entity_id, chunk_id, scope) VALUES (%s,%s,%s) "
+                    "ON CONFLICT DO NOTHING", (eid, chunk_id, scope),
+                )
+            edge_count = 0
+            # deterministic edge order reduces lock-cycle probability between concurrent writers
+            for src, rel, dst in sorted(rels):
+                sid = name_to_id.get(src.lower()) or _upsert_entity(cur, src, scope, provenance)
+                did = name_to_id.get(dst.lower()) or _upsert_entity(cur, dst, scope, provenance)
+                if sid == did:
+                    continue
+                gate = gate_stamp(f"{src}|{rel}|{dst}", scope, provenance)
+                cur.execute(
+                    "INSERT INTO rig_ops.relations (src, dst, rel, scope, provenance, gate_hash) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (src, dst, rel, scope) "
+                    "DO UPDATE SET weight = rig_ops.relations.weight + 1 ",
+                    (sid, did, rel, scope, provenance, gate),
+                )
+                edge_count += 1
+            conn.commit()
+            cur.close()
+            return {"entities": len(ents), "relations": edge_count}
+        except (psycopg2.errors.DeadlockDetected, psycopg2.errors.SerializationFailure):
+            conn.rollback()
+            cur.close()
+            if attempt == max_retries - 1:
+                raise
+    return {"entities": 0, "relations": 0}  # unreachable
 
 
 def neighbors(conn, entity_name: str, scope: str, hops: int = 2) -> list[dict]:

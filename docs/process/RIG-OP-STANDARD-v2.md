@@ -112,8 +112,9 @@ the cron at `evolution.seal_improvement`. No engine changes — the operational 
 - [x] **GraphRAG LIVE** — entities/relations/mentions, multi-hop traversal, unified RetrievalScore.
 - [x] **L2 episodic + improvement log LIVE** — ProofPacket-gated writes; ImprovementProofPackets persisted.
 - [x] **Vertical slice proven end-to-end against live Supabase** — conformance → graphrag → gate → proof → improvement.
-- [ ] Real embedder swap (production semantic recall) — local default works now.
-- [ ] Argus live ingestion sources + observability traces + weekly cron — **pending credentials + Gate-D**.
+- [x] Real embedder LIVE — `RIG_EMBEDDER=openai` (text-embedding-3-small @384) proven; local default otherwise.
+- [x] **Argus ingestion LIVE** — `rig ingest` / `ingestion.py`: membrane-gated corpus → documents→chunks→embeddings + graph, idempotent (gate_hash de-dup), deadlock-resilient graph writes. Filesystem adapter live; web/youtube are declared adapter seams.
+- [x] **Observability + weekly cron LIVE** — `observability.py` (+ 0004 telemetry): `record_run` captures per-run telemetry, `rig evolve-week` aggregates the metric pack across two weeks and seals ImprovementProofPackets from real telemetry (proven 6x MET). OS scheduler + OTel/Langfuse exporter are the only remaining wiring seams (point any cron at `run_weekly_all`).
 
 ---
 

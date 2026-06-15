@@ -137,6 +137,48 @@ def _cmd_improve(args) -> int:
         conn.close()
 
 
+def _cmd_ingest(args) -> int:
+    """Argus ingestion: pull a corpus into the live stack through the provenance membrane."""
+    import json as _json
+    from app_studio.db import get_conn
+    from . import ingestion, migrate
+    conn = get_conn()
+    if conn is None:
+        print(_json.dumps({"error": "no Supabase connection"})); return 1
+    try:
+        migrate.apply_all(conn)
+        r = ingestion.ingest_corpus(conn, args.root, scope=args.scope, provenance=args.provenance,
+                                    glob=args.glob, max_files=args.max_files,
+                                    build_graph=not args.no_graph)
+        print(_json.dumps(r, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def _cmd_evolve_week(args) -> int:
+    """Weekly +5x improvement cron: aggregate telemetry -> seal ImprovementProofPackets."""
+    import json as _json
+    from app_studio.db import get_conn
+    from . import observability as obs, migrate
+    conn = get_conn()
+    if conn is None:
+        print(_json.dumps({"error": "no Supabase connection"})); return 1
+    try:
+        migrate.apply_all(conn)
+        if args.procedure:
+            res = obs.run_weekly(conn, args.procedure, args.metric, args.this_week, args.last_week)
+            results = [res]
+        else:
+            results = obs.run_weekly_all(conn, args.this_week, args.last_week)
+        out = [{"procedure": r.procedure, "metric": r.primary_metric, "sealed": r.packet.summary(),
+                "met": r.packet.met, "redesign_flagged": r.flagged_for_redesign} for r in results]
+        print(_json.dumps({"weekly": out, "sealed_count": len(out)}, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def _cmd_retrofit(args) -> int:
     """Retrofit procedures to v2 — write a baseline conformant spec.yaml (json) per procedure to
     .rig/spec/<name>.json (Phases 8-12 made repeatable). This is SPEC conformance (declarations the
@@ -260,6 +302,22 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_imp.add_argument("--before", type=float, required=True)
     p_imp.add_argument("--after", type=float, required=True)
     p_imp.set_defaults(fn=_cmd_improve)
+
+    p_ing = sub.add_parser("ingest", help="Argus: ingest a corpus into the live stack (membrane-gated)")
+    p_ing.add_argument("root", help="corpus directory")
+    p_ing.add_argument("--scope", default="rig:doctrine")
+    p_ing.add_argument("--provenance", default="argus:filesystem")
+    p_ing.add_argument("--glob", default="**/*.md")
+    p_ing.add_argument("--max-files", type=int, default=None, dest="max_files")
+    p_ing.add_argument("--no-graph", action="store_true", help="skip graph extraction")
+    p_ing.set_defaults(fn=_cmd_ingest)
+
+    p_ew = sub.add_parser("evolve-week", help="weekly +5x improvement cron (telemetry -> ImprovementProofPackets)")
+    p_ew.add_argument("--procedure", default=None, help="one procedure, or omit for all with runs this week")
+    p_ew.add_argument("--metric", default="solve_rate")
+    p_ew.add_argument("--this-week", required=True, dest="this_week", help="ISO date, e.g. 2026-06-15")
+    p_ew.add_argument("--last-week", required=True, dest="last_week", help="ISO date, e.g. 2026-06-08")
+    p_ew.set_defaults(fn=_cmd_evolve_week)
 
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -141,6 +141,47 @@ def serve() -> None:
         finally:
             conn.close()
 
+    @server.tool()
+    def rig_ingest(root: str, scope: str = "rig:doctrine", provenance: str = "argus:filesystem") -> str:
+        """Argus ingestion (live): pull a filesystem corpus into the data stack through the
+        provenance membrane (documents->chunks->embeddings + graph). Idempotent. Returns counts."""
+        try:
+            from app_studio.db import get_conn
+            from . import ingestion, migrate
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+        conn = get_conn()
+        if conn is None:
+            return json.dumps({"error": "no Supabase connection"})
+        try:
+            migrate.apply_all(conn)
+            return json.dumps(ingestion.ingest_corpus(conn, root, scope=scope, provenance=provenance), indent=2)
+        finally:
+            conn.close()
+
+    @server.tool()
+    def rig_evolve_week(this_week: str, last_week: str, procedure: str = "", metric: str = "solve_rate") -> str:
+        """Weekly +5x improvement cron (live): aggregate run telemetry across two weeks and seal
+        ImprovementProofPackets. Omit procedure to run all with runs this week. Dates are ISO (YYYY-MM-DD)."""
+        try:
+            from app_studio.db import get_conn
+            from . import observability as obs, migrate
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+        conn = get_conn()
+        if conn is None:
+            return json.dumps({"error": "no Supabase connection"})
+        try:
+            migrate.apply_all(conn)
+            if procedure:
+                res = [obs.run_weekly(conn, procedure, metric, this_week, last_week)]
+            else:
+                res = obs.run_weekly_all(conn, this_week, last_week)
+            return json.dumps([{"procedure": r.procedure, "sealed": r.packet.summary(),
+                                "met": r.packet.met, "redesign_flagged": r.flagged_for_redesign} for r in res], indent=2)
+        finally:
+            conn.close()
+
     server.run()
 
 
