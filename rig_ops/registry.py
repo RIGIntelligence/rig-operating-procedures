@@ -96,6 +96,13 @@ PROCEDURES: tuple[Procedure, ...] = (
     Procedure("myelin-ledger", "author", None, f"{AE}/intelligence/coinvent-50-design.md",
               ".claude/commands/myelin-ledger.md",
               "Insulate memories that change outcomes (faster recall), prune zero-effect ones (ProofPacket-gated)."),
+    # ---- QA / verification (continuous proof engine) ----
+    Procedure("sentinel", "author", None, f"{AE}/build-cards/bc-sentinel.md",
+              ".claude/commands/sentinel.md",
+              "Continuous-QA proof engine (Ito interception x TestSprite self-heal): exercise impacted flows, classify bug|flake|drift, heal-but-never-hide, seal a proof artifact, gate the merge."),
+    Procedure("sentinel-harness", "author", None, f"{AE}/build-cards/bc-sentinel.md",
+              ".claude/commands/sentinel-harness.md",
+              "Goal-locked converge loop around /sentinel: lock a Goal Card, run until the done-test is proven (verified, not counted) or caps/STOP-gates fire. Backs the 4-layer memory in 0008_sentinel_memory.sql."),
 )
 
 _BY_NAME = {p.name: p for p in PROCEDURES}

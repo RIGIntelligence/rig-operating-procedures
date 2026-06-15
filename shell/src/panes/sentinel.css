@@ -1,0 +1,148 @@
+/* sentinel.css — Sentinel continuous-QA pane skin.
+   Per ECC web rules + the shell convention: NO hardcoded palette. Every colour
+   is an existing lens token (--green / --amber / --red / --ink-* / --bg-* /
+   --line), inherited from the [data-lens] skin on the pane. Animations reuse the
+   compositor-only keyframes declared in shared.css (rig-spin / rig-pulse) and are
+   suppressed under prefers-reduced-motion by the shared.css media query. */
+
+.sentinel-pane {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--pane-bg, var(--bg-1));
+}
+
+.sentinel {
+  display: flex;
+  flex-direction: column;
+}
+
+/* headline reuses the .statusstrip primitives; no override needed beyond layout */
+.sentinel-headline {
+  flex-wrap: wrap;
+}
+/* .statusstrip defines .led.g / .led.a / .led.idle — add the red (not_met) LED
+   the verdict mapping needs, scoped to this pane so no global token is touched */
+.sentinel-headline .led.r {
+  background: var(--red);
+  animation: rig-pulse 1.4s infinite;
+}
+
+/* ── verdict pill ─────────────────────────────────────────────────────────── */
+.verdict {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.6px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  white-space: nowrap;
+}
+.verdict.g {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 40%, transparent);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.verdict.r {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 40%, transparent);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+}
+.verdict.a {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 40%, transparent);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.verdict.idle {
+  color: var(--ink-3);
+}
+
+/* ── runs table (CSS grid, role=table for a11y) ───────────────────────────── */
+.sentinel-table {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.sentinel-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.6fr) max-content repeat(4, 52px) max-content;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-bottom: 1px solid var(--line);
+}
+.sentinel-row .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-1);
+}
+.sentinel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-size: 9.5px;
+  background: var(--bg-2, var(--bg-1));
+  border-bottom: 1px solid var(--line-2);
+}
+.sentinel-row .target {
+  color: var(--ink-0);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a guard violation is a hard fail — flag the whole row + the guard cell */
+.sentinel-row.guard-violated {
+  background: color-mix(in srgb, var(--red) 7%, transparent);
+}
+.sentinel-row .guard.hard-fail {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* ── proof seal badge ─────────────────────────────────────────────────────── */
+.proof-badge {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+}
+.proof-badge.sealed {
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.proof-badge.unsealed {
+  color: var(--ink-3);
+  border: 1px dashed var(--line-2);
+}
+
+/* ── loading / error affordances (lean on the shared .no-run primitive) ───── */
+.sentinel-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.sentinel-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--amber);
+  animation: rig-spin 0.7s linear infinite;
+}
+.sentinel-error {
+  color: var(--red);
+}
+.sentinel-error-detail {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 11px;
+}

@@ -25,6 +25,7 @@ import {
   buildGuidedTrustExport,
   downloadExport,
 } from "./export/guidedTrustExport";
+import { SentinelPane } from "./panes/SentinelPane";
 
 const SAMPLE_RUN_URL = "./sample-run.jsonl";
 /** Replay advances one seq per tick; ~140ms feels like a live build streaming. */
@@ -164,6 +165,10 @@ export function App() {
             onFocusDecision={setFocusDecisionId}
           />
         )}
+        {/* Sentinel — a separate LIVE QA feed (Supabase), not part of the
+            replayed event log. Reads its own source; degrades to a
+            "not connected" empty state when the backend isn't configured. */}
+        <SentinelPane />
       </div>
     </div>
   );
