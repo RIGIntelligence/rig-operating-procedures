@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Sentinel PR scout — no-app auto-trigger. Every StartInterval, lists open PRs via
+  the operator's `gh` auth and enqueues new/updated ones; the poll daemon runs them.
+
+  GUARDRAILS (never flood a live daemon):
+    SENTINEL_SCOUT_MAX_ENQUEUE  per-cycle cap on new runs (default 3).
+    SENTINEL_SCOUT_SINCE        ISO time; ignore PRs updated before it. Set to the
+                                install time to skip an existing backlog (forward-only).
+    SENTINEL_SCOUT_RECENCY_DAYS only scan repos pushed within N days (default 120).
+
+  Creds: SENTINEL_SUPABASE_* from ~/.hermes/.env (same as the poller).
+  INSTALL (localize REPLACE_ME + set SINCE), then:
+    cp deploy/launchd/com.rig.sentinel-scout.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.rig.sentinel-scout.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.rig.sentinel-scout</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3</string>
+    <string>-m</string>
+    <string>rig_ops.sentinel.scout</string>
+    <string>--once</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/REPLACE_ME/rig-operating-procedures</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>/Users/REPLACE_ME</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/REPLACE_ME/.local/bin</string>
+    <key>PYTHONPATH</key><string>/Users/REPLACE_ME/rig-operating-procedures</string>
+    <key>SENTINEL_SCOUT_MAX_ENQUEUE</key><string>3</string>
+    <key>SENTINEL_SCOUT_SINCE</key><string>REPLACE_WITH_INSTALL_TIME_ISO</string>
+  </dict>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/Users/REPLACE_ME/rig-operating-procedures/artifacts/sentinel-scout.log</string>
+  <key>StandardErrorPath</key><string>/Users/REPLACE_ME/rig-operating-procedures/artifacts/sentinel-scout.err.log</string>
+</dict>
+</plist>
