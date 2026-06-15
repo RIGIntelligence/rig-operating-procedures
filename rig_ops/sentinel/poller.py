@@ -12,7 +12,7 @@ cloud never reaches into the Mac.
     python -m rig_ops.sentinel.poller --once     # one cycle (testing)
 
 Required env (host only — NEVER in FE/repo):
-    SUPABASE_URL                 https://oypilfwzbbwoaxkgyuey.supabase.co
+    SUPABASE_URL                 https://<your-project>.supabase.co
     SUPABASE_SERVICE_ROLE_KEY    service-role key (writes + claim RPC)
 Optional:
     SENTINEL_LIVE=1              actually execute the QA loop (default 0 = DRY-RUN)
@@ -42,9 +42,12 @@ import requests
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_EXEC = 'claude -p "/sentinel-harness \\"{goal}\\" {target} --max-iters 3"'
-# rig-sentinel Supabase URL is NOT secret — hard-default so the poller can never
-# accidentally pick up a different project's SUPABASE_URL from the shared vault.
-DEFAULT_SUPABASE_URL = "https://oypilfwzbbwoaxkgyuey.supabase.co"
+# rig-sentinel Supabase URL is NOT secret, but it is project-specific. Provide it via
+# $SENTINEL_SUPABASE_URL (preferred) or $SENTINEL_DEFAULT_SUPABASE_URL so the poller
+# never accidentally picks up a different project's SUPABASE_URL from the shared vault.
+DEFAULT_SUPABASE_URL = os.environ.get(
+    "SENTINEL_DEFAULT_SUPABASE_URL", "https://<your-project>.supabase.co"
+)
 _STOP = False
 
 
@@ -53,7 +56,7 @@ def _load_dotenv() -> None:
     service-role key lives in the vault (never in the plist), and so we never
     collide with a different project's bare SUPABASE_URL/SUPABASE_SERVICE_KEY that
     may already be in the shared vault. Add to ~/.hermes/.env:
-        SENTINEL_SUPABASE_URL=https://oypilfwzbbwoaxkgyuey.supabase.co   (optional)
+        SENTINEL_SUPABASE_URL=https://<your-project>.supabase.co   (optional)
         SENTINEL_SUPABASE_SERVICE_ROLE_KEY=<rig-sentinel service_role key>  (required)
     """
     path = Path.home() / ".hermes" / ".env"

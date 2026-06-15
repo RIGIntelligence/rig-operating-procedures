@@ -15,7 +15,7 @@ superseded for the energy/engine/enforcement scope.
 ## Why the triage was overridden (what changed)
 The triage judged the **markdown cards** and reasonably flagged the energy/40-engine/sigma layer as
 theater. Two of its three objections are now answerable:
-1. **"40 engines = metaphors with no formulas / cargo-cult."** The repos `rodgemd1-lgtm/rig-deviator`
+1. **"40 engines = metaphors with no formulas / cargo-cult."** The repos `your-org/rig-deviator`
    and `rig-deviate-engines` contain **real engine code, a working scorer, and non-vacuous tests** —
    the objection was about the prose, not the code.
 2. **"±20σ/±30σ sigma bands = arbitrary."** The new **JEPA Energy Gate Calibration v2** card replaces

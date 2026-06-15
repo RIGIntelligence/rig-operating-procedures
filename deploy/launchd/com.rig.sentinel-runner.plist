@@ -6,7 +6,7 @@
 
   SECRET: the service-role key is NOT in this file. The poller loads SUPABASE_URL
   + SUPABASE_SERVICE_ROLE_KEY from ~/.hermes/.env at start. Add them there:
-      SUPABASE_URL=https://oypilfwzbbwoaxkgyuey.supabase.co
+      SUPABASE_URL=https://<your-project>.supabase.co
       SUPABASE_SERVICE_ROLE_KEY=<rig-sentinel service_role key>
 
   SAFE DEFAULT: SENTINEL_LIVE is unset => DRY-RUN (claims + seals, does NOT execute
@@ -26,24 +26,24 @@
     <string>-m</string>
     <string>rig_ops.sentinel.poller</string>
   </array>
-  <key>WorkingDirectory</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+  <key>WorkingDirectory</key><string>/Users/REPLACE_ME/rig-operating-procedures</string>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>HOME</key><string>/Users/mikerodgers</string>
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/mikerodgers/.local/bin</string>
-    <key>PYTHONPATH</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+    <key>HOME</key><string>/Users/REPLACE_ME</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/REPLACE_ME/.local/bin</string>
+    <key>PYTHONPATH</key><string>/Users/REPLACE_ME/rig-operating-procedures</string>
     <!-- DRY-RUN by default. Set to "1" to actually execute the Sentinel QA loop. -->
     <key>SENTINEL_LIVE</key><string>0</string>
     <key>SENTINEL_POLL_INTERVAL</key><string>20</string>
-    <key>SENTINEL_WORKDIR</key><string>/Users/mikerodgers/rig-operating-procedures</string>
+    <key>SENTINEL_WORKDIR</key><string>/Users/REPLACE_ME/rig-operating-procedures</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key>
   <dict>
     <key>SuccessfulExit</key><false/>
   </dict>
-  <key>StandardOutPath</key><string>/Users/mikerodgers/rig-operating-procedures/artifacts/sentinel-runner.log</string>
-  <key>StandardErrorPath</key><string>/Users/mikerodgers/rig-operating-procedures/artifacts/sentinel-runner.err.log</string>
+  <key>StandardOutPath</key><string>/Users/REPLACE_ME/rig-operating-procedures/artifacts/sentinel-runner.log</string>
+  <key>StandardErrorPath</key><string>/Users/REPLACE_ME/rig-operating-procedures/artifacts/sentinel-runner.err.log</string>
   <key>ThrottleInterval</key><integer>10</integer>
 </dict>
 </plist>

@@ -180,7 +180,7 @@ looseness. P1 is the schema floor everything else stands on. Needs nothing; unbl
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && python3 -m app_studio.regression.run_all
+cd /Users/REPLACE_ME/rig-app-studio && python3 -m app_studio.regression.run_all
 # MUST print "8/8 real tests pass", coverage_floor_ok: true, and exit 0
 ```
 > **AUTO.** The suite already runs green at 6/6 (verified: exit 0). P1 adds two real tests and
@@ -264,7 +264,7 @@ FIRST** — it is the substrate the other archetypes consume over the OpenAPI se
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 python3 -m app_studio build --archetype A1_BACKEND --spec "$(python3 -c 'import json;print(json.load(open("app_studio/data/examples/a1-notes-api.json"))["spec"])')" --out /tmp/a1-proof && \
 python3 -m app_studio.regression.run_all
 # MUST: emit /tmp/a1-proof/openapi.json, "9/9 real tests pass", exit 0
@@ -347,7 +347,7 @@ Unblocks P4 (each archetype must pass this backbone) and P5/P6 (operate/deploy o
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 python3 -m app_studio.dod.done --archetype A1_BACKEND --spec-file app_studio/data/examples/a1-notes-api.json --out /tmp/a1-dod && \
 python3 -c "import json;d=json.load(open('/tmp/a1-dod/proofpacket.json'));assert d['done'] is True and d['artifact_sha256'] and all(d['gates'].values()),d;print('DoD PASS',d['gates'])" && \
 python3 -m app_studio.regression.run_all
@@ -473,7 +473,7 @@ P6 (a deploy path per archetype) and P7 (the shell renders all four).
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 for A in A4_SAAS A3_AUTOMATION A2_AI_PRODUCT; do f=$(echo $A | tr 'A-Z_' 'a-z-'); \
   python3 -m app_studio.dod.done --archetype $A --spec-file app_studio/data/examples/${f}.json --out /tmp/${A}-dod || exit 1; \
   python3 -c "import json;d=json.load(open('/tmp/${A}-dod/proofpacket.json'));assert d['done'],('${A}',d)"; \
@@ -533,7 +533,7 @@ adapter is born disarmed. Needs P3 (DoD must be green before anything is armable
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 python3 -m app_studio operate deploy --dry-run --run dummy && \
 ( python3 -m app_studio operate deploy --run dummy; test $? -ne 0 ) && \
 python3 -m app_studio.regression.run_all
@@ -578,7 +578,7 @@ arm gate). Unblocks nothing downstream except real shipping (the KPI-1 endgame).
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 python3 -m app_studio deploy build-image --archetype A1_BACKEND --spec-file app_studio/data/examples/a1-notes-api.json --out /tmp/a1-deploy --dry-run && \
 test -f /tmp/a1-deploy/docker-compose.yml && \
 ( python3 -m app_studio deploy release --adapter fly --run dummy; test $? -ne 0 ) && \
@@ -637,7 +637,7 @@ events to render) and ≥1 archetype (P2 substrate, ideally + an A2 AI-product r
 
 **Proof gate (exact command):**
 ```bash
-cd /Users/mikerodgers/rig-app-studio && \
+cd /Users/REPLACE_ME/rig-app-studio && \
 python3 -m app_studio.dod.done --archetype A1_BACKEND --spec-file app_studio/data/examples/a1-notes-api.json --out /tmp/a1-stream --emit-events /tmp/a1-stream/events.jsonl && \
 python3 -m app_studio.runtime.replay /tmp/a1-stream/events.jsonl > /tmp/r1.txt && \
 python3 -m app_studio.runtime.replay /tmp/a1-stream/events.jsonl > /tmp/r2.txt && \

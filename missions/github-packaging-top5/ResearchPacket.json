@@ -4,7 +4,7 @@
   "claims": [
     {
       "claim": "Rodgemd1-lgtm GitHub org contains ~100 repos; 5 public repos are immediately packageable as paid products and 1 public capability is suitable as a free lead magnet without any visibility changes.",
-      "source": "gh repo list rodgemd1-lgtm --limit 100 --json name,description,primaryLanguage,stargazerCount,forkCount,updatedAt,pushedAt,url,isPrivate,isArchived (run 2026-06-14)",
+      "source": "gh repo list your-org --limit 100 --json name,description,primaryLanguage,stargazerCount,forkCount,updatedAt,pushedAt,url,isPrivate,isArchived (run 2026-06-14)",
       "confidence": 0.95
     },
     {

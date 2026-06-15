@@ -1,7 +1,7 @@
 # RIG App Studio 1000x — Completion Plan (PRP)
 
 **Date:** 2026-06-09
-**Repo:** `~/rig-operating-procedures` · branch `feat/rig-operating-procedures` · origin `rodgemd1-lgtm/rig-operating-procedures`
+**Repo:** `~/rig-operating-procedures` · branch `feat/rig-operating-procedures` · origin `your-org/rig-operating-procedures`
 **Build card:** `cards/app-studio.card.md` (RIG-APP-STUDIO-1000X) — this plan closes its Definition of Done.
 **Backlog source:** `docs/capability-gap-backlog.md`
 **Executor:** Sonnet 4.6 session. One-pass confidence: 8/10.

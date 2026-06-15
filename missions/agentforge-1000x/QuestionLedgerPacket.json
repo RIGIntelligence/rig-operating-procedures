@@ -12,7 +12,7 @@
       "answers": [
         "Master plan only \u2014 full IQRSQPI, no build code this session. Rejected: building substrate/app/swarms today (four-product drift risk).",
         "Local-first app + Supabase ACTIVE brain: Supabase is not passive storage \u2014 Edge Functions + pg_cron run scrape/ingest jobs server-side 24/7. Rejected: fully hosted SaaS (breaks Local/LAN-first doctrine); fully local DB (no always-on shared brain).",
-        "Three named source classes only: (1) GitHub agent ecosystem \u2014 top-starred agent/subagent/workflow repos + curated awesome-lists (Claude Code subagents, CrewAI, LangGraph, swarm frameworks); (2) all rodgemd1-lgtm repos indexed for agents/skills/workflows/doctrines; (3) the 122 Recall export docs seeded as doctrine corpus. Tribal/industry knowledge deferred to Phase 2 with its own grilled source list."
+        "Three named source classes only: (1) GitHub agent ecosystem \u2014 top-starred agent/subagent/workflow repos + curated awesome-lists (Claude Code subagents, CrewAI, LangGraph, swarm frameworks); (2) all your-org repos indexed for agents/skills/workflows/doctrines; (3) the 122 Recall export docs seeded as doctrine corpus. Tribal/industry knowledge deferred to Phase 2 with its own grilled source list."
       ]
     },
     {

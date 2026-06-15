@@ -25,8 +25,8 @@ class CorpusSource:
 # ── shared repo-spec parsing (ONE parser for both `corpus build` + `corpus fill`)
 
 # The default GitHub org whose LOCAL clones are auto-discovered when no explicit
-# --repos is given. Mike's own vetted work lives under this org.
-DEFAULT_OWN_ORG = "rodgemd1-lgtm"
+# --repos is given. Set $RIG_OWN_ORG to point auto-discovery at your own org.
+DEFAULT_OWN_ORG = os.environ.get("RIG_OWN_ORG", "your-github-org")
 
 
 def parse_repo_specs(spec: str) -> tuple[list[tuple[str, str]], list[str]]:
@@ -63,7 +63,7 @@ def auto_discover_repos(home: str, org: str = DEFAULT_OWN_ORG) -> list[tuple[str
     """Discover LOCAL git clones under ``home`` whose origin points at ``org``.
 
     Scans the immediate children of ``home`` for directories containing a
-    ``.git`` and an origin remote that mentions ``org`` (Mike's GitHub org), then
+    ``.git`` and an origin remote that mentions ``org`` (your GitHub org), then
     applies the secrets denylist via parse_repo_specs so rig-secrets / RIG-Vault
     are excluded. Offline-safe and read-only: it only reads ``.git/config`` text,
     never runs git, never writes. Returns ``[(basename, path), ...]``.

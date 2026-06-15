@@ -19,7 +19,7 @@
     },
     {
       "claim": "AgentForge core is reusable as the swarm-spec substrate today: graph IR with BMS modes, gates, SOPs, IO ports and nothing Claude-specific; 72 workflows / 685 nodes / 337 SOPs / 143 ProofPackets on disk; HMAC-signed hash-chained proof ledger already implemented.",
-      "source": "Local audit of /Users/mikerodgers/agentforge (core/src/agentforge/graph/models.py)",
+      "source": "Local audit of /Users/REPLACE_ME/agentforge (core/src/agentforge/graph/models.py)",
       "confidence": 0.95
     },
     {
@@ -48,8 +48,8 @@
       "confidence": 0.92
     },
     {
-      "claim": "Supabase-side jobs (pg_cron + Edge Functions via pg_net) can only reach public/network sources; the own-repo indexer needs a scheduled LOCAL worker because 69 of 107 rodgemd1-lgtm repos are private and 7 of the top-10 priority repos must be read from the 62 local clones \u2014 a two-lane job architecture is required.",
-      "source": "GitHub inventory audit (gh repo list rodgemd1-lgtm); workflow critique HIGH-1",
+      "claim": "Supabase-side jobs (pg_cron + Edge Functions via pg_net) can only reach public/network sources; the own-repo indexer needs a scheduled LOCAL worker because 69 of 107 your-org repos are private and 7 of the top-10 priority repos must be read from the 62 local clones \u2014 a two-lane job architecture is required.",
+      "source": "GitHub inventory audit (gh repo list your-org); workflow critique HIGH-1",
       "confidence": 0.9
     },
     {

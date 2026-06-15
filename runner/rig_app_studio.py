@@ -12,6 +12,7 @@ via `python -m services.rig_commands._codegen <slug>`.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -25,8 +26,18 @@ from services.rig_commands._runner import (
 SLUG = "rig-app-studio"
 ARCHETYPE = "studio"
 DESCRIPTION = 'Build or repair applications using RIG App Studio with coding, testing, UI, and deployment gates.'
-RUNS_DIR = Path.home() / "Desktop/Startup-Intelligence-OS/artifacts/rig-studio-review/runs/rig-app-studio"
-V3_CLI = Path('/Users/mikerodgers/Desktop/Startup-Intelligence-OS/artifacts/rig_engines_v3/cli.py')
+# Monorepo-only glue: these paths point into the Startup-Intelligence-OS runner tree.
+# Override via $RIG_RUNS_DIR / $RIG_V3_CLI_PATH; defaults are relative to $HOME so no
+# absolute user path is hardcoded. This module is not importable standalone (it imports
+# services.rig_commands above) — for standalone use, run `python -m app_studio build`.
+RUNS_DIR = Path(os.environ.get(
+    "RIG_RUNS_DIR",
+    str(Path.home() / "Startup-Intelligence-OS/artifacts/rig-studio-review/runs/rig-app-studio"),
+))
+V3_CLI = Path(os.environ.get(
+    "RIG_V3_CLI_PATH",
+    str(Path.home() / "Startup-Intelligence-OS/artifacts/rig_engines_v3/cli.py"),
+))
 
 import json as _json
 from services.rig_commands import _hermes_swarm

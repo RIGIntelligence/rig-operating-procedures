@@ -20,7 +20,9 @@ import sys
 from pathlib import Path
 
 HOME = Path.home()
-REPO = Path("/Users/mikerodgers/rig-operating-procedures")
+# Repo root resolved relative to this file (tools/install_cross_harness.py) so the
+# installer works from any clone location; override with $RIG_REPO if needed.
+REPO = Path(os.environ.get("RIG_REPO", str(Path(__file__).resolve().parent.parent)))
 sys.path.insert(0, str(REPO))
 from rig_ops import registry as _registry  # noqa: E402  single source of truth for the catalog
 CMD_SRC = REPO / ".claude" / "commands"

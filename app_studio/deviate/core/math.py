@@ -1,8 +1,7 @@
 """deviate/core/math.py — DES core math primitives (Phase 7).
 
-Faithful port of the Deviate Engine System core (Master Build Card §2, reference impl in
-rodgemd1-lgtm/rig-deviator/core). Consolidated into one module (Anchor Gate-5 consolidate-don't-
-proliferate) rather than seven tiny files; every formula is verbatim to the card.
+Faithful port of the Deviate Engine System core (Master Build Card §2). Consolidated into
+one module rather than seven tiny files; every formula is verbatim to the card.
 
   RobustMADZ = 0.6745 · (score − median(baseline)) / rawMAD      (§2.1, MAD-floored)
   SigmaScore = 0.3·structural + 0.7·behavior                     (§2.2, patent trigger ≥5σ)

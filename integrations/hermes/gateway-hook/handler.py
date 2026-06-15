@@ -9,7 +9,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-_REPO = "/Users/mikerodgers/rig-app-studio"
+import os
+
+# Repo root for importing app_studio; resolved relative to this file
+# (integrations/hermes/gateway-hook/handler.py) so the hook works from any clone.
+# Override with $RIG_REPO if the hook lives outside the repo tree.
+_REPO = os.environ.get("RIG_REPO", str(Path(__file__).resolve().parents[3]))
 _LOG = Path.home() / ".hermes" / "hooks" / "rig-op-scorer" / "scores.jsonl"
 
 

@@ -8,7 +8,7 @@ Persona Evidence Substrate card, "Ingestion pipeline (provenance-clean)":
 
 This is the pure-Python spine: it turns a raw artifact into sourced, scope-bound Claims in an
 EvidenceStore so that downstream recall is grounded by construction. The heavy parts (real
-embeddings, vector/graph DBs, 5TB QNAP) plug in behind `embed_fn` / EvidenceStore — adopt later.
+embeddings, vector/graph DBs, enterprise storage) plug in behind `embed_fn` / EvidenceStore — adopt later.
 
 The membrane law: we read a controlled copy of the source bytes and never write back to the
 source; the source's own sha256 is the provenance anchor. No chunk enters the store unsourced.

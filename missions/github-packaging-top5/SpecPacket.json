@@ -35,7 +35,7 @@
     {
       "id": "public-repo-grounding",
       "statement": "Every named paid product corresponds to a real public repo that exists today; no private repo is misrepresented as public product.",
-      "verifyCommand": "gh repo view rodgemd1-lgtm/rig-operating-procedures --json isPrivate && gh repo view rodgemd1-lgtm/rigforge-deterministic-platform --json isPrivate && gh repo view rodgemd1-lgtm/rig-prediction-studio --json isPrivate && gh repo view rodgemd1-lgtm/RIG-AI-Engineering --json isPrivate && gh repo view rodgemd1-lgtm/strategy-studio --json isPrivate"
+      "verifyCommand": "gh repo view your-org/rig-operating-procedures --json isPrivate && gh repo view your-org/rigforge-deterministic-platform --json isPrivate && gh repo view your-org/rig-prediction-studio --json isPrivate && gh repo view your-org/RIG-AI-Engineering --json isPrivate && gh repo view your-org/strategy-studio --json isPrivate"
     },
     {
       "id": "strategy-harness-completeness",

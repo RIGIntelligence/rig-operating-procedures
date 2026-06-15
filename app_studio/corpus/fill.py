@@ -314,7 +314,7 @@ def cli_sources(conn, *, archetypes=None, repos=None, agent_roots=None) -> list[
         Offline-safe by construction: no network, read-only on the clones, and the
         rig-secrets / RIG-Vault HARD-BLOCK fires inside the indexer BEFORE any file
         is read. Repos come from the explicit `repos` spec (name=path,...) or, when
-        none is given, auto-discovery of rodgemd1-lgtm clones under $HOME. Returns
+        none is given, auto-discovery of your own org's clones under $HOME. Returns
         [] when there is nothing to index (the safe default).
         """
         from ..scrapers.registry import parse_repo_specs, auto_discover_repos

@@ -4,7 +4,7 @@
   "checks": [
     {
       "id": "green-public-repo-grounding",
-      "command": "gh repo view rodgemd1-lgtm/rig-operating-procedures --json isPrivate && gh repo view rodgemd1-lgtm/rigforge-deterministic-platform --json isPrivate && gh repo view rodgemd1-lgtm/rig-prediction-studio --json isPrivate && gh repo view rodgemd1-lgtm/RIG-AI-Engineering --json isPrivate && gh repo view rodgemd1-lgtm/strategy-studio --json isPrivate",
+      "command": "gh repo view your-org/rig-operating-procedures --json isPrivate && gh repo view your-org/rigforge-deterministic-platform --json isPrivate && gh repo view your-org/rig-prediction-studio --json isPrivate && gh repo view your-org/RIG-AI-Engineering --json isPrivate && gh repo view your-org/strategy-studio --json isPrivate",
       "expected": "exit 0: all 5 selected repos report isPrivate:false"
     },
     {

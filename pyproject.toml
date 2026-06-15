@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "RIG Operating Procedures — governed app generator + process/enforcement OS: deterministic spec→app generator with packet-chain enforcement, Calibration-v2 energy gates, and a slash-command control surface (lane D3-RIG-APP-STUDIO-V1)."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "RIG" }]
 dependencies = [
     "pydantic>=2.5",

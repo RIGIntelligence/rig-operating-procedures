@@ -1,6 +1,6 @@
 // supabase/functions/sentinel-runner/index.ts
 //
-// DEPLOYED to rig-sentinel (oypilfwzbbwoaxkgyuey) 2026-06-15 via Gate-D
+// DEPLOYED to your rig-sentinel Supabase project via Gate-D
 // (verify_jwt=true). This file is kept byte-equivalent to the deployed source.
 //
 // Sentinel enqueue front-door (POLL model). Inserts a 'queued' sentinel_run_state
