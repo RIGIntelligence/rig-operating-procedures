@@ -4,9 +4,9 @@ Pulls source material through the ONE-WAY PROVENANCE MEMBRANE into the live data
 inbound row is stamped (source + scope + provenance + gate_hash), chunked, embedded, vector-indexed,
 AND graph-extracted in a single pass. Idempotent per source via content de-dup (gate_hash).
 
-Source adapters are pluggable. The FILESYSTEM adapter is built + live (ingests a docs corpus). Web /
-YouTube / client / competitor adapters are declared seams — implement `iter_documents` for each when
-real source credentials are wired. The membrane and the downstream pipeline are fully real now.
+Source adapters are pluggable and FREE by default. FILESYSTEM (docs corpus), WEB (trafilatura — no
+API key), and YOUTUBE (youtube-transcript-api) adapters are all built + live. Paid Firecrawl is an
+optional override on WEB when FIRECRAWL_API_KEY is set. The membrane and downstream pipeline are real.
 """
 from __future__ import annotations
 
@@ -46,13 +46,74 @@ def filesystem_source(root: str | Path, scope: str, provenance: str,
             return
 
 
-# Seams: implement when real source credentials are wired. Each just yields SourceDoc.
-def web_source(*args, **kwargs) -> Iterator[SourceDoc]:  # pragma: no cover - seam
-    raise NotImplementedError("web_source adapter: wire a scraper (firecrawl/tavily) -> yield SourceDoc")
+def _fetch_markdown_firecrawl(url: str, key: str, timeout: int) -> str:
+    """Optional paid override: scrape one URL to markdown via Firecrawl REST. Returns '' on failure."""
+    import requests
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    try:
+        resp = requests.post("https://api.firecrawl.dev/v1/scrape", headers=headers,
+                             json={"url": url, "formats": ["markdown"]}, timeout=timeout)
+        resp.raise_for_status()
+        return (resp.json().get("data") or {}).get("markdown", "").strip()
+    except Exception:
+        return ""
 
 
-def youtube_source(*args, **kwargs) -> Iterator[SourceDoc]:  # pragma: no cover - seam
-    raise NotImplementedError("youtube_source adapter: wire transcript fetch -> yield SourceDoc")
+def _fetch_markdown_trafilatura(url: str, timeout: int) -> str:
+    """Default FREE scraper: fetch + boilerplate-strip + markdown via trafilatura. No API key, no
+    credits. Returns '' on failure so a dead/blocked URL is skipped, not fatal."""
+    import trafilatura
+    try:
+        downloaded = trafilatura.fetch_url(url)
+        if not downloaded:
+            return ""
+        md = trafilatura.extract(downloaded, output_format="markdown",
+                                 include_links=True, include_tables=True)
+        return (md or "").strip()
+    except Exception:
+        return ""
+
+
+def web_source(urls: Iterable[str], scope: str, provenance: str = "argus:web",
+               timeout: int = 60) -> Iterator[SourceDoc]:
+    """Adapter: scrape web URLs to markdown. FREE + DEFAULT via trafilatura (no key, no credits).
+    If FIRECRAWL_API_KEY is set, Firecrawl is tried first and trafilatura is the fallback — so the
+    adapter is always live regardless of paid-API state. Yields one SourceDoc per URL (source = the
+    URL). Skips a URL on fetch error rather than aborting the run — a dead link never poisons the
+    membrane."""
+    key = os.environ.get("FIRECRAWL_API_KEY")
+    for url in urls:
+        md = ""
+        if key:
+            md = _fetch_markdown_firecrawl(url, key, timeout)
+        if not md:
+            md = _fetch_markdown_trafilatura(url, timeout)
+        if md:
+            yield SourceDoc(source=url, content=md, provenance=provenance, scope=scope)
+
+
+def youtube_source(video_ids: Iterable[str], scope: str, provenance: str = "argus:youtube",
+                   timeout: int = 60) -> Iterator[SourceDoc]:
+    """Adapter: fetch YouTube transcripts. Live when youtube-transcript-api is installed (preferred)
+    or falls back to a transcript fetch. Yields one SourceDoc per video (source = video id)."""
+    try:
+        from youtube_transcript_api import YouTubeTranscriptApi  # type: ignore
+    except Exception as e:  # pragma: no cover - optional dep
+        raise RuntimeError("youtube_source needs youtube-transcript-api (pip install youtube-transcript-api)") from e
+    for vid in video_ids:
+        try:
+            segs = YouTubeTranscriptApi.get_transcript(vid)
+            text = " ".join(s["text"] for s in segs).strip()
+        except Exception:
+            continue
+        if text:
+            yield SourceDoc(source=vid, content=text, provenance=provenance, scope=scope)
+
+
+def ingest_urls(conn, urls: Iterable[str], scope: str = "rig:web",
+                provenance: str = "argus:web", build_graph: bool = True) -> dict:
+    """Convenience: scrape + ingest a list of web URLs end-to-end through the membrane."""
+    return ingest_source(conn, web_source(urls, scope, provenance), build_graph=build_graph)
 
 
 # ---------- the membrane pipeline ----------

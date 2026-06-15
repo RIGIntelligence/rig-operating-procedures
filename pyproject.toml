@@ -17,6 +17,8 @@ dependencies = [
 [project.optional-dependencies]
 mcp = ["mcp>=1.0"]
 openai = ["openai>=1.0"]
+# FREE web/youtube ingestion adapters (no API keys, no credits).
+ingest = ["trafilatura>=2.0", "youtube-transcript-api>=0.6"]
 
 [project.scripts]
 # `rig list | build | doctrine | conformance | retrofit | data-stack | graph | improve`

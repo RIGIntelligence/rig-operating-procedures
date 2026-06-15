@@ -8,3 +8,6 @@ __pycache__/
 .venv/
 dist/
 build/
+
+# northstar session state (not source)
+.northstar/

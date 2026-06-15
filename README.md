@@ -2,7 +2,7 @@
 
 The **RIG Operating Procedure Standard v2** as a running system — not doctrine prose.
 Every procedure is full-stack, self-healing, and self-learning, conformant to six mandatory
-components or it does not run. Orchestrates the [`rig-app-studio`](https://github.com/rodgemd1-lgtm/rig-operating-procedures)
+components or it does not run. Orchestrates the [`rig-app-studio`](https://github.com/rodgemd1-lgtm/rig-app-studio)
 generator engine (a dependency); this repo is the **operating-procedure surface**.
 
 ## What it is
