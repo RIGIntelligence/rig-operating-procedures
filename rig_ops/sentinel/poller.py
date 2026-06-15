@@ -42,12 +42,20 @@ import requests
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_EXEC = 'claude -p "/sentinel-harness \\"{goal}\\" {target} --max-iters 3"'
+# rig-sentinel Supabase URL is NOT secret — hard-default so the poller can never
+# accidentally pick up a different project's SUPABASE_URL from the shared vault.
+DEFAULT_SUPABASE_URL = "https://oypilfwzbbwoaxkgyuey.supabase.co"
 _STOP = False
 
 
 def _load_dotenv() -> None:
-    """Pull SUPABASE_* from ~/.hermes/.env if not already in the environment, so
-    the service-role key lives in the vault — never in the committed plist."""
+    """Pull ONLY the SENTINEL_-prefixed Supabase creds from ~/.hermes/.env so the
+    service-role key lives in the vault (never in the plist), and so we never
+    collide with a different project's bare SUPABASE_URL/SUPABASE_SERVICE_KEY that
+    may already be in the shared vault. Add to ~/.hermes/.env:
+        SENTINEL_SUPABASE_URL=https://oypilfwzbbwoaxkgyuey.supabase.co   (optional)
+        SENTINEL_SUPABASE_SERVICE_ROLE_KEY=<rig-sentinel service_role key>  (required)
+    """
     path = Path.home() / ".hermes" / ".env"
     if not path.exists():
         return
@@ -58,10 +66,12 @@ def _load_dotenv() -> None:
                 continue
             k, _, v = line.partition("=")
             k, v = k.strip(), v.strip().strip('"').strip("'")
-            if k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SENTINEL_SUPABASE_URL",
-                     "SENTINEL_SUPABASE_SERVICE_ROLE_KEY") and k not in os.environ:
-                # allow SENTINEL_-prefixed overrides to win for the canonical names
-                os.environ[k.replace("SENTINEL_", "")] = v
+            # ONLY SENTINEL_-prefixed names — mapped to the canonical names the
+            # client reads. Never read bare SUPABASE_* (wrong-project collision).
+            if k == "SENTINEL_SUPABASE_URL" and "SUPABASE_URL" not in os.environ:
+                os.environ["SUPABASE_URL"] = v
+            elif k == "SENTINEL_SUPABASE_SERVICE_ROLE_KEY" and "SUPABASE_SERVICE_ROLE_KEY" not in os.environ:
+                os.environ["SUPABASE_SERVICE_ROLE_KEY"] = v
     except Exception:  # noqa: BLE001 — env load is best-effort
         pass
 
@@ -224,7 +234,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     once = "--once" in argv
     _load_dotenv()
-    supa = Supa(_env("SUPABASE_URL", required=True), _env("SUPABASE_SERVICE_ROLE_KEY", required=True))
+    supa = Supa(_env("SUPABASE_URL", DEFAULT_SUPABASE_URL), _env("SUPABASE_SERVICE_ROLE_KEY", required=True))
     host = f"{socket.gethostname()}/{os.getpid()}"
     live = os.environ.get("SENTINEL_LIVE") == "1"
     interval = int(os.environ.get("SENTINEL_POLL_INTERVAL", "20"))
