@@ -13,13 +13,29 @@ the synthetic anchor, honestly flagged). Deterministic: same exemplars + same ex
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Optional
 
 from .engines.registry import ALL_ENGINES
 from .text_features import extract_features
 
-CORPUS_PATH = "app_studio/deviate/baselines/corpus_v1.json"
+# Package-relative default so the corpus resolves identically from any working directory or an
+# installed wheel (mirrors engines/registry.py). Override per-run with the RIG_CORPUS_PATH env var —
+# used by cron sandboxes and tests so a recalibration never writes to the git-tracked baseline.
+_DEFAULT_CORPUS_PATH = Path(__file__).resolve().parent / "baselines" / "corpus_v1.json"
+
+
+def corpus_path(path: str | Path | None = None) -> Path:
+    """Resolve the corpus file path: explicit arg > RIG_CORPUS_PATH env > package default."""
+    if path is not None:
+        return Path(path)
+    env = os.environ.get("RIG_CORPUS_PATH")
+    return Path(env) if env else _DEFAULT_CORPUS_PATH
+
+
+# Back-compat module constant (absolute string form of the package default).
+CORPUS_PATH = str(_DEFAULT_CORPUS_PATH)
 
 # Spec §7 — the ten generic baseline types, as authentic generic prose. These are REAL generic
 # artifacts (the kind RIG exists to beat); scoring them deterministically yields the generic median.
@@ -89,20 +105,20 @@ def build_corpus(exemplars: Optional[dict[str, str]] = None) -> dict[str, list[f
     return corpus
 
 
-def freeze_corpus(path: str | Path = CORPUS_PATH) -> dict[str, Any]:
+def freeze_corpus(path: str | Path | None = None) -> dict[str, Any]:
     corpus = build_corpus()
     snapshot = {"version": "corpus_v1", "exemplarTypes": list(GENERIC_EXEMPLARS.keys()),
                 "nPerEngine": len(GENERIC_EXEMPLARS), "engines": corpus,
                 "note": "deterministic: generic exemplars scored through each engine's raw formula via "
                         "text_features (lexical proxy). Reproducible; recompute to refresh."}
-    p = Path(path)
+    p = corpus_path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return snapshot
 
 
-def load_corpus(path: str | Path = CORPUS_PATH) -> Optional[dict[str, list[float]]]:
-    p = Path(path)
+def load_corpus(path: str | Path | None = None) -> Optional[dict[str, list[float]]]:
+    p = corpus_path(path)
     if not p.exists():
         return None
     try:
@@ -111,12 +127,12 @@ def load_corpus(path: str | Path = CORPUS_PATH) -> Optional[dict[str, list[float
         return None
 
 
-def baseline_for(engine_name: str, path: str | Path = CORPUS_PATH) -> Optional[tuple[float, ...]]:
+def baseline_for(engine_name: str, path: str | Path | None = None) -> Optional[tuple[float, ...]]:
     corpus = load_corpus(path)
     if corpus and engine_name in corpus and corpus[engine_name]:
         return tuple(corpus[engine_name])
     return None
 
 
-__all__ = ["CORPUS_PATH", "GENERIC_EXEMPLARS", "build_corpus", "freeze_corpus",
+__all__ = ["CORPUS_PATH", "corpus_path", "GENERIC_EXEMPLARS", "build_corpus", "freeze_corpus",
            "load_corpus", "baseline_for"]

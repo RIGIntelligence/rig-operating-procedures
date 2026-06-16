@@ -97,14 +97,13 @@ def cron(*, recalibrate: bool = True) -> dict[str, Any]:
     recal still need real mission/outcome history and are reported honestly as pending, never faked."""
     import hashlib
     import json as _json
-    from pathlib import Path as _Path
 
-    from ..baseline_corpus import CORPUS_PATH, build_corpus, freeze_corpus
+    from ..baseline_corpus import build_corpus, corpus_path, freeze_corpus
 
     def _hash(obj) -> str:
         return hashlib.sha256(_json.dumps(obj, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
-    p = _Path(CORPUS_PATH)
+    p = corpus_path()
     before = _hash(_json.loads(p.read_text()).get("engines", {})) if p.exists() else None
     out: dict[str, Any] = {"hook": "cron"}
     if recalibrate:

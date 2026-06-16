@@ -3,32 +3,85 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rig-app-studio"
+name = "rig-operating-procedures"
 version = "1.0.0"
-description = "RIG Operating Procedures — governed app generator + process/enforcement OS: deterministic spec→app generator with packet-chain enforcement, Calibration-v2 energy gates, and a slash-command control surface (lane D3-RIG-APP-STUDIO-V1)."
+description = "RIG Operating Procedures — a governed process/enforcement OS with a deterministic spec→app generator: typed packet-chain enforcement, Calibration-v2 energy gates, Gate-D human approval, and a slash-command control surface."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
-authors = [{ name = "RIG" }]
+license = { text = "MIT" }
+authors = [{ name = "Mike Rodgers", email = "mike@rodgersintelligence.com" }]
+keywords = [
+    "code-generation",
+    "deterministic",
+    "process-enforcement",
+    "governance",
+    "agentic",
+    "developer-tools",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Code Generators",
+    "Topic :: Software Development :: Quality Assurance",
+    "Typing :: Typed",
+]
 dependencies = [
     "pydantic>=2.5",
     "jinja2>=3.1",
     "jsonschema>=4.20",
+    "pyyaml>=6.0",
 ]
+
+[project.optional-dependencies]
+# Live build-gate dependencies — needed only to run the ephemeral-env / migration gates
+# (`g_load`, `ephemeral_env`) against a generated app. The core generator + CLI do not need these.
+gates = [
+    "fastapi>=0.110",
+    "alembic>=1.13",
+]
+# Visual-proof capture (Playwright screenshots for the visual seal). Optional.
+browser = [
+    "playwright>=1.40",
+]
+# Everything an end user could want, in one extra.
+all = [
+    "fastapi>=0.110",
+    "alembic>=1.13",
+    "playwright>=1.40",
+]
+# Contributor toolchain — tests, lint, type-check, packaging.
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "build>=1.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/rodgemd1-lgtm/rig-operating-procedures"
+Repository = "https://github.com/rodgemd1-lgtm/rig-operating-procedures"
+Issues = "https://github.com/rodgemd1-lgtm/rig-operating-procedures/issues"
 
 [project.scripts]
 # Console entrypoint — `app_studio build ...` / `app_studio arm ...` resolve to the
 # SAME callable as `python -m app_studio` (app_studio/__main__.py also calls cli:main).
 app_studio = "app_studio.cli:main"
-# RIG Operating Procedures mission-control CLI (Phase 2). Separate entrypoint; wraps the
-# Mission/Guard/PacketStore library — `rigapp mission|next|packet`.
+# RIG Operating Procedures mission-control CLI. Separate entrypoint; wraps the
+# Mission/Guard/PacketStore library — `rigapp mission|next|packet|...`.
 rigapp = "app_studio.rigapp.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["app_studio", "app_studio.*"]
 
 [tool.setuptools.package-data]
-# Ship the non-Python build inputs (Jinja templates + frozen contracts/config data) so an
+# Ship the non-Python build inputs (Jinja templates + frozen contracts/config/baselines) so an
 # installed wheel generates byte-identically to a source checkout.
 "app_studio" = [
     "*.yaml",
@@ -38,4 +91,24 @@ include = ["app_studio", "app_studio.*"]
     "data/**/*",
     "policies/**/*",
     "energy/**/*",
+    "deviate/baselines/*.json",
+    "deviate/**/*.json",
+    "persona/**/*.yaml",
+    "persona/**/*.json",
 ]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# Generated/regression code embeds long template strings and intentional patterns.
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::pytest.PytestCollectionWarning"]
