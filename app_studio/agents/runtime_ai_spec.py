@@ -28,7 +28,7 @@ class RuntimeAISpec:
     model_id: str = ""            # runtime model pin (separate from the compile-time AI pin)
 
 
-def runtime_ai_to_dict(r: "RuntimeAISpec") -> dict:
+def runtime_ai_to_dict(r: RuntimeAISpec) -> dict:
     """Canonical dict (05 §9). rate_limit/slo sorted by key for byte-stability."""
     return {
         "feature": r.feature,

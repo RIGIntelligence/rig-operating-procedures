@@ -17,11 +17,11 @@ to boot) — exactly the asymmetry the doctrine requires.
 from __future__ import annotations
 
 from ..proof import (
-    GateResult,
-    STATUS_PASS,
-    STATUS_FAIL,
     STATUS_DOCKER_UNAVAILABLE,
+    STATUS_FAIL,
+    STATUS_PASS,
     STATUS_SKIP,
+    GateResult,
     evidence_hash,
 )
 from ._context import GateContext, _Timer

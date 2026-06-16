@@ -23,28 +23,31 @@ from pathlib import Path
 
 from ..determinism import artifact_tree_sha256
 from ..proof import GateResult, generate_proof, store_proof
-from ._context import GateContext
 
 # Static, offline, content-bound gates (deterministic; run on/after generation).
-from . import (
-    g01_typecheck,
-    g02_lint,
-    g03_no_secrets,
-    g05_determinism,
-    g06_exact_pins,
-    g07_schema_valid,
-    g08_migration_shape,
-)
-from . import g04_ephemeral_boot
 # Deferred-gap closure gates. All content-bound + exit-code-bound; SKIP is a DISTINCT
 # status, never a PASS (MF-5). g_authz/g_backup run fully offline (static, AST/text); g_load
 # honest-skips K6_UNAVAILABLE when k6 is absent (boots + runs k6 when present); g_mutation
 # runs the in-process mutation engine and honest-skips MUTMUT_UNAVAILABLE when an artifact
 # ships no AI-authored test slots.
-from . import g_authz, g_backup, g_load, g_mutation
 # G09 frontend-build: executed gate (real tsc --noEmit + vite build) — honest
 # TSC_UNAVAILABLE skip when node_modules/npx absent, like g_load's K6_UNAVAILABLE.
-from . import g09_frontend_build
+from . import (
+    g01_typecheck,
+    g02_lint,
+    g03_no_secrets,
+    g04_ephemeral_boot,
+    g05_determinism,
+    g06_exact_pins,
+    g07_schema_valid,
+    g08_migration_shape,
+    g09_frontend_build,
+    g_authz,
+    g_backup,
+    g_load,
+    g_mutation,
+)
+from ._context import GateContext
 
 # Fixed gate order in the ProofPacket (04 §5 "in fixed order"). G08.migration-shape
 # sits with the structure/reproducibility checks: it proves the expand-only

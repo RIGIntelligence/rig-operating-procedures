@@ -7,11 +7,16 @@ evidence (one system with the harness).
 import unittest
 
 from app_studio.contracts.v1 import (
-    ArchitectureDecisionPacket, ObservabilityPacket, ReleaseChangePacket, ThreatModelPacket,
+    ArchitectureDecisionPacket,
 )
 from app_studio.process.governance import (
-    REQUIRED_BY_ROUTE, check_governance, governance_gate_result,
-    validate_adr, validate_observability, validate_release, validate_threat_model,
+    REQUIRED_BY_ROUTE,
+    check_governance,
+    governance_gate_result,
+    validate_adr,
+    validate_observability,
+    validate_release,
+    validate_threat_model,
 )
 
 

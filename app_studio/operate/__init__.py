@@ -8,12 +8,12 @@ and emits a ProofPacket with ``outward_action_taken=false`` (arm UNLOCKS; it nev
 Lane: D3-RIG-APP-STUDIO-V1 (P5 — dormant operate lane + arm verb).
 """
 from .arm import (
-    arm,
-    disarm,
-    arm_status,
-    ArmResult,
     ApprovalRequired,
     ArmError,
+    ArmResult,
+    arm,
+    arm_status,
+    disarm,
     expected_approval_phrase,
 )
 

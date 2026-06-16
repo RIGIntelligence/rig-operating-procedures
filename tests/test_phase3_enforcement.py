@@ -21,7 +21,12 @@ from app_studio.mission import Mission
 from app_studio.process.approval import grant_approval, required_phrase, verify_approval
 from app_studio.process.doctor import doctor
 from app_studio.process.doctrine_linter import (
-    FAIL, PASS, SKIP, _rule_cards_frozen, _rule_contract_types, _rule_no_secrets, lint,
+    FAIL,
+    PASS,
+    _rule_cards_frozen,
+    _rule_contract_types,
+    _rule_no_secrets,
+    lint,
 )
 
 ROOT = Path(__file__).resolve().parents[1]

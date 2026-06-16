@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
 def default_rules_path() -> Path:
@@ -16,15 +16,15 @@ def default_rules_path() -> Path:
     return Path(__file__).resolve().parents[1] / "contracts" / "rig_v1000_rules.json"
 
 
-def load_rules(path: Optional[Path] = None) -> dict[str, Any]:
+def load_rules(path: Path | None = None) -> dict[str, Any]:
     return json.loads((path or default_rules_path()).read_text(encoding="utf-8"))
 
 
-def packet_order(rules: Optional[dict[str, Any]] = None) -> list[str]:
+def packet_order(rules: dict[str, Any] | None = None) -> list[str]:
     return list((rules if rules is not None else load_rules()).get("packetOrder", []))
 
 
-def outward_actions(rules: Optional[dict[str, Any]] = None) -> list[str]:
+def outward_actions(rules: dict[str, Any] | None = None) -> list[str]:
     r = rules if rules is not None else load_rules()
     return list(r.get("gateD", {}).get("outwardActions", []))
 

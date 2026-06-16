@@ -23,10 +23,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import floor as _floor
-from . import registry as _registry
 from ._ctx import build_target_context
 from .base import TargetContext, TargetEmission
-from .registry import resolve, DEFAULT_TARGET, registered_targets, RegistryError
+from .registry import DEFAULT_TARGET, RegistryError, registered_targets, resolve
 
 
 def _resolve_cloud_target(spec, cloud_target: str | None) -> str:

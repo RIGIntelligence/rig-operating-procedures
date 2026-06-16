@@ -24,9 +24,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from ..agents.operate import ops_manifest as _ops
 
@@ -82,14 +81,14 @@ def expected_approval_phrase(run_id: str) -> str:
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _canonical_json(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def _resolve_run_id(manifest: dict, run_id: Optional[str]) -> str:
+def _resolve_run_id(manifest: dict, run_id: str | None) -> str:
     """The run id the approval binds to: the explicit one if given, else the app slug.
 
     Run-bound approval means the human approves THIS bundle, not a generic 'yes'."""
@@ -98,7 +97,7 @@ def _resolve_run_id(manifest: dict, run_id: Optional[str]) -> str:
     return manifest.get("app", "") or "unknown"
 
 
-def _validate_approval(approval: Optional[str], run_id: str) -> None:
+def _validate_approval(approval: str | None, run_id: str) -> None:
     """Fail-closed approval check. REFUSES unless `approval` == 'APPROVE <run_id>' exactly.
 
     There is no --yes, no env override, no non-interactive bypass: the ONLY way through is
@@ -195,8 +194,8 @@ def _emit_arm_proofpacket(app_dir: Path, *, action: str, target: str, run_id: st
 # ── The verbs ───────────────────────────────────────────────────────────────────
 
 
-def arm(app_dir: Path, target: str, approval: Optional[str] = None,
-        run_id: Optional[str] = None) -> ArmResult:
+def arm(app_dir: Path, target: str, approval: str | None = None,
+        run_id: str | None = None) -> ArmResult:
     """Arm one operate target: flip it DORMANT→ARMED in ops.manifest.json.
 
     REQUIRES a typed ``APPROVE <run_id>`` (Gate D) — there is no bypass. Arming UNLOCKS the
@@ -234,7 +233,7 @@ def arm(app_dir: Path, target: str, approval: Optional[str] = None,
     )
 
 
-def disarm(app_dir: Path, target: str, run_id: Optional[str] = None) -> ArmResult:
+def disarm(app_dir: Path, target: str, run_id: str | None = None) -> ArmResult:
     """Disarm one operate target: flip it ARMED→DORMANT. No approval needed to make
     something SAFER (fail-closed bias). Emits a ProofPacket (outward_action_taken=false)."""
     app_dir = Path(app_dir)

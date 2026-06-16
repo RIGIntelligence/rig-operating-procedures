@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .spec_parser import AppSpec
 from ..determinism import canonical_stamp
-
+from .spec_parser import AppSpec
 
 _DEPLOY_MD_TEMPLATE = """\
 # Deployment Guide — {app_name}

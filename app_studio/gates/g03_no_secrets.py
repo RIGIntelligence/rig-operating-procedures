@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from ..proof import GateResult, STATUS_PASS, STATUS_FAIL, STATUS_SKIP, evidence_hash
+from ..proof import STATUS_FAIL, STATUS_PASS, STATUS_SKIP, GateResult, evidence_hash
 from ._context import GateContext, _Timer
 
 GATE_ID = "G03.no-secrets"

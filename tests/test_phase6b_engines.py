@@ -17,12 +17,22 @@ from pathlib import Path
 
 from app_studio.checks.rig_v1000_harness import run_harness
 from app_studio.contracts.v1 import (
-    PlanPacket, QuestionLedgerPacket, ResearchPacket, SpecPacket, TestPlanPacket, UXWorkflowPacket,
+    PlanPacket,
+    QuestionLedgerPacket,
+    ResearchPacket,
+    SpecPacket,
+    TestPlanPacket,
+    UXWorkflowPacket,
 )
 from app_studio.mission import Mission
 from app_studio.process.engines import (
-    EngineError, esc_generate, flowframe_generate, glim_generate, planforge_generate,
-    spectra_generate, verify_ux_generate,
+    EngineError,
+    esc_generate,
+    flowframe_generate,
+    glim_generate,
+    planforge_generate,
+    spectra_generate,
+    verify_ux_generate,
 )
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "rig-v1000-mission"

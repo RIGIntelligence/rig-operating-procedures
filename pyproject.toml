@@ -100,11 +100,18 @@ include = ["app_studio", "app_studio.*"]
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+# runner/ is monorepo glue (imports services.rig_commands; not importable standalone, not shipped).
+extend-exclude = ["runner"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-# Generated/regression code embeds long template strings and intentional patterns.
-ignore = ["E501", "B008"]
+ignore = [
+    "E501",   # line length — many intentional long template strings
+    "B008",   # function call in default arg — used deliberately in CLI factories
+    "E402",   # module-import-not-at-top — intentional after path/docstring setup
+    "E702",   # multiple-statements-on-one-line — the codebase's compact idiom
+    "UP042",  # str-Enum -> StrEnum — behavior-equivalent modernization, left as-is
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]

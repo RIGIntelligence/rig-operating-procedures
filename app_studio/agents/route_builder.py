@@ -10,20 +10,20 @@ from __future__ import annotations
 from pathlib import Path
 
 try:
-    from jinja2 import Environment, FileSystemLoader, select_autoescape
+    from jinja2 import Environment, FileSystemLoader
     HAS_JINJA = True
 except ImportError:
     HAS_JINJA = False
 
-from .spec_parser import AppSpec, PageSpec
 # The component emitter writes domain-prefixed files (e.g. "TodoCard.tsx"), not generic
 # "Card.tsx". Pages must import the SAME resolved names or tsc fails with TS2307.
-from .component_emitter import _name_for_type, _COMP_TYPES
+from .component_emitter import _COMP_TYPES, _name_for_type
+from .spec_parser import AppSpec, PageSpec
 
 _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 
 
-def _get_env() -> "Environment":
+def _get_env() -> Environment:
     if not HAS_JINJA:
         raise ImportError("jinja2 is required for route_builder")
     return Environment(
@@ -254,8 +254,6 @@ def build(spec: AppSpec, target_dir: Path) -> list[str]:
     # Auth page (if auth integration and not already added via page list)
     auth_pages = {p.route_path for p in spec.pages}
     if spec.has_auth and "/login" not in auth_pages and "/signup" not in auth_pages:
-        from .spec_parser import PageSpec as PS
-        auth_page = PS(name="auth", title="Login", component_name="Auth", route_path="/auth")
         w("src/pages/AuthPage.tsx", _auth_page_tsx(spec, "Auth"))
 
     return files_written

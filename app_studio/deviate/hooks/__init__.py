@@ -16,21 +16,21 @@ from __future__ import annotations
 
 import json
 import sys
-from typing import Any, Optional
+from typing import Any
 
-from ..orchestrator import run_des
-from ..core.math import THRESHOLDS
 from ..amplifiers import apply_des2
+from ..core.math import THRESHOLDS
+from ..orchestrator import run_des
 
 # RIG-L tier minima for the circuit breaker (Master Card §2.6 minSigma, used as the RIG-L floor).
 TIER_RIG_L_MIN = {t: float(meta["minSigma"]) for t, meta in THRESHOLDS.items()}
 KANBAN_PROMOTE_FLOOR = 5.0
 
 
-def completion_scorer(features_by_engine: Optional[dict[str, dict[str, float]]] = None, *,
-                      text: Optional[str] = None, mission_id: Optional[str] = None,
+def completion_scorer(features_by_engine: dict[str, dict[str, float]] | None = None, *,
+                      text: str | None = None, mission_id: str | None = None,
                       tier: str = "client", mode: str = "doctrine",
-                      amplifier_evidence: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+                      amplifier_evidence: dict[str, Any] | None = None) -> dict[str, Any]:
     """Run the full pass on a completed packet's artifact; attach the §6.1 scorecard (+DES² overlay).
 
     Accepts EITHER a `features_by_engine` map OR raw `text` (scored deterministically via
@@ -46,7 +46,7 @@ def completion_scorer(features_by_engine: Optional[dict[str, dict[str, float]]] 
     return res
 
 
-def circuit_breaker(features_by_engine: dict[str, dict[str, float]], *, mission_id: Optional[str] = None,
+def circuit_breaker(features_by_engine: dict[str, dict[str, float]], *, mission_id: str | None = None,
                     tier: str = "client", mode: str = "doctrine") -> dict[str, Any]:
     """Pre-integration breaker. Block if a physics gate short-circuits OR composite RIG-L is below the
     tier minimum. Returns {block, reason, rigL, weakestGate}."""
@@ -64,7 +64,7 @@ def circuit_breaker(features_by_engine: dict[str, dict[str, float]], *, mission_
 
 
 def adversarial_review(features_by_engine: dict[str, dict[str, float]], *, generator: str, verifier: str,
-                       reviewer: Optional[str] = None, tier: str = "published",
+                       reviewer: str | None = None, tier: str = "published",
                        mode: str = "doctrine") -> dict[str, Any]:
     """For tier ≥ published: the reviewer MUST be independent (never self-review). Combine the g11
     independence gate with a DES pass; block if not independent OR the artifact fails."""
@@ -121,7 +121,7 @@ def cron(*, recalibrate: bool = True) -> dict[str, Any]:
     return out
 
 
-def kanban_event(features_by_engine: dict[str, dict[str, float]], *, mission_id: Optional[str] = None,
+def kanban_event(features_by_engine: dict[str, dict[str, float]], *, mission_id: str | None = None,
                  mode: str = "doctrine") -> dict[str, Any]:
     """Skill-promotion candidate: run the 40-engine doctrine pass; promote only if RIG-L ≥ 5."""
     res = run_des(features_by_engine, mission_id=mission_id, tier="doctrine", mode=mode)

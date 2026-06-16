@@ -13,10 +13,11 @@ and flags honestly that no live re-execution is wired (never a fake "regression 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 # §10 failure taxonomy — the eleven classes a bad run is sorted into.
 FAILURE_CLASSES = (
@@ -29,7 +30,7 @@ REPLAY_DIR = "replay"
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class ReplayFixture:
                 "inputs": self.inputs, "expectedRed": self.expected_red, "createdAt": self.created_at}
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "ReplayFixture":
+    def from_dict(cls, d: dict[str, Any]) -> ReplayFixture:
         return cls(id=d["id"], failure_class=d["failureClass"], description=d.get("description", ""),
                    inputs=d.get("inputs", {}), expected_red=bool(d.get("expectedRed", True)),
                    created_at=d.get("createdAt", _now()))
@@ -99,7 +100,7 @@ class ReplayResult:
 
 
 def create_fixture(failure_class: str, description: str, *, inputs: dict[str, Any] | None = None,
-                   replay_dir: str | Path = REPLAY_DIR, fixture_id: Optional[str] = None) -> ReplayFixture:
+                   replay_dir: str | Path = REPLAY_DIR, fixture_id: str | None = None) -> ReplayFixture:
     if failure_class not in FAILURE_CLASSES:
         raise ValueError(f"unknown failure class {failure_class!r} (one of {FAILURE_CLASSES})")
     d = Path(replay_dir)

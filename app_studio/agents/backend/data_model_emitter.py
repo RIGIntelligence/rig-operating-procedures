@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ._render import get_env, render, write_file
-from ._types import py_annotation, sa_column_type, needs_decimal, module_name_for
+from ._types import module_name_for, needs_decimal, py_annotation
 
 if TYPE_CHECKING:
-    from ..backend_spec import BackendSpec, ModelSpec, FieldSpec
+    from ..backend_spec import BackendSpec, FieldSpec, ModelSpec
 
 _SERVER = "server"
 
@@ -32,7 +32,7 @@ _PY_DEFAULT_FACTORY: dict[str, str] = {
 }
 
 
-def _py_default_factory(field: "FieldSpec") -> str | None:
+def _py_default_factory(field: FieldSpec) -> str | None:
     """Return the Python default_factory callable name for a field's SQL default,
     or None if there is no application-side equivalent. Deterministic."""
     if not field.default:
@@ -40,7 +40,7 @@ def _py_default_factory(field: "FieldSpec") -> str | None:
     return _PY_DEFAULT_FACTORY.get(field.default.strip())
 
 
-def _field_kwargs(field: "FieldSpec") -> list[str]:
+def _field_kwargs(field: FieldSpec) -> list[str]:
     """Deterministic ordered list of SQLModel Field(...) keyword fragments."""
     kwargs: list[str] = []
     if field.primary_key:
@@ -65,7 +65,7 @@ def _field_kwargs(field: "FieldSpec") -> list[str]:
     return kwargs
 
 
-def _model_context(model: "ModelSpec") -> dict:
+def _model_context(model: ModelSpec) -> dict:
     fields = []
     for f in model.fields:
         fields.append(
@@ -85,7 +85,7 @@ def _model_context(model: "ModelSpec") -> dict:
     }
 
 
-def emit(backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(backend: BackendSpec, target_dir: Path) -> list[str]:
     """Render every model. Returns the relative paths written (sorted)."""
     target_dir = Path(target_dir)
     env = get_env()

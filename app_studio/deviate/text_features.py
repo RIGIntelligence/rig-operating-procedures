@@ -13,7 +13,6 @@ which is exactly what a baseline corpus needs to capture.
 from __future__ import annotations
 
 import re
-from typing import Any
 
 DIRECT, INVERSE = "direct", "inverse"
 

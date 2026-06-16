@@ -31,7 +31,7 @@ _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 _ESSENCE_OUTPUT_TYPE = "studio-app-readme"
 
 
-def _get_env() -> "Environment":
+def _get_env() -> Environment:
     if not HAS_JINJA:
         raise ImportError("jinja2 is required for readme_writer")
     return Environment(

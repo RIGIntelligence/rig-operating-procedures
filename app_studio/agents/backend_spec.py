@@ -18,8 +18,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
-
 
 # ---------------------------------------------------------------------------
 # Closed type/kind enums (05 §3). str-Enum ⇒ serializes as its value.
@@ -64,9 +62,9 @@ class FieldSpec:
     nullable: bool = False
     unique: bool = False
     primary_key: bool = False
-    default: Optional[str] = None      # rendered literal, NOT a Python value (det)
-    foreign_key: Optional[str] = None  # "other_table.id"
-    max_length: Optional[int] = None   # for string/text
+    default: str | None = None      # rendered literal, NOT a Python value (det)
+    foreign_key: str | None = None  # "other_table.id"
+    max_length: int | None = None   # for string/text
     index: bool = False
     description: str = ""
 
@@ -90,7 +88,7 @@ class ModelSpec:
 class SchemaSpec:
     name: str                          # stable, e.g. "UserCreate" / "UserRead"
     fields: tuple[FieldSpec, ...] = () # projected/validated shape (reuses FieldType)
-    based_on: Optional[str] = None     # ModelSpec.name this DTO derives from, if any
+    based_on: str | None = None     # ModelSpec.name this DTO derives from, if any
     description: str = ""
 
 
@@ -103,12 +101,12 @@ class EndpointSpec:
     method: str                        # GET | POST | PUT | PATCH | DELETE
     path: str                          # "/users/{id}" — OpenAPI path template
     operation_id: str                  # unique, stable ⇒ deterministic TS client method name
-    model: Optional[str] = None        # ModelSpec.name this endpoint operates on
+    model: str | None = None        # ModelSpec.name this endpoint operates on
     kind: EndpointKind = EndpointKind.CUSTOM   # real enum member, never None
-    request_model: Optional[str] = None    # named SchemaSpec for body
-    response_model: Optional[str] = None   # named SchemaSpec for response
+    request_model: str | None = None    # named SchemaSpec for body
+    response_model: str | None = None   # named SchemaSpec for response
     auth_required: bool = True             # FAIL-CLOSED default (security)
-    ai_slot: Optional[str] = None          # AISlotSpec.id IF body is AI-authored logic
+    ai_slot: str | None = None          # AISlotSpec.id IF body is AI-authored logic
     description: str = ""
 
 
@@ -134,7 +132,7 @@ class BackendSpec:
     models:    tuple[ModelSpec, ...] = ()
     schemas:   tuple[SchemaSpec, ...] = ()      # named request/response DTOs (05 §3)
     endpoints: tuple[EndpointSpec, ...] = ()
-    auth:      Optional[AuthSpec] = None        # structural authn/z (D-FORK2)
+    auth:      AuthSpec | None = None        # structural authn/z (D-FORK2)
     database:  str = "postgres"                 # postgres | sqlite (A1 spine default postgres)
     orm:       str = "sqlmodel"                 # sqlmodel (RIG-owned template target, D5)
     api_style: str = "rest"                     # rest (V1) | graphql (out of scope V1)
@@ -145,7 +143,7 @@ class BackendSpec:
 # Canonical serialization (05 §9). None optionals emit as null; tuples → arrays.
 # ---------------------------------------------------------------------------
 
-def field_to_dict(f: "FieldSpec") -> dict:
+def field_to_dict(f: FieldSpec) -> dict:
     return {
         "name": f.name,
         "type": f.type.value,
@@ -160,7 +158,7 @@ def field_to_dict(f: "FieldSpec") -> dict:
     }
 
 
-def model_to_dict(m: "ModelSpec") -> dict:
+def model_to_dict(m: ModelSpec) -> dict:
     return {
         "name": m.name,
         "table_name": m.table_name,
@@ -172,7 +170,7 @@ def model_to_dict(m: "ModelSpec") -> dict:
     }
 
 
-def schema_to_dict(s: "SchemaSpec") -> dict:
+def schema_to_dict(s: SchemaSpec) -> dict:
     return {
         "name": s.name,
         "fields": [field_to_dict(f) for f in s.fields],
@@ -181,7 +179,7 @@ def schema_to_dict(s: "SchemaSpec") -> dict:
     }
 
 
-def endpoint_to_dict(e: "EndpointSpec") -> dict:
+def endpoint_to_dict(e: EndpointSpec) -> dict:
     return {
         "method": e.method,
         "path": e.path,
@@ -196,7 +194,7 @@ def endpoint_to_dict(e: "EndpointSpec") -> dict:
     }
 
 
-def auth_to_dict(a: "AuthSpec") -> dict:
+def auth_to_dict(a: AuthSpec) -> dict:
     return {
         "strategy": a.strategy,
         "user_model": a.user_model,
@@ -206,7 +204,7 @@ def auth_to_dict(a: "AuthSpec") -> dict:
     }
 
 
-def backend_to_dict(b: "BackendSpec") -> dict:
+def backend_to_dict(b: BackendSpec) -> dict:
     """Serialize a BackendSpec to a canonical, byte-stable dict (05 §9)."""
     return {
         "models": [model_to_dict(m) for m in b.models],

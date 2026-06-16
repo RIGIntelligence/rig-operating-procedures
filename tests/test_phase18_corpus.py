@@ -8,7 +8,9 @@ and the registry actually consumes it.
 import unittest
 
 from app_studio.deviate.baseline_corpus import (
-    GENERIC_EXEMPLARS, baseline_for, build_corpus, load_corpus,
+    GENERIC_EXEMPLARS,
+    baseline_for,
+    build_corpus,
 )
 from app_studio.deviate.core.math import robust_mad_z
 from app_studio.deviate.engines.registry import ENGINES_BY_NAME, GENERIC_BASELINE

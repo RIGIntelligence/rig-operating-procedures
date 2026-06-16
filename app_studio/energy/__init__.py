@@ -2,16 +2,33 @@
 
 Poisson/NegBinom tail-prob + Qn cross-check (calibration), a frozen versioned baseline
 (baseline), and the max-score/equal-weight gate with boolean hard rules (gate)."""
-from .calibration import (
-    poisson_sf_ge, negbinom_sf_ge, CountFit, fit_counts, qn_scale, mad, is_constant_feature,
-)
 from .baseline import (
-    BASELINE_VERSION, BASELINE_CORPUS, COUNT_FEATURES,
-    compute_baseline, freeze_baseline, load_baseline, baseline_path,
+    BASELINE_CORPUS,
+    BASELINE_VERSION,
+    COUNT_FEATURES,
+    baseline_path,
+    compute_baseline,
+    freeze_baseline,
+    load_baseline,
+)
+from .calibration import (
+    CountFit,
+    fit_counts,
+    is_constant_feature,
+    mad,
+    negbinom_sf_ge,
+    poisson_sf_ge,
+    qn_scale,
 )
 from .gate import (
-    GATE_ID, GATE_VERSION, DEFAULT_K_FACTOR, DEFAULT_P_FLOOR,
-    FeatureVerdict, EnergyReport, score_energy, energy_gate_result,
+    DEFAULT_K_FACTOR,
+    DEFAULT_P_FLOOR,
+    GATE_ID,
+    GATE_VERSION,
+    EnergyReport,
+    FeatureVerdict,
+    energy_gate_result,
+    score_energy,
 )
 
 __all__ = [

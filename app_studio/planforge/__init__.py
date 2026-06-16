@@ -5,6 +5,6 @@ plan-chunk *risk magnitude* (E_plan): a structurally-valid chunk that is too fat
 layers/files, edits contracts, lacks tests/rollback) must be split before it is built. This is
 the anti-big-bang gate. Heuristic weights (NOT JEPA/Brier-tuned — that's deferred); thresholds
 are tunable constants, not learned."""
-from .energy import PlanChunk, EnergyResult, chunk_energy, plan_energy, e_plan_gate, DEFAULT_THRESHOLD
+from .energy import DEFAULT_THRESHOLD, EnergyResult, PlanChunk, chunk_energy, e_plan_gate, plan_energy
 
 __all__ = ["PlanChunk", "EnergyResult", "chunk_energy", "plan_energy", "e_plan_gate", "DEFAULT_THRESHOLD"]

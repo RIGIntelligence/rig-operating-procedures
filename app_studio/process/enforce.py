@@ -18,12 +18,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 
 
-def _read_json(mission_dir: Path, filename: str) -> Optional[dict[str, Any]]:
+def _read_json(mission_dir: Path, filename: str) -> dict[str, Any] | None:
     p = mission_dir / filename
     if not p.exists():
         return None
@@ -45,7 +45,7 @@ class GateVerdict:
 
 @dataclass
 class EnforcementReport:
-    mission_id: Optional[str]
+    mission_id: str | None
     verdicts: list[GateVerdict] = field(default_factory=list)
 
     @property
@@ -66,8 +66,8 @@ class EnforcementReport:
 
 
 def enforce_mission(mission_dir: str | Path) -> EnforcementReport:
-    from ..mission.mission import Mission
     from ..checks.rig_v1000_harness import run_harness
+    from ..mission.mission import Mission
     from ..process.doctrine_linter import lint
 
     md = Path(mission_dir)

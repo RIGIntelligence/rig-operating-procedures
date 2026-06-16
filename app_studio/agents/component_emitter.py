@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 try:
-    from jinja2 import Environment, FileSystemLoader, select_autoescape
+    from jinja2 import Environment, FileSystemLoader
     HAS_JINJA = True
 except ImportError:
     HAS_JINJA = False
@@ -33,7 +33,7 @@ _COMP_TYPES = {
 }
 
 
-def _get_env() -> "Environment":
+def _get_env() -> Environment:
     if not HAS_JINJA:
         raise ImportError("jinja2 is required for component_emitter")
     return Environment(
@@ -62,7 +62,7 @@ def _name_for_type(comp_type: str, spec: AppSpec) -> str:
     return f"{prefix}{comp_type}"
 
 
-def _emit_component(env: "Environment", comp_type: str, comp_name: str) -> str:
+def _emit_component(env: Environment, comp_type: str, comp_name: str) -> str:
     """Render a single component file via the component template."""
     tpl = env.get_template("component.tsx.j2")
     return tpl.render(

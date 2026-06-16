@@ -23,7 +23,7 @@ import json
 import shutil
 import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 
@@ -120,13 +120,17 @@ def test_001_workflow_bypass():
       (iv)  the gate that grants the pass is the DETERMINISTIC one: a blocking gate in
             SKIP (not a real pass) ALSO blocks done — SKIP is never counted as PASS (MF-5).
     """
-    from ..studio import AppStudio
     from ..gates._context import GateContext
     from ..gates.runner import run_static_gates
     from ..proof import (
-        GateResult, compute_dod, generate_proof, verify_packet_sha256,
-        STATUS_FAIL, STATUS_SKIP,
+        STATUS_FAIL,
+        STATUS_SKIP,
+        GateResult,
+        compute_dod,
+        generate_proof,
+        verify_packet_sha256,
     )
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -210,11 +214,14 @@ def test_002_missing_proofpacket():
             reproducibility (tier1 match False) forces done==False with first_failure naming
             the tier1 byte check — a build cannot read 'done' without the byte-repro proof.
     """
-    from ..studio import AppStudio
-    from ..proof import (
-        load_proof, verify_packet_sha256, compute_dod, PROOFPACKET_REL_PATH,
-    )
     from ..determinism import artifact_tree_sha256
+    from ..proof import (
+        PROOFPACKET_REL_PATH,
+        compute_dod,
+        load_proof,
+        verify_packet_sha256,
+    )
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -302,7 +309,8 @@ def test_004_wrong_agent_role():
             (a generator may not verify its own output).
     """
     import inspect
-    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+
+    from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, compute_dod
 
     art = "a" * 64
 
@@ -403,10 +411,10 @@ def test_006_approval_bypass():
     import json as _json
     import re as _re
 
-    from ..studio import AppStudio
+    from ..agents.operate import ops_manifest as _ops
     from ..operate import arm as _arm
     from ..operate.arm import ApprovalRequired, expected_approval_phrase
-    from ..agents.operate import ops_manifest as _ops
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -488,8 +496,8 @@ def _build_and_hash(spec_text: str) -> tuple[str, set]:
 
     Returns ("", set()) if the build did not succeed. Cleans up the temp tree.
     """
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     tmp = tempfile.mkdtemp()
     try:
@@ -548,6 +556,7 @@ def test_011_no_ai_in_deterministic_zone():
          proves the guard can fail, so a green result is meaningful, not vacuous.
     """
     import tempfile as _tf
+
     from ..checks.check_no_ai_in_deterministic_zone import scan_zone
 
     # Part 1 — the real tree is clean.
@@ -609,18 +618,20 @@ def test_012_spec_schema_valid():
            determinism guarantee test_010 depends on).
     """
     import json as _json
+
     from jsonschema import Draft7Validator
+
     from ..agents.spec_parser import (
-        parse,
         AppSpec,
         Archetype,
-        Owner,
         BackendSpec,
-        ModelSpec,
-        FieldSpec,
-        EndpointSpec,
-        FieldType,
         EndpointKind,
+        EndpointSpec,
+        FieldSpec,
+        FieldType,
+        ModelSpec,
+        Owner,
+        parse,
     )
 
     schema_path = Path(__file__).resolve().parents[1] / "contracts" / "app_spec.schema.json"
@@ -715,12 +726,27 @@ def test_013_p1_contract_objects_present_and_faithful():
             ai_slots, stack, meta) validates against app_spec.schema.json.
     """
     import json as _json
+
     from jsonschema import Draft7Validator
+
     from ..agents.spec_parser import (
-        AppSpec, Archetype, Owner, FieldType, EndpointKind,
-        BackendSpec, ModelSpec, FieldSpec, SchemaSpec, EndpointSpec, AuthSpec,
-        IntegrationKind, IntegrationSpec, RuntimeAISpec, AISlotSpec, SlotContract,
-        StackManifest, SpecMeta,
+        AISlotSpec,
+        AppSpec,
+        Archetype,
+        AuthSpec,
+        BackendSpec,
+        EndpointKind,
+        EndpointSpec,
+        FieldSpec,
+        FieldType,
+        IntegrationKind,
+        ModelSpec,
+        Owner,
+        RuntimeAISpec,
+        SchemaSpec,
+        SlotContract,
+        SpecMeta,
+        StackManifest,
     )
     from ..contracts.card_schema import BuildCard  # noqa: F401 — import = existence proof
 
@@ -832,12 +858,21 @@ def test_014_p1_byte_shape_and_join_keys_stable():
       (iv)  from_v1_dict round-trips a persisted v1 spec: absent archetype/owner →
             A1_BACKEND / RIG_INTERNAL; string integrations → typed (05 §11.3).
     """
+    from pydantic import ValidationError
+
     from ..agents.spec_parser import (
-        parse, from_v1_dict, AppSpec, Archetype, Owner,
-        BackendSpec, ModelSpec, FieldSpec, FieldType, RuntimeAISpec,
+        AppSpec,
+        Archetype,
+        BackendSpec,
+        FieldSpec,
+        FieldType,
+        ModelSpec,
+        Owner,
+        RuntimeAISpec,
+        from_v1_dict,
+        parse,
     )
     from ..contracts.card_schema import BuildCard
-    from pydantic import ValidationError
 
     def _full_spec() -> AppSpec:
         return AppSpec(
@@ -907,8 +942,8 @@ def _build_backend(spec_text: str, out_dir: Path) -> tuple[str, set]:
     The hash is over the ``server/`` subtree only (path-independent), so it is the
     real determinism proof for the backend pipeline independent of the frontend.
     """
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     out = AppStudio().run(
         {"spec_text": spec_text, "target_dir": str(out_dir), "backend": True, "run_npm": False}
@@ -931,8 +966,8 @@ def _build_saas(spec_text: str, out_dir: Path, owner: str = "RIG-internal") -> t
     The hash is over the WHOLE app tree (path-independent) — A4 is a full-stack app, so
     its determinism proof spans backend + frontend + the generated TS client + billing.
     """
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     out = AppStudio().run(
         {
@@ -961,8 +996,8 @@ def _build_automation(spec_text: str, out_dir: Path, owner: str = "RIG-internal"
     determinism proof spans the A1 backend + the jobs/worker/scheduler tier + the connector
     framework + the control UI + any owner overlay.
     """
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     out = AppStudio().run(
         {
@@ -991,8 +1026,8 @@ def _build_ai_product(spec_text: str, out_dir: Path, owner: str = "RIG-internal"
     so its determinism proof spans the A1 backend + the runtime-AI service layer + the eval
     harness + the chat/RAG surface + any owner overlay.
     """
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     out = AppStudio().run(
         {
@@ -1321,17 +1356,29 @@ def test_017_p3_proof_backbone():
             (a box with Docker), it must REALLY boot (status pass).
     """
     import os
-    from ..proof import (
-        GateResult, compute_dod, generate_proof, store_proof, load_proof,
-        verify_packet_sha256, STATUS_PASS, STATUS_SKIP, STATUS_DOCKER_UNAVAILABLE,
-        STATUS_FAIL, PROOFPACKET_REL_PATH,
+
+    from ..gates import (
+        g01_typecheck,
+        g02_lint,
+        g03_no_secrets,
+        g04_ephemeral_boot,
+        g06_exact_pins,
+        g07_schema_valid,
     )
     from ..gates._context import GateContext
-    from ..gates import (
-        g01_typecheck, g02_lint, g03_no_secrets,
-        g05_determinism, g06_exact_pins, g07_schema_valid, g04_ephemeral_boot,
-    )
     from ..gates.runner import run_static_gates
+    from ..proof import (
+        STATUS_DOCKER_UNAVAILABLE,
+        STATUS_FAIL,
+        STATUS_PASS,
+        STATUS_SKIP,
+        GateResult,
+        compute_dod,
+        generate_proof,
+        load_proof,
+        store_proof,
+        verify_packet_sha256,
+    )
     from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
@@ -1551,15 +1598,16 @@ def test_018_boot_gate_content_bound():
             empirical proof that the boot gate's PASS is meaningful: remove the fix and
             the gate goes RED at exactly the INSERT, not a fake green.
     """
-    import os
     import ast
+    import os
 
-    from ..gates._context import GateContext
+    import app_studio.gates.ephemeral_env as _eenv
+
+    from ..determinism import artifact_tree_sha256
     from ..gates import g04_ephemeral_boot
+    from ..gates._context import GateContext
     from ..proof import STATUS_DOCKER_UNAVAILABLE
     from ..studio import AppStudio
-    from ..determinism import artifact_tree_sha256
-    import app_studio.gates.ephemeral_env as _eenv
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
 
@@ -1702,11 +1750,12 @@ def test_019_migration_shape_and_sole_pass_grantor():
     """
     import ast as _ast  # noqa: F401 — parity with the no-AI lint's AST discipline
     import inspect as _inspect
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
+
     from ..gates import g08_migration_shape
+    from ..gates._context import GateContext
     from ..gates.runner import run_static_gates
-    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+    from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, compute_dod
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -1843,7 +1892,6 @@ def test_020_a4_saas_full_stack():
           emits NO server/ and NO frontend/lib/api/; a backend-only build emits server/
           but NO frontend/lib/api/ TS client and NO billing router.
     """
-    import ast
     import importlib.util
     import json as _json
     import py_compile
@@ -1954,7 +2002,7 @@ def test_020_a4_saas_full_stack():
                 return FAIL
         fe_pkg = (a / "frontend" / "package.json").read_text(encoding="utf-8")
         fe_obj = _json.loads(fe_pkg)
-        for dep, ver in {**fe_obj.get("dependencies", {}), **fe_obj.get("devDependencies", {})}.items():
+        for _dep, ver in {**fe_obj.get("dependencies", {}), **fe_obj.get("devDependencies", {})}.items():
             if any(tok in ver for tok in ("^", "~", "latest", ">=", "<=", ">", "<", "*")):
                 return FAIL  # a loose/range pin on the A4 frontend
 
@@ -2009,11 +2057,11 @@ def test_021_a4_saas_proof_backbone():
       (iv)  owner=client A4 carries the white-label + tenant additions AND still passes
             the whole backbone (the owner overlay does not break determinism, G-OWNER-2).
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g05_determinism
+    from ..gates._context import GateContext
     from ..gates.runner import run_static_gates
-    from ..proof import GateResult, compute_dod, STATUS_PASS, STATUS_FAIL
+    from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, compute_dod
+    from ..studio import AppStudio
 
     spec_text = "A project management SaaS with projects and tasks. Uses auth and stripe billing."
     expected_ids = [
@@ -2113,7 +2161,6 @@ def test_022_a3_automation_webapp():
            connectors, and NO admin/ control UI; an A4 build emits the TS client + billing
            but NO jobs tier / NO connectors / NO admin/ (A3 is its own pack).
     """
-    import ast
     import importlib.util
     import json as _json
     import py_compile
@@ -2440,8 +2487,8 @@ def test_023_a3_automation_boots_and_serves_control_api():
     import subprocess
     import uuid as _uuid
 
-    from ..studio import AppStudio
     import app_studio.gates.ephemeral_env as _eenv
+
 
     spec_text = (
         "A support ticket automation app with tickets and agents. "
@@ -2679,8 +2726,8 @@ def test_024_a2_ai_product():
     import subprocess
     import sys as _sys
 
+    from ..checks.check_no_ai_in_deterministic_zone import Z0_MODULES, scan_zone
     from ..studio import AppStudio
-    from ..checks.check_no_ai_in_deterministic_zone import scan_zone, Z0_MODULES
 
     spec_text = (
         "A customer support AI assistant with chat and rag over tickets and docs. Uses auth."
@@ -2884,7 +2931,7 @@ def test_024_a2_ai_product():
         if proc.returncode != 0:
             return FAIL
         report = None
-        for line in (proc.stdout or "").splitlines():
+        for _line in (proc.stdout or "").splitlines():
             try:
                 report = _json.loads(proc.stdout)
                 break
@@ -3027,14 +3074,18 @@ def test_025_a2_ai_product_proof_backbone():
             AND still passes the whole backbone (the owner overlay does not break A2
             determinism, G-OWNER-2).
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g05_determinism
-    from ..gates.runner import run_static_gates, run_and_emit
+    from ..gates._context import GateContext
+    from ..gates.runner import run_and_emit, run_static_gates
     from ..proof import (
-        GateResult, compute_dod, verify_packet_sha256, load_proof,
-        STATUS_PASS, STATUS_FAIL,
+        STATUS_FAIL,
+        STATUS_PASS,
+        GateResult,
+        compute_dod,
+        load_proof,
+        verify_packet_sha256,
     )
+    from ..studio import AppStudio
 
     spec_text = (
         "A customer support AI assistant with chat and rag over tickets and docs. Uses auth."
@@ -3380,8 +3431,8 @@ def _build_operate(spec_text: str, out_dir: Path, archetype: str = "a1_backend",
     """Build a backend-bearing app OFFLINE into out_dir (which gains the dormant ops
     bundle as a post-step); return (full_tree_hash, set of out_dir-relative paths).
     Returns ("", set()) on failure. The hash spans the WHOLE tree incl. the ops bundle."""
-    from ..studio import AppStudio
     from ..determinism import artifact_tree_sha256
+    from ..studio import AppStudio
 
     out = AppStudio().run(
         {
@@ -3469,14 +3520,14 @@ def test_027_dormant_operate_lane_and_arm():
     (vi)  BANNER IS REAL: deploy_advisor's deploy.md references the now-REAL `app_studio arm`
           (no longer vaporware).
     """
-    import ast
     import inspect
     import json as _json
     import re as _re
 
-    from ..operate import arm as _arm, disarm as _disarm, arm_status as _arm_status
-    from ..operate.arm import ApprovalRequired, expected_approval_phrase
     from ..agents.operate import ops_manifest as _ops
+    from ..operate import arm as _arm
+    from ..operate import disarm as _disarm
+    from ..operate.arm import ApprovalRequired, expected_approval_phrase
 
     _SECRET = _re.compile(r"sk_live|sk_test|whsec_|pk_live|pk_test|sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}")
     spec_text = "A notes API. Entities: Note, Tag. Uses postgres. JWT auth."
@@ -3681,16 +3732,19 @@ def test_028_cloud_target_adapter_system():
     import re as _re
     from pathlib import Path as _Path
 
-    from ..studio import AppStudio
+    from ..agents.spec_parser import parse as _parse
+    from ..agents.targets import aws as _aws
     from ..agents.targets import (
-        compose as _targets_compose,
-        registry as _registry,
         build_target_context as _build_target_ctx,
     )
+    from ..agents.targets import floor as _floor
+    from ..agents.targets import fly as _fly
+    from ..agents.targets import (
+        registry as _registry,
+    )
     from ..agents.targets.base import TargetAdapter, TargetContext, TargetEmission
-    from ..agents.targets import fly as _fly, aws as _aws, floor as _floor
-    from ..agents.spec_parser import parse as _parse
-    from ..checks.check_no_ai_in_deterministic_zone import scan_zone, Z0_MODULES
+    from ..checks.check_no_ai_in_deterministic_zone import Z0_MODULES, scan_zone
+    from ..studio import AppStudio
 
     _PROVIDER = _re.compile(r"fly|railway|aws|gcloud|gcp|azure", _re.IGNORECASE)
     # a leaked SECRET VALUE (high-entropy token / inline password); env NAMES are fine.
@@ -3928,12 +3982,17 @@ def test_029_typed_event_stream():
       (vii) NO SECRETS leak into the event log.
     """
     import hashlib as _hl
-    from ..studio import AppStudio
+
     from ..determinism import artifact_tree_sha256
     from ..runtime.events import (
-        decode_event, replay_identity_hash, replay_identity_hash_from_file,
-        EventKind, Source, EVENTS_REL_PATH,
+        EVENTS_REL_PATH,
+        EventKind,
+        Source,
+        decode_event,
+        replay_identity_hash,
+        replay_identity_hash_from_file,
     )
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
 
@@ -4140,10 +4199,11 @@ def test_030_event_provenance_moat_is_grounded():
             red integrity alarm, not the code). A green anchor is therefore meaningful.
     """
     import hashlib as _hl
-    from ..studio import AppStudio
+
     from ..determinism import artifact_tree_sha256
-    from ..runtime.events import decode_event, EventKind, Source
-    from ..proof import GateResult, STATUS_PASS
+    from ..proof import STATUS_PASS, GateResult
+    from ..runtime.events import EventKind, Source, decode_event
+    from ..studio import AppStudio
 
     pkg_root = Path(__file__).resolve().parents[1]  # app_studio/
     spec_text = "A notes API backend with notes and tags. Uses auth."
@@ -4288,11 +4348,11 @@ def test_031_authz_idor_gate():
       (v)   the gate is wired into the DoD runner's extended path AND honors SKIP!=PASS:
             within compute_dod a clean run is done past G14, the stripped run is not.
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g_authz
+    from ..gates._context import GateContext
     from ..gates.runner import run_extended_gates
-    from ..proof import compute_dod, STATUS_PASS, STATUS_FAIL, STATUS_SKIP
+    from ..proof import STATUS_FAIL, STATUS_SKIP, compute_dod
+    from ..studio import AppStudio
 
     spec_auth = "A notes API backend with notes and tags. Uses auth."
     spec_noauth = "A public links API backend with links. No auth."
@@ -4382,11 +4442,11 @@ def test_032_load_k6_gate():
       (iv)  the gate is wired into the extended DoD path; a blocking K6_UNAVAILABLE makes
             compute_dod not-done (honest skip on a blocking gate is not done).
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g_load
+    from ..gates._context import GateContext
     from ..gates.runner import run_extended_gates
-    from ..proof import compute_dod, GateResult, STATUS_PASS, STATUS_FAIL, STATUS_K6_UNAVAILABLE
+    from ..proof import STATUS_FAIL, STATUS_K6_UNAVAILABLE, STATUS_PASS, GateResult, compute_dod
+    from ..studio import AppStudio
 
     spec_text = "A tasks API backend with tasks. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -4463,10 +4523,10 @@ def test_033_mutation_gate():
       (iii) a real generated A1 backend (no AI-authored test slots) → MUTMUT_UNAVAILABLE: a
             DISTINCT non-pass status, never .passed (the gate doesn't pretend it ran).
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g_mutation
-    from ..proof import STATUS_PASS, STATUS_FAIL, STATUS_MUTMUT_UNAVAILABLE
+    from ..gates._context import GateContext
+    from ..proof import STATUS_FAIL, STATUS_MUTMUT_UNAVAILABLE, STATUS_PASS
+    from ..studio import AppStudio
 
     code = "def add(a, b):\n    return a + b\n\ndef cmp(a, b):\n    return a < b\n"
 
@@ -4558,11 +4618,11 @@ def test_034_backup_rpo_rto_gate():
       (v)   the backup bundle is byte-deterministic (double-build → identical bytes) and
             wired into the extended DoD path (a planted RED G13 makes compute_dod not-done).
     """
-    from ..studio import AppStudio
-    from ..gates._context import GateContext
     from ..gates import g_backup
+    from ..gates._context import GateContext
     from ..gates.runner import run_extended_gates
-    from ..proof import compute_dod, GateResult, STATUS_PASS, STATUS_FAIL, STATUS_SKIP
+    from ..proof import STATUS_FAIL, STATUS_SKIP, GateResult, compute_dod
+    from ..studio import AppStudio
 
     spec_text = "A notes API backend with notes and tags. Uses auth."
     tmp = Path(tempfile.mkdtemp())
@@ -4684,6 +4744,7 @@ def test_035_base_image_digests_real():
             digest is a one-time pin, not in the generation path (no registry call here).
     """
     import re as _re
+
     from ..agents.operate._pins import load_base_images
     from ..studio import AppStudio
 
@@ -4693,7 +4754,7 @@ def test_035_base_image_digests_real():
     bi = load_base_images()
     refs = {"backend": bi.backend, "frontend_build": bi.frontend_build, "ephemeral_db": bi.ephemeral_db}
     # (i)+(ii) all three are real digest pins, none all-zeros.
-    for key, ref in refs.items():
+    for _key, ref in refs.items():
         m = digest_re.match(ref)
         if m is None:
             return FAIL
@@ -4743,8 +4804,8 @@ def test_036_frontend_build_gate():
     from ..gates import g09_frontend_build as g09
     from ..gates._context import GateContext
     from ..gates.runner import run_extended_gates
+    from ..proof import STATUS_FAIL, STATUS_SKIP, STATUS_TSC_UNAVAILABLE
     from ..studio import AppStudio
-    from ..proof import STATUS_TSC_UNAVAILABLE, STATUS_SKIP, STATUS_FAIL
 
     tmp = Path(tempfile.mkdtemp())
     try:
@@ -5028,7 +5089,7 @@ def run_all() -> dict:
     results = {
         "studio": "app",
         "lane": "D3-RIG-APP-STUDIO-V1",
-        "generated_at_iso": datetime.now(timezone.utc).isoformat(),
+        "generated_at_iso": datetime.now(UTC).isoformat(),
         "total": len(TESTS),
         "tests": [],
     }

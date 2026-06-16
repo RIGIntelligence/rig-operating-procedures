@@ -18,8 +18,9 @@ pipeline + its tests are untouched. A hard amplifier failure downgrades the over
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any
 
 # Per-card multipliers.
 MULT_MECHANISM = 1.5
@@ -141,7 +142,7 @@ def run_des2(evidence: dict[str, Any], *, tier: str = "client") -> DES2Result:
 
 
 def apply_des2(des_result_dict: dict[str, Any], evidence: dict[str, Any],
-               *, tier: Optional[str] = None) -> dict[str, Any]:
+               *, tier: str | None = None) -> dict[str, Any]:
     """Overlay DES² onto a DESResult dict (from run_des(...).to_dict()). Attaches the amplification
     factor + amplifier verdicts; a DES² hard-block downgrades the combined status to block."""
     t = tier or des_result_dict.get("tier", "client")

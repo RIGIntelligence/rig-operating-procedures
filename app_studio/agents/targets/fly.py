@@ -24,8 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .base import TargetContext, TargetEmission, target_dir_for
 from ._render import get_env, render, write_file
+from .base import TargetContext, TargetEmission, target_dir_for
 
 _NAME = "fly"
 _DELTA_ROOT = target_dir_for(_NAME)   # infra/targets/fly

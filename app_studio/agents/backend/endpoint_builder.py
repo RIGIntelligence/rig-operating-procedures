@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 _SERVER = "server"
 
 
-def _models_with_endpoints(backend: "BackendSpec") -> list["ModelSpec"]:
+def _models_with_endpoints(backend: BackendSpec) -> list[ModelSpec]:
     """Models that have at least one endpoint bound to them, sorted by name."""
     endpoint_models = {e.model for e in backend.endpoints if e.model}
     return sorted(
@@ -30,7 +30,7 @@ def _models_with_endpoints(backend: "BackendSpec") -> list["ModelSpec"]:
     )
 
 
-def emit(backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(backend: BackendSpec, target_dir: Path) -> list[str]:
     """Render one router per resource. Returns the relative paths written (sorted)."""
     target_dir = Path(target_dir)
     env = get_env()

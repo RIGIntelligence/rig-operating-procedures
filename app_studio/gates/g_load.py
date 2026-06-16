@@ -33,7 +33,11 @@ import subprocess
 from pathlib import Path
 
 from ..proof import (
-    GateResult, STATUS_PASS, STATUS_FAIL, STATUS_SKIP, STATUS_K6_UNAVAILABLE,
+    STATUS_FAIL,
+    STATUS_K6_UNAVAILABLE,
+    STATUS_PASS,
+    STATUS_SKIP,
+    GateResult,
     evidence_hash,
 )
 from ._context import GateContext, _Timer
@@ -228,15 +232,19 @@ def _boot_and_loadtest(ctx: GateContext, script_path: Path) -> dict:
     booted (Docker/interpreter absent) this returns status 'boot_unavailable' — an honest
     non-pass, distinct from a load FAILURE.
     """
-    import json
     import os
     import tempfile
     import time
     import uuid
 
     from .ephemeral_env import (
-        docker_available, _free_port, _provision_boot_python, _required_python_series,
-        _wait_pg_ready, DOCKER_BIN, POSTGRES_IMAGE, DB_READY_TIMEOUT,
+        DB_READY_TIMEOUT,
+        DOCKER_BIN,
+        POSTGRES_IMAGE,
+        _free_port,
+        _provision_boot_python,
+        _wait_pg_ready,
+        docker_available,
     )
 
     boot_id = uuid.uuid4().hex[:12]

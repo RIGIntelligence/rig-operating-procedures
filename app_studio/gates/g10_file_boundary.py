@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import fnmatch
 import re
-from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any
 
 from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, evidence_hash
 
@@ -64,7 +65,7 @@ class FileBoundary:
     forbidden: tuple[str, ...] = ()
 
     @classmethod
-    def from_chunk(cls, chunk: dict[str, Any]) -> "FileBoundary":
+    def from_chunk(cls, chunk: dict[str, Any]) -> FileBoundary:
         return cls(
             allowed=tuple(chunk.get("filesAllowed", chunk.get("files_allowed", []) or [])),
             forbidden=tuple(chunk.get("filesForbidden", chunk.get("files_forbidden", []) or [])),
@@ -99,7 +100,7 @@ def check_file_boundary(
     boundary: FileBoundary,
     *,
     added_lines: Iterable[str] = (),
-    chunk_map: Optional[dict[str, str]] = None,
+    chunk_map: dict[str, str] | None = None,
 ) -> BoundaryReport:
     """Judge a realized diff against a chunk boundary.
 

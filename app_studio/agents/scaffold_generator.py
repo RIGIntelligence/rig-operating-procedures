@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Optional
 
 try:
     from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -35,7 +34,7 @@ _TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 # Jinja2 env
 # ---------------------------------------------------------------------------
 
-def _get_env() -> "Environment":
+def _get_env() -> Environment:
     if not HAS_JINJA:
         raise ImportError("jinja2 is required for scaffold_generator")
     return Environment(
@@ -50,7 +49,7 @@ def _get_env() -> "Environment":
 # Template rendering helpers
 # ---------------------------------------------------------------------------
 
-def _render(env: "Environment", template_name: str, context: dict) -> str:
+def _render(env: Environment, template_name: str, context: dict) -> str:
     """Render a Jinja2 template by filename. Returns rendered string."""
     tpl = env.get_template(template_name)
     return tpl.render(**context)
@@ -116,10 +115,10 @@ export default {
 
 
 def _main_tsx(spec: AppSpec) -> str:
-    return f"""\
+    return """\
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import {{ App }} from './App'
+import { App } from './App'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

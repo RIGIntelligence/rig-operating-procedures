@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 OUTCOME_LEDGER = "outcomes.jsonl"
 
@@ -34,7 +34,7 @@ class OutcomeRecord:
     artifact: str
     predicted_rig_l: float
     tier: str = "client"
-    realized: Optional[int] = None         # 1 = held up, 0 = did not; None = pending
+    realized: int | None = None         # 1 = held up, 0 = did not; None = pending
     note: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,7 +43,7 @@ class OutcomeRecord:
                 "realized": self.realized, "note": self.note}
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "OutcomeRecord":
+    def from_dict(cls, d: dict[str, Any]) -> OutcomeRecord:
         return cls(mission_id=d["missionId"], artifact=d["artifact"],
                    predicted_rig_l=float(d["predictedRigL"]), tier=d.get("tier", "client"),
                    realized=d.get("realized"), note=d.get("note", ""))
@@ -85,7 +85,7 @@ class ObservationReport:
     total: int = 0
     scored: int = 0
     pending: int = 0
-    brier: Optional[float] = None
+    brier: float | None = None
     overconfident: list[str] = field(default_factory=list)   # predicted pass, realized fail
     underconfident: list[str] = field(default_factory=list)  # predicted block, realized held
     weight_signal: str = "insufficient data"

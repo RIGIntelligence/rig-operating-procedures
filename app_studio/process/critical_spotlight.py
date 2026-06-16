@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..critical import critical_set_gate
 from ..energy import score_energy
@@ -25,7 +25,7 @@ from .visual_proof import VisualProof
 # NOTE: g12_critical_visual is imported lazily inside prove_critical to avoid a circular import
 # (process/__init__ → critical_spotlight → gates.g12 → process.visual_proof → process/__init__).
 if False:  # typing only
-    from ..gates.g12_critical_visual import G12Report
+    pass
 
 # A critical process gates harder than the global energy default (DEFAULT_P_FLOOR = 0.01):
 # blocks any count whose fitted upper-tail probability is < 5% (vs < 1%). Higher p_floor =
@@ -36,7 +36,7 @@ CRITICAL_P_FLOOR = 0.05
 @dataclass(frozen=True)
 class CriticalIdentifyResult:
     ok: bool
-    packet: Optional[dict[str, Any]]
+    packet: dict[str, Any] | None
     failures: tuple[str, ...]
 
     def to_dict(self) -> dict[str, Any]:
@@ -89,7 +89,7 @@ def prove_critical(
     observed_counts_by_id: dict[str, dict[str, int]],
     visual_by_id: dict[str, VisualProof],
     mission_dir: str | Path,
-    route: Optional[str] = None,
+    route: str | None = None,
     has_rollback: bool = True,
 ) -> CriticalProveResult:
     """Score each critical process's energy under its tighter p_floor, then run g12 over the

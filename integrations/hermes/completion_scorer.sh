@@ -3,4 +3,4 @@
 set -euo pipefail
 PAYLOAD="${1:?usage: completion_scorer.sh payload.json}"   # {"text": "...","tier":"client","mode":"doctrine"}
 cd "$(dirname "$0")/../.."
-python3 -m app_studio.deviate.hooks completion_scorer "$PAYLOAD"
+"${PYTHON:-python3}" -m app_studio.deviate.hooks completion_scorer "$PAYLOAD"

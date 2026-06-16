@@ -11,10 +11,11 @@ from __future__ import annotations
 import hashlib
 import json
 import tarfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 # Default capture set (the operating-system state worth protecting). Only those that exist are taken.
 DEFAULT_DIRS = ("missions", "proof", "packets", "prompts", "docs/process", "artifacts/source-cards")
@@ -43,7 +44,7 @@ def build_manifest(root: str | Path, dirs: Iterable[str] = DEFAULT_DIRS) -> dict
     files = _iter_files(r, dirs)
     entries = {str(p.relative_to(r)): _sha256_file(p) for p in files}
     return {
-        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "createdAt": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "root": str(r), "fileCount": len(entries), "files": dict(sorted(entries.items())),
     }
 

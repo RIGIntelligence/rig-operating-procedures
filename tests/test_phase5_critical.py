@@ -17,10 +17,14 @@ from pathlib import Path
 from app_studio.energy import score_energy
 from app_studio.gates.g12_critical_visual import g12_critical_visual, g12_gate_result
 from app_studio.process.critical_spotlight import (
-    CRITICAL_P_FLOOR, identify_critical, prove_critical,
+    CRITICAL_P_FLOOR,
+    identify_critical,
+    prove_critical,
 )
 from app_studio.process.visual_proof import (
-    VisualProofRequest, capture_visual_proof, verify_visual_proof,
+    VisualProofRequest,
+    capture_visual_proof,
+    verify_visual_proof,
 )
 from app_studio.proof import STATUS_FAIL, STATUS_PASS, STATUS_VISUAL_PROOF_UNAVAILABLE
 

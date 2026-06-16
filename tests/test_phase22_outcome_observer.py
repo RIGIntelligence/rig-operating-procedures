@@ -6,10 +6,13 @@ are reported as pending, not scored (never fabricated).
 """
 import tempfile
 import unittest
-from pathlib import Path
 
 from app_studio.deviate.outcome_observer import (
-    OutcomeRecord, observe, pass_probability, record_prediction, record_realized,
+    OutcomeRecord,
+    observe,
+    pass_probability,
+    record_prediction,
+    record_realized,
 )
 
 

@@ -8,7 +8,6 @@ from pathlib import Path
 
 from app_studio.checks.rig_v1000_harness import run_harness
 
-
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "rig-v1000-mission"
 

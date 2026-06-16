@@ -35,7 +35,7 @@ class AISlotSpec:
     cache_key: str = ""           # = sha256(prompt + model_id + params + contract); 05 §9
 
 
-def slot_contract_to_dict(c: "SlotContract") -> dict:
+def slot_contract_to_dict(c: SlotContract) -> dict:
     return {
         "signature": c.signature,
         "input_types": list(c.input_types),
@@ -46,7 +46,7 @@ def slot_contract_to_dict(c: "SlotContract") -> dict:
     }
 
 
-def ai_slot_to_dict(s: "AISlotSpec") -> dict:
+def ai_slot_to_dict(s: AISlotSpec) -> dict:
     """Canonical dict (05 §9)."""
     return {
         "id": s.id,

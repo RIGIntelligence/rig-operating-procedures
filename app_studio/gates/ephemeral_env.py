@@ -33,7 +33,6 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
 
 # Pinned base image (digest-pin is the §11 hardening; tag here for the dev box, the
 # image is pre-pulled by the runner). Postgres 16 has gen_random_uuid() built in.
@@ -54,7 +53,7 @@ class BootOutcome:
 
     status: str  # "booted" | "failed" | "docker_unavailable"
     step: str  # the step reached: spin|migrate|boot|health|crud|teardown|precheck
-    health_status: Optional[int] = None
+    health_status: int | None = None
     crud_ok: bool = False
     detail: str = ""
     boot_id: str = ""
@@ -171,7 +170,7 @@ except Exception as e:
 '''
 
 
-def _crud_spec_for(server_dir: Path) -> Optional[dict]:
+def _crud_spec_for(server_dir: Path) -> dict | None:
     """Derive a minimal CREATE payload for the first generated resource from its
     OpenAPI seam — deterministic, no AI. Returns None if no createable resource."""
     seam = server_dir / "openapi.json"
@@ -319,7 +318,7 @@ def _base_interp_for_venv(server_dir: Path) -> str:
     return sys.executable
 
 
-def _provision_boot_python(server_dir: Path, workdir: Path) -> Optional[str]:
+def _provision_boot_python(server_dir: Path, workdir: Path) -> str | None:
     """Resolve a python interpreter that can import the generated app's deps.
 
     Resolution order (first that works wins):

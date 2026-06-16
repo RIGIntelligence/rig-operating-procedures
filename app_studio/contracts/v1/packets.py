@@ -12,7 +12,7 @@ Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -38,7 +38,7 @@ class IntentPacket(BasePacket):
     objective: str
     success_criteria: list[str]                       # rules.json requires this non-empty
     non_goals: list[str] = []
-    route_notes: Optional[RouteNotes] = None
+    route_notes: RouteNotes | None = None
 
 
 # ── QuestionLedgerPacket ──────────────────────────────────────────────────────────────────
@@ -51,10 +51,10 @@ class GrillCycle(BaseModel):
 
 class OpenQuestion(BaseModel):
     model_config = _SUB_CONFIG
-    id: Optional[str] = None
-    question: Optional[str] = None
+    id: str | None = None
+    question: str | None = None
     disposition: str = ""
-    escalated_to: Optional[str] = None
+    escalated_to: str | None = None
 
 
 class QuestionLedgerPacket(BasePacket):
@@ -198,7 +198,7 @@ class ArtifactHash(BaseModel):
 
 class HashChain(BaseModel):
     model_config = _SUB_CONFIG
-    previous: Optional[str] = None
+    previous: str | None = None
     current: str
 
 

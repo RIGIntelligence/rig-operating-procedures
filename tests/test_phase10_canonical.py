@@ -6,9 +6,10 @@ layer is in the spec's canonical order.
 """
 import unittest
 
-from app_studio.deviate.core.base import weighted_blend
 from app_studio.deviate.engines.registry import (
-    ALL_ENGINES, ENGINES_BY_ID, ENGINES_BY_NAME, resolve_engines,
+    ALL_ENGINES,
+    ENGINES_BY_ID,
+    ENGINES_BY_NAME,
 )
 
 

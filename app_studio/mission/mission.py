@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..contracts.packet_store import PacketStore
 from ..contracts.v1 import BasePacket
@@ -37,7 +37,7 @@ class Mission:
 
     # ── lifecycle ───────────────────────────────────────────────────────────────────────
     @classmethod
-    def new(cls, mission_dir: str | Path, mission_id: str, objective: str, owner: str = "RIG") -> "Mission":
+    def new(cls, mission_dir: str | Path, mission_id: str, objective: str, owner: str = "RIG") -> Mission:
         d = Path(mission_dir)
         d.mkdir(parents=True, exist_ok=True)
         (d / MISSION_META).write_text(
@@ -71,7 +71,7 @@ class Mission:
 
     def seal_packet(self, packet: BasePacket) -> dict[str, Any]:
         """Guard-checked, append-only seal. Raises GuardDenied if the stage isn't legal now."""
-        stage = f"{getattr(packet, 'packet')}.json"
+        stage = f"{packet.packet}.json"
         decision = self.guard.can_seal(stage, self.sealed_stages())
         if not decision.allowed:
             raise GuardDenied(decision.reason)

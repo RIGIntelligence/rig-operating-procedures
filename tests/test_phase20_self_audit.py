@@ -3,11 +3,10 @@
 Non-vacuous: the audit ranks real docs by RIG-L, the repo's own doctrine docs clear the +3σ floor
 (the system holds itself to the bar it enforces), and the audit flags a planted generic doc.
 """
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import rig_self_audit  # noqa: E402

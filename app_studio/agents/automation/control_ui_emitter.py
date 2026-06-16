@@ -24,9 +24,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ._render import get_env, render, write_file
 from ..backend._types import module_name_for
 from ..saas.openapi_ts_client_emitter import load_seam, operation_ids
+from ._render import get_env, render, write_file
 
 _ADMIN = "admin"
 _SRC = f"{_ADMIN}/src"

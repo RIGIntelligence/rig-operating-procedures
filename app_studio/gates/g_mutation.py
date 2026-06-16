@@ -48,7 +48,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..proof import (
-    GateResult, STATUS_PASS, STATUS_FAIL, STATUS_SKIP, STATUS_MUTMUT_UNAVAILABLE,
+    STATUS_FAIL,
+    STATUS_MUTMUT_UNAVAILABLE,
+    STATUS_PASS,
+    STATUS_SKIP,
+    GateResult,
     evidence_hash,
 )
 from ._context import GateContext, _Timer

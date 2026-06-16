@@ -28,17 +28,17 @@ from typing import TYPE_CHECKING
 
 from . import (
     api_spec_parser,
-    data_model_emitter,
-    migration_emitter,
-    server_scaffold_generator,
-    endpoint_builder,
-    openapi_emitter,
     backend_readme_writer,
+    data_model_emitter,
+    endpoint_builder,
+    migration_emitter,
+    openapi_emitter,
+    server_scaffold_generator,
 )
 
 if TYPE_CHECKING:  # avoid an import cycle at module load
-    from ..spec_parser import AppSpec
     from ..backend_spec import BackendSpec
+    from ..spec_parser import AppSpec
 
 
 # Everything the backend pipeline emits lands under this subtree of the app root,
@@ -46,7 +46,7 @@ if TYPE_CHECKING:  # avoid an import cycle at module load
 SERVER_SUBDIR = "server"
 
 
-def resolve_backend(spec: "AppSpec") -> "BackendSpec":
+def resolve_backend(spec: AppSpec) -> BackendSpec:
     """Return the BackendSpec to render: the one on the spec if present, else a
     deterministically-derived one from the spec description (api_spec_parser).
 
@@ -59,7 +59,7 @@ def resolve_backend(spec: "AppSpec") -> "BackendSpec":
     return api_spec_parser.derive_backend(spec.description, app_name=spec.name)
 
 
-def generate(spec: "AppSpec", target_dir: Path) -> list[str]:
+def generate(spec: AppSpec, target_dir: Path) -> list[str]:
     """Render the full A1 backend into ``target_dir/server/``.
 
     Returns the sorted list of relative file paths written (relative to

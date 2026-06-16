@@ -46,7 +46,7 @@ class GateContext:
 class _Timer:
     """Tiny wall-clock timer for gate duration_ms (not part of any hash)."""
 
-    def __enter__(self) -> "_Timer":
+    def __enter__(self) -> _Timer:
         self._t0 = time.time()
         self.ms = 0
         return self

@@ -13,11 +13,9 @@ Endpoints:
 """
 import json
 import threading
-import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 # ---------------------------------------------------------------------------
 # Studio identity constants
@@ -60,7 +58,7 @@ def _save_job(job_id: str, job: dict) -> None:
     job_path.write_text(json.dumps(job, indent=2, default=str))
 
 
-def _load_job(job_id: str) -> Optional[dict]:
+def _load_job(job_id: str) -> dict | None:
     with _JOBS_LOCK:
         if job_id in _JOBS:
             return _JOBS[job_id]
@@ -92,11 +90,11 @@ def _list_recent_jobs(n: int = 5) -> list[dict]:
 # Async pipeline runner
 # ---------------------------------------------------------------------------
 
-def _run_pipeline_async(job_id: str, spec_text: str, target_name: Optional[str]) -> None:
+def _run_pipeline_async(job_id: str, spec_text: str, target_name: str | None) -> None:
     """Run AppStudio pipeline in background thread. Updates job record."""
     job = _load_job(job_id) or {}
     job["status"] = "running"
-    job["started_at"] = datetime.now(timezone.utc).isoformat()
+    job["started_at"] = datetime.now(UTC).isoformat()
     _save_job(job_id, job)
 
     try:
@@ -122,7 +120,7 @@ def _run_pipeline_async(job_id: str, spec_text: str, target_name: Optional[str])
         job["status"] = "error"
         job["error"] = str(exc)
 
-    job["completed_at"] = datetime.now(timezone.utc).isoformat()
+    job["completed_at"] = datetime.now(UTC).isoformat()
     _save_job(job_id, job)
 
 
@@ -154,7 +152,7 @@ def health() -> dict:
         "recent_jobs": recent,
         "detail_url": f"/studios/{STUDIO_SLUG}",
         "api_url": f"/api/studios/{STUDIO_SLUG}",
-        "as_of_iso": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "as_of_iso": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 
 
@@ -265,7 +263,7 @@ def _render_job_html(page_fn, pill_fn, job_id: str) -> str:
         body = (
             f'<meta http-equiv="refresh" content="3;url=/studios/app/jobs/{job_id}">'
             + body
-            + f'<p style="font-size:11px;color:var(--muted);margin-top:12px">Auto-refreshing...</p>'
+            + '<p style="font-size:11px;color:var(--muted);margin-top:12px">Auto-refreshing...</p>'
         )
 
     return body
@@ -285,8 +283,8 @@ def register(app, dependencies: dict) -> None:
       GET  /api/studios/app
       GET  /api/studios/app/jobs/{job_id}
     """
-    from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
     from fastapi import Request
+    from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
     _page = dependencies.get("page_fn") or (lambda t, b: f"<html><body>{b}</body></html>")
     _pill = dependencies.get("pill_fn") or (lambda s: f"<span>{s}</span>")
@@ -325,7 +323,7 @@ def register(app, dependencies: dict) -> None:
                 "spec_text": spec_text,
                 "target_name": target_name,
                 "status": "pending",
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": datetime.now(UTC).isoformat(),
                 "file_count": 0,
                 "files_created": [],
                 "target_dir": "",

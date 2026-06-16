@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .events import (
     EVENTS_REL_PATH,
@@ -88,12 +88,12 @@ class EventSink:
         kind: EventKind,
         payload: dict[str, Any],
         *,
-        node: Optional[str] = None,
-        card_id: Optional[str] = None,
-        zone: Optional[Zone] = None,
+        node: str | None = None,
+        card_id: str | None = None,
+        zone: Zone | None = None,
         source: Source = Source.ENGINE,
-        anchor: Optional[str] = None,
-        proof_ref: Optional[str] = None,
+        anchor: str | None = None,
+        proof_ref: str | None = None,
     ) -> Event:
         """Validate + append one event; return the constructed Event.
 

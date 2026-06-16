@@ -6,8 +6,8 @@ self-review. A strong artifact passes and amplifies.
 """
 import unittest
 
-from app_studio.deviate.amplifiers import apply_des2, run_des2
 from app_studio.deviate import hooks
+from app_studio.deviate.amplifiers import apply_des2, run_des2
 
 
 def _strong_evidence():

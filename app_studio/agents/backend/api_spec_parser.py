@@ -20,13 +20,13 @@ from __future__ import annotations
 import re
 
 from ..backend_spec import (
-    BackendSpec,
-    ModelSpec,
-    FieldSpec,
-    EndpointSpec,
-    EndpointKind,
-    FieldType,
     AuthSpec,
+    BackendSpec,
+    EndpointKind,
+    EndpointSpec,
+    FieldSpec,
+    FieldType,
+    ModelSpec,
 )
 
 # Keywords that signal the spec wants authentication. Kept local so derive_backend

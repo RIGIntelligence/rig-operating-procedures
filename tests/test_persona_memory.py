@@ -12,7 +12,6 @@ from app_studio.persona import (
     Claim,
     LocalEvidenceStore,
     PersonaRegistry,
-    ScopeViolation,
     Source,
     memory_stack,
     spawn,

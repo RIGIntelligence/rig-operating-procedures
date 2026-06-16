@@ -36,7 +36,7 @@ class IntegrationSpec:
     secret_refs: tuple[str, ...] = ()          # vault REFERENCES only — never values
 
 
-def integration_to_dict(i: "IntegrationSpec") -> dict:
+def integration_to_dict(i: IntegrationSpec) -> dict:
     """Canonical dict (05 §9). config sorted by key for byte-stability."""
     return {
         "kind": i.kind.value,
@@ -60,7 +60,7 @@ _LEGACY_NAME_TO_KIND = {
 }
 
 
-def integration_from_legacy_name(name: str) -> "IntegrationSpec":
+def integration_from_legacy_name(name: str) -> IntegrationSpec:
     """Build a typed IntegrationSpec from a legacy bare-string integration name."""
     kind = _LEGACY_NAME_TO_KIND.get(name)
     if kind is None:

@@ -23,8 +23,8 @@ if TYPE_CHECKING:  # avoid an import cycle with spec_parser at module load
 
 @dataclass(frozen=True)
 class StackManifest:
-    archetype: "Archetype"
-    owner: "Owner"                # D7: owner is part of the reproducibility id
+    archetype: Archetype
+    owner: Owner                # D7: owner is part of the reproducibility id
     # backend pins
     python: str = "3.12"
     fastapi: str = ""             # exact, e.g. "0.115.2" — no carets in the manifest
@@ -55,7 +55,7 @@ class SpecMeta:
     generated_by: str = "rig-app-studio"
 
 
-def stack_manifest_to_dict(s: "StackManifest") -> dict:
+def stack_manifest_to_dict(s: StackManifest) -> dict:
     """Canonical dict (05 §9). Enums serialize as their str value."""
     return {
         "archetype": s.archetype.value,
@@ -78,7 +78,7 @@ def stack_manifest_to_dict(s: "StackManifest") -> dict:
     }
 
 
-def spec_meta_to_dict(m: "SpecMeta") -> dict:
+def spec_meta_to_dict(m: SpecMeta) -> dict:
     return {
         "spec_hash": m.spec_hash,
         "canonical_stamp": m.canonical_stamp,

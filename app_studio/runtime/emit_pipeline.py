@@ -27,12 +27,10 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import Optional
 
-from ..agents.spec_parser import AppSpec, Archetype
+from ..agents.spec_parser import AppSpec
 from .event_sink import EventSink
 from .events import EventKind, Source, Zone
-
 
 # ── provenance: the FIXED rationale per decision-type (vetted-template property) ──
 # These strings describe the MECHANISM (a property of the vetted deterministic template),
@@ -238,7 +236,7 @@ def _emit_code_node(
     )
 
 
-def _slice_for(rel_path: str) -> Optional[str]:
+def _slice_for(rel_path: str) -> str | None:
     """Map a generated file to its decision slice_kind (or None to skip)."""
     if rel_path == "server/app/main.py":
         return "scaffold"
@@ -263,7 +261,7 @@ def emit_run(
     archetype: str,
     owner: str,
     has_backend: bool,
-    gate_results: Optional[list] = None,
+    gate_results: list | None = None,
     packet_sha256: str = "",
 ) -> None:
     """Emit the complete typed event stream for an already-generated build.

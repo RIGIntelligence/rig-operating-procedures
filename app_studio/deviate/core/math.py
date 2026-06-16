@@ -24,7 +24,8 @@ DOMAIN BOUNDARY (resolves the MAD-Z vs Calibration-v2 tension — read this):
 from __future__ import annotations
 
 import statistics
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 # ── §2.1 Robust-MAD-Z ───────────────────────────────────────────────────────────────────────
 NORMALITY_CONSTANT = 0.6745   # Φ⁻¹(0.75): restores standard-normal scale under MAD

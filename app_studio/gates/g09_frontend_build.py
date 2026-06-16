@@ -26,11 +26,11 @@ import shutil
 import subprocess
 
 from ..proof import (
-    GateResult,
-    STATUS_PASS,
     STATUS_FAIL,
+    STATUS_PASS,
     STATUS_SKIP,
     STATUS_TSC_UNAVAILABLE,
+    GateResult,
     evidence_hash,
 )
 from ._context import GateContext, _Timer

@@ -40,7 +40,7 @@ class PersonaRegistry:
     signature: str                     # sha256 of the registry file — the seal
 
     @classmethod
-    def load(cls, registry_path: str | Path, *, root: str | Path | None = None) -> "PersonaRegistry":
+    def load(cls, registry_path: str | Path, *, root: str | Path | None = None) -> PersonaRegistry:
         p = Path(registry_path)
         if not p.is_file():
             raise RegistryInvalid(f"no registry at {p}")

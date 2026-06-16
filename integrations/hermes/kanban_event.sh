@@ -3,6 +3,6 @@
 set -euo pipefail
 PAYLOAD="${1:?usage: kanban_event.sh payload.json}"   # {"features": {...}|"text":"..."}
 cd "$(dirname "$0")/../.."
-OUT="$(python3 -m app_studio.deviate.hooks kanban_event "$PAYLOAD")"
+OUT="$("${PYTHON:-python3}" -m app_studio.deviate.hooks kanban_event "$PAYLOAD")"
 echo "$OUT"
-python3 -c "import json,sys; d=json.loads(sys.argv[1]); sys.exit(0 if d.get('promote') else 1)" "$OUT"
+"${PYTHON:-python3}" -c "import json,sys; d=json.loads(sys.argv[1]); sys.exit(0 if d.get('promote') else 1)" "$OUT"

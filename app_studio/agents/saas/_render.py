@@ -20,7 +20,7 @@ except ImportError:  # pragma: no cover - jinja2 is a hard dep of the studio
 _SAAS_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates" / "saas"
 
 
-def get_env() -> "Environment":
+def get_env() -> Environment:
     if not HAS_JINJA:
         raise ImportError("jinja2 is required for the A4_SAAS generator")
     return Environment(
@@ -32,7 +32,7 @@ def get_env() -> "Environment":
     )
 
 
-def render(env: "Environment", template_name: str, context: dict) -> str:
+def render(env: Environment, template_name: str, context: dict) -> str:
     return env.get_template(template_name).render(**context)
 
 

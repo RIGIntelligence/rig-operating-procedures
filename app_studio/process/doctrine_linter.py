@@ -31,10 +31,9 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-from .guard import Guard
-from .rules import load_rules, packet_order
+from .rules import packet_order
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 
@@ -90,7 +89,7 @@ def _extract_card_hashes(hashes: Any) -> dict[str, str]:
     """Pull {relpath_or_name: sha256} out of HASHES.json regardless of list/dict shape."""
     out: dict[str, str] = {}
 
-    def walk(node: Any, key: Optional[str] = None) -> None:
+    def walk(node: Any, key: str | None = None) -> None:
         if isinstance(node, dict):
             if "sha256" in node and isinstance(node["sha256"], str):
                 name = node.get("file") or node.get("name") or node.get("path") or key
@@ -246,7 +245,7 @@ _MISSION_RULES = [
 ]
 
 
-def lint(repo_root: Optional[Path] = None, mission_dir: Optional[Path] = None) -> LintReport:
+def lint(repo_root: Path | None = None, mission_dir: Path | None = None) -> LintReport:
     results: list[RuleResult] = []
     for rid, name, fn in _REPO_RULES:
         if repo_root is None:

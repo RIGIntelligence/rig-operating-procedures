@@ -14,7 +14,7 @@ Decision rule (a stage may seal iff ALL hold):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from .rules import packet_order
 
@@ -23,7 +23,7 @@ from .rules import packet_order
 class GuardDecision:
     allowed: bool
     reason: str
-    expected: Optional[str] = None
+    expected: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {"allowed": self.allowed, "reason": self.reason, "expected": self.expected}
@@ -33,10 +33,10 @@ class Guard:
     """Stage-order gate over a fixed packetOrder. Pass an explicit order for tests; defaults
     to rules.json (the production order)."""
 
-    def __init__(self, order: Optional[list[str]] = None) -> None:
+    def __init__(self, order: list[str] | None = None) -> None:
         self.order = list(order) if order is not None else packet_order()
 
-    def next_stage(self, sealed: list[str]) -> Optional[str]:
+    def next_stage(self, sealed: list[str]) -> str | None:
         """The first stage not yet sealed, or None when the chain is complete."""
         sealed_set = set(sealed)
         for stage in self.order:

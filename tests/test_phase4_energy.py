@@ -16,8 +16,15 @@ import unittest
 from pathlib import Path
 
 from app_studio.energy import (
-    CountFit, compute_baseline, energy_gate_result, fit_counts, is_constant_feature,
-    load_baseline, negbinom_sf_ge, poisson_sf_ge, qn_scale, score_energy,
+    compute_baseline,
+    energy_gate_result,
+    fit_counts,
+    is_constant_feature,
+    load_baseline,
+    negbinom_sf_ge,
+    poisson_sf_ge,
+    qn_scale,
+    score_energy,
 )
 from app_studio.energy.baseline import baseline_path
 

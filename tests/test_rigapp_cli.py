@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app_studio.contracts.v1 import IntentPacket, PACKET_BY_FILENAME
+from app_studio.contracts.v1 import PACKET_BY_FILENAME
 from app_studio.rigapp.cli import main
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "rig-v1000-mission"

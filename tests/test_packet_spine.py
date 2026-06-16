@@ -33,7 +33,8 @@ from app_studio.contracts.v1 import (
     IntentPacket,
     SpecPacket,
 )
-from app_studio.critical import CriticalCapability as DCap, CriticalResult as DRes
+from app_studio.critical import CriticalCapability as DCap
+from app_studio.critical import CriticalResult as DRes
 from app_studio.proof import _canonical_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ class TestOneSystem(unittest.TestCase):
         for filename, model in PACKET_BY_FILENAME.items():
             data = json.loads((EXAMPLE / filename).read_text(encoding="utf-8"))
             obj = model.model_validate(data)  # raises if the typed layer rejects a real packet
-            self.assertEqual(getattr(obj, "packet"), filename[: -len(".json")])
+            self.assertEqual(obj.packet, filename[: -len(".json")])
 
     def test_typed_mission_passes_harness(self) -> None:
         """Re-emit every example packet THROUGH the typed models, then run the harness on the

@@ -24,8 +24,8 @@ Lane: D3-RIG-APP-STUDIO-V1 (P5).
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 OPS_MANIFEST_REL = "ops.manifest.json"
 OPS_MANIFEST_SCHEMA_VERSION = "1.0.0"

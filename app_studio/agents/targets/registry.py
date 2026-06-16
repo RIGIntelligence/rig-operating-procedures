@@ -79,8 +79,8 @@ def registered_targets() -> tuple[str, ...]:
 
 
 # ── Registration (the escape hatch: add a target by importing + registering here only) ──
-from . import fly as _fly      # golden path
-from . import aws as _aws      # escape-hatch demonstrator (is_golden_path=False)
+from . import aws as _aws  # escape-hatch demonstrator (is_golden_path=False)
+from . import fly as _fly  # golden path
 
 _register(_fly.ADAPTER)
 _register(_aws.ADAPTER)

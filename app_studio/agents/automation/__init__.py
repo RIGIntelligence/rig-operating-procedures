@@ -25,13 +25,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..backend import resolve_backend
 from . import (
-    worker_emitter,
     connector_emitter,
     control_ui_emitter,
     owner_overlay,
+    worker_emitter,
 )
-from ..backend import resolve_backend
 
 
 def compose(spec, target_dir: Path, owner: str = "RIG-internal") -> list[str]:

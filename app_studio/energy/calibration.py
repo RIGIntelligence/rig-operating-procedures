@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import math
 import statistics
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional, Sequence
 
 # ── distribution fits + upper-tail survival (counts) ────────────────────────────────────────
 
@@ -68,8 +68,8 @@ class CountFit:
     mean: float
     var: float
     model: str  # "poisson" | "negbinom"
-    r: Optional[float] = None
-    p: Optional[float] = None
+    r: float | None = None
+    p: float | None = None
 
     def sf_ge(self, k: int) -> float:
         if self.model == "negbinom" and self.r is not None and self.p is not None:

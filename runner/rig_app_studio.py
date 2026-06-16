@@ -11,14 +11,17 @@ via `python -m services.rig_commands._codegen <slug>`.
 
 from __future__ import annotations
 
-import json
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 from services.rig_commands._runner import (
-    Runner, ai_gate, args_nonempty, deterministic, emit_artifact, guardrails,
+    Runner,
+    ai_gate,
+    args_nonempty,
+    deterministic,
+    emit_artifact,
+    guardrails,
     output_has_artifact,
 )
 
@@ -26,11 +29,11 @@ SLUG = "rig-app-studio"
 ARCHETYPE = "studio"
 DESCRIPTION = 'Build or repair applications using RIG App Studio with coding, testing, UI, and deployment gates.'
 RUNS_DIR = Path.home() / "Desktop/Startup-Intelligence-OS/artifacts/rig-studio-review/runs/rig-app-studio"
-V3_CLI = Path('/Users/mikerodgers/Desktop/Startup-Intelligence-OS/artifacts/rig_engines_v3/cli.py')
+V3_CLI = Path.home() / "Desktop/Startup-Intelligence-OS/artifacts/rig_engines_v3/cli.py"
 
 import json as _json
-from services.rig_commands import _hermes_swarm
 
+from services.rig_commands import _hermes_swarm
 
 # ── per-studio subagent team map ──────────────────────────────────────────────
 # Each entry: list of {role, model, prompt (optional)}
@@ -126,13 +129,13 @@ def _team_for(slug: str, payload: str) -> list[dict]:
 def _merge_outputs(results: list[dict], payload: str) -> str:
     """Merge subagent outputs into a single structured markdown document."""
     lines = [
-        f"# Studio Run — merged outputs",
-        f"",
+        "# Studio Run — merged outputs",
+        "",
         f"**Task:** {payload}",
-        f"",
+        "",
         f"**Agents dispatched:** {len(results)}",
         f"**Transports used:** {', '.join(sorted({r.get('transport','?') for r in results}))}",
-        f"",
+        "",
         "---",
         "",
     ]

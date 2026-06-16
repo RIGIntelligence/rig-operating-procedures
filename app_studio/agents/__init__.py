@@ -1,32 +1,32 @@
 """RIG App Studio — agent package."""
+from .component_emitter import emit as component_emit
+from .deploy_advisor import advise as deploy_advise
+from .readme_writer import write as readme_write
+from .route_builder import build as route_build
+from .scaffold_generator import create as scaffold_create
 from .spec_parser import (
-    parse,
-    from_v1_dict,
+    AISlotSpec,
     AppSpec,
-    PageSpec,
     Archetype,
-    Owner,
-    FieldType,
-    EndpointKind,
-    FieldSpec,
-    ModelSpec,
-    SchemaSpec,
-    EndpointSpec,
     AuthSpec,
     BackendSpec,
+    EndpointKind,
+    EndpointSpec,
+    FieldSpec,
+    FieldType,
     IntegrationKind,
     IntegrationSpec,
+    ModelSpec,
+    Owner,
+    PageSpec,
     RuntimeAISpec,
+    SchemaSpec,
     SlotContract,
-    AISlotSpec,
-    StackManifest,
     SpecMeta,
+    StackManifest,
+    from_v1_dict,
+    parse,
 )
-from .scaffold_generator import create as scaffold_create
-from .route_builder import build as route_build
-from .component_emitter import emit as component_emit
-from .readme_writer import write as readme_write
-from .deploy_advisor import advise as deploy_advise
 
 __all__ = [
     "parse", "from_v1_dict", "AppSpec", "PageSpec",

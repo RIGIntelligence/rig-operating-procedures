@@ -7,10 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app_studio.process import replay
+from app_studio.process import backup, metrics, replay
 from app_studio.process import prompt_registry as pr
-from app_studio.process import backup
-from app_studio.process import metrics
 
 
 class TestReplay(unittest.TestCase):
@@ -119,7 +117,8 @@ class TestBackup(unittest.TestCase):
             arc = Path(d) / "b.tar.gz"
             backup.create_backup(root, arc, dirs=("missions",))
             # rebuild the archive with a mutated file but the OLD manifest → mismatch
-            import tarfile, io
+            import io
+            import tarfile
             with tarfile.open(arc, "r:gz") as tf:
                 manifest = tf.extractfile(backup.MANIFEST_NAME).read()
             with tarfile.open(arc, "w:gz") as tf:

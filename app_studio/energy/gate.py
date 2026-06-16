@@ -19,7 +19,7 @@ OR, not a magnitude threshold dressed up as sigma.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, evidence_hash
 from .baseline import load_baseline
@@ -95,11 +95,11 @@ class EnergyReport:
 def score_energy(
     observed_counts: dict[str, int],
     *,
-    route: Optional[str] = None,
+    route: str | None = None,
     has_rollback: bool = True,
     k_factor: float = DEFAULT_K_FACTOR,
     p_floor: float = DEFAULT_P_FLOOR,
-    baseline: Optional[dict[str, Any]] = None,
+    baseline: dict[str, Any] | None = None,
 ) -> EnergyReport:
     """Score observed counts + boolean route rules against the frozen baseline (max-score)."""
     base = baseline if baseline is not None else load_baseline()

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ._pins import load_base_images, BaseImages
-from ..backend._pins import load_backend_pins
 from ...determinism import canonical_stamp
+from ..backend._pins import load_backend_pins
+from ._pins import BaseImages, load_base_images
 
 # Deterministic port range for the generated app (8000-8063). Content-derived from the
 # spec hash so a fixed spec always renders the same port (byte-stability), while two

@@ -18,8 +18,8 @@ import os
 import re
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Optional
 
 from .text_features import extract_features
 
@@ -30,7 +30,7 @@ DEFAULT_MODEL = "gpt-oss:120b"  # confirmed on Ollama Cloud; override per-call a
 _CLOUD_KEYS = Path.home() / ".openjarvis" / "cloud-keys.env"
 
 
-def _load_ollama_key() -> Optional[str]:
+def _load_ollama_key() -> str | None:
     key = os.environ.get("OLLAMA_API_KEY")
     if key:
         return key
@@ -64,7 +64,7 @@ def _build_prompt(text: str, feature_names: list[str]) -> str:
         f"feature name to its integer score.\n\nFEATURES: {feats}\n\nARTIFACT:\n{text[:6000]}\n\nJSON:")
 
 
-def _parse_scores(raw: str, feature_names: list[str]) -> Optional[dict[str, float]]:
+def _parse_scores(raw: str, feature_names: list[str]) -> dict[str, float] | None:
     m = re.search(r"\{.*\}", raw, re.DOTALL)
     if not m:
         return None
@@ -81,7 +81,7 @@ def _parse_scores(raw: str, feature_names: list[str]) -> Optional[dict[str, floa
 
 
 def llm_extract_features(text: str, feature_names: list[str], *,
-                         complete_fn: Optional[CompleteFn] = None,
+                         complete_fn: CompleteFn | None = None,
                          model: str = DEFAULT_MODEL) -> tuple[dict[str, float], str]:
     """Return (features, source). source ∈ {"llm", "deterministic-fallback"}. Falls back honestly on
     any failure — the deterministic extractor always yields a usable, reproducible result."""

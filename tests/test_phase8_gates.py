@@ -6,10 +6,15 @@ exit code agrees with the verdict (proof-discipline: a status that won't go red 
 import unittest
 
 from app_studio.gates.g10_file_boundary import (
-    FileBoundary, check_file_boundary, g10_gate_result, scan_for_secrets,
+    FileBoundary,
+    check_file_boundary,
+    g10_gate_result,
+    scan_for_secrets,
 )
 from app_studio.gates.g11_self_verify import (
-    Provenance, check_self_verify, g11_gate_result,
+    Provenance,
+    check_self_verify,
+    g11_gate_result,
 )
 
 

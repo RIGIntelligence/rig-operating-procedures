@@ -7,6 +7,7 @@ on it. (Subprocess tests of the real wrappers.)
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,7 +22,12 @@ def _run(script: str, payload: dict | None, env: dict | None = None) -> int:
         tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
         json.dump(payload, tmp); tmp.close()
         args.append(tmp.name)
-    proc = subprocess.run(args, capture_output=True, text=True, env=env)
+    # Pin the interpreter to the one running the tests (the package requires >=3.11); otherwise the
+    # scripts fall back to a bare `python3` that may be an unsupported version without the package.
+    run_env = {**os.environ, "PYTHON": sys.executable}
+    if env:
+        run_env.update(env)
+    proc = subprocess.run(args, capture_output=True, text=True, env=run_env)
     if tmp:
         Path(tmp.name).unlink(missing_ok=True)
     return proc.returncode

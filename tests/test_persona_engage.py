@@ -10,11 +10,9 @@ import unittest
 from pathlib import Path
 
 from app_studio.persona import (
-    Claim,
     GateNotPassed,
     LocalEvidenceStore,
     PersonaRegistry,
-    Source,
     engage,
     ingest_text,
     phi_leak_gate,

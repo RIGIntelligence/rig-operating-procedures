@@ -25,10 +25,10 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..proof import _canonical_json  # REUSE the one canonical form (L3)
-from .v1 import BasePacket, PACKET_BY_FILENAME, PACKET_BY_NAME
+from .v1 import PACKET_BY_FILENAME, PACKET_BY_NAME, BasePacket
 
 LEDGER_REL_PATH = ".rig/packet_chain.json"
 LEDGER_SCHEMA_VERSION = "rig-packet-chain/1"
@@ -44,7 +44,7 @@ def _link_sha256(entry: dict[str, Any]) -> str:
     return _sha256_text(_canonical_json(minus))
 
 
-def _model_for_filename(filename: str) -> Optional[type[BasePacket]]:
+def _model_for_filename(filename: str) -> type[BasePacket] | None:
     model = PACKET_BY_FILENAME.get(filename)
     if model is not None:
         return model
@@ -55,7 +55,7 @@ def _model_for_filename(filename: str) -> Optional[type[BasePacket]]:
 
 def default_filename(packet: BasePacket) -> str:
     """`IntentPacket` -> `IntentPacket.json` (the `packet` discriminator drives the name)."""
-    name = getattr(packet, "packet")
+    name = packet.packet
     return f"{name}.json"
 
 
@@ -81,7 +81,7 @@ class PacketStore:
     def entries(self) -> list[dict[str, Any]]:
         return list(self._load_ledger().get("entries", []))
 
-    def head(self) -> Optional[str]:
+    def head(self) -> str | None:
         entries = self.entries()
         return entries[-1]["chainSha256"] if entries else None
 
@@ -89,14 +89,14 @@ class PacketStore:
         return [e["packet"] for e in self.entries()]
 
     # ── append ──────────────────────────────────────────────────────────────────────────
-    def append(self, packet: BasePacket, *, filename: Optional[str] = None) -> dict[str, Any]:
+    def append(self, packet: BasePacket, *, filename: str | None = None) -> dict[str, Any]:
         """Write the packet file and append its chain link. Append-only: raises if this
         packet name is already in the chain."""
         ledger = self._load_ledger()
         entries: list[dict[str, Any]] = ledger.setdefault("entries", [])
         ledger.setdefault("schemaVersion", LEDGER_SCHEMA_VERSION)
 
-        name = getattr(packet, "packet")
+        name = packet.packet
         if any(e["packet"] == name for e in entries):
             raise ValueError(f"append-only violation: {name} already in chain")
 
@@ -134,7 +134,7 @@ class PacketStore:
             return [f"packet_chain.json: invalid JSON: {exc}"]
 
         entries = ledger.get("entries", [])
-        prev_chain: Optional[str] = None
+        prev_chain: str | None = None
         for i, entry in enumerate(entries):
             tag = f"link {i} ({entry.get('packet', '?')})"
 

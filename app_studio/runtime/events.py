@@ -37,7 +37,7 @@ from __future__ import annotations
 import hashlib
 import json
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -124,14 +124,14 @@ class Event(BaseModel):
     run_id: str                                         # == run_envelope.run_id
     ts_mono: int                                        # monotonic ns since run start — NEVER wall-clock; replay-hash EXCLUDES it
     kind: EventKind                                     # dotted closed vocabulary (§3)
-    node: Optional[str] = None                          # build node; null only on run.* events (§5)
-    card_id: Optional[str] = None                       # the BuildCard that produced this node (§5)
-    zone: Optional[Zone] = None                         # det/prob zone; REQUIRED on emitting events (§2.1)
+    node: str | None = None                          # build node; null only on run.* events (§5)
+    card_id: str | None = None                       # the BuildCard that produced this node (§5)
+    zone: Zone | None = None                         # det/prob zone; REQUIRED on emitting events (§2.1)
     source: Source = Source.ENGINE                      # the provenance MOAT field (§2.1)
     payload: dict[str, Any] = Field(default_factory=dict)  # kind-specific, typed per §3
     payload_hash: str = ""                              # sha256 of canonical(payload) (§2.1)
-    anchor: Optional[str] = None                        # hash binding payload to ON-DISK truth (§4 anchor law)
-    proof_ref: Optional[str] = None                     # for proof.* events: the GateResult id (§2)
+    anchor: str | None = None                        # hash binding payload to ON-DISK truth (§4 anchor law)
+    proof_ref: str | None = None                     # for proof.* events: the GateResult id (§2)
 
     # ---- content view (the determinism contract) ----
 

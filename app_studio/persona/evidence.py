@@ -51,7 +51,7 @@ class Source:
     sha256: str = ""
 
     @staticmethod
-    def of(kind: str, pointer: str, content: bytes | None = None) -> "Source":
+    def of(kind: str, pointer: str, content: bytes | None = None) -> Source:
         h = hashlib.sha256(content).hexdigest() if content is not None else ""
         sid = hashlib.sha256(f"{kind}:{pointer}".encode()).hexdigest()[:16]
         return Source(id=sid, kind=kind, pointer=pointer, sha256=h)

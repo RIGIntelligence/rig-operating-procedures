@@ -19,9 +19,10 @@ Proof store layout (mirrors the generator's proof/screenshots + proof/traces):
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 SCREENSHOT_DIR = "proof/screenshots"
 TRACE_DIR = "proof/traces"
@@ -43,10 +44,10 @@ class VisualProofRequest:
 class VisualProof:
     process_id: str
     available: bool
-    screenshot_rel: Optional[str] = None
-    trace_rel: Optional[str] = None
-    screenshot_sha256: Optional[str] = None
-    trace_sha256: Optional[str] = None
+    screenshot_rel: str | None = None
+    trace_rel: str | None = None
+    screenshot_sha256: str | None = None
+    trace_sha256: str | None = None
     reason: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -65,7 +66,7 @@ def _sha256_bytes(b: bytes) -> str:
 def capture_visual_proof(
     request: VisualProofRequest,
     mission_dir: str | Path,
-    capture_fn: Optional[CaptureFn] = None,
+    capture_fn: CaptureFn | None = None,
 ) -> VisualProof:
     """Capture a screenshot + trace for one critical process. With no adapter → honest
     unavailable (never a fabricated capture)."""

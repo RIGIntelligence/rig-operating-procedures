@@ -17,7 +17,7 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
 class StudioError(Exception):
@@ -39,7 +39,7 @@ class StudioOutput:
     studio_id: str
     status: str
     payload: dict[str, Any] = field(default_factory=dict)
-    error: Optional[str] = None
+    error: str | None = None
     output_hash: str = ""
     elapsed_ms: float = 0.0
     generated_at_iso: str = ""

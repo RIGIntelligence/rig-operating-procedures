@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from ..contracts.v1 import PACKET_BY_FILENAME
 from ..process.rules import packet_order
@@ -63,7 +63,7 @@ class StageResult:
 
 @dataclass
 class LoopReport:
-    mission_id: Optional[str]
+    mission_id: str | None
     stages: list[StageResult] = field(default_factory=list)
     gates: dict[str, Any] = field(default_factory=dict)
     sealed_and_verified: bool = False
@@ -98,9 +98,9 @@ def _energy_counts_from_mission(mission_dir: Path) -> dict[str, int]:
 def run_loop(
     mission_dir: str | Path,
     *,
-    capture_fn: Optional[CaptureFn] = None,
-    critical_results: Optional[dict[str, bool]] = None,
-    target_base: Optional[str] = None,
+    capture_fn: CaptureFn | None = None,
+    critical_results: dict[str, bool] | None = None,
+    target_base: str | None = None,
     seal_from_files: bool = True,
 ) -> LoopReport:
     """Run IQRSQPI v3 over a mission whose packet files exist on disk. Seals each in packetOrder

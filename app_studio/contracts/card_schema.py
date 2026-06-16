@@ -15,8 +15,6 @@ Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
-from typing import Optional
-
 from pydantic import BaseModel, ConfigDict
 
 from ..agents.spec_parser import Archetype, Owner
@@ -36,7 +34,7 @@ class BuildCard(BaseModel):
     done_contract_ref: str            # the acceptance subset this card must satisfy
     determinism_tier: str             # byte | cached_property | runtime_fail_closed
     inputs: dict = {}                 # frozen at dispatch; the only data the card sees
-    ai_slot_id: Optional[str] = None  # set iff slice_kind == "ai_slot"
+    ai_slot_id: str | None = None  # set iff slice_kind == "ai_slot"
     depends_on: tuple[str, ...] = ()  # card_ids that must complete first (dep-sequenced)
     proof_required: tuple[str, ...] = ()   # gate names this card must emit proof for
 

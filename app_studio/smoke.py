@@ -17,7 +17,7 @@ import json
 import sys
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
@@ -43,8 +43,8 @@ def _write(payload: dict) -> None:
 
 def _check_paperclip_routes() -> dict:
     """Try to hit Paperclip endpoints. Returns status dict."""
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     results: dict[str, int] = {}
     endpoints = [
@@ -302,7 +302,7 @@ def main() -> int:
     payload = {
         "lane": "D3-RIG-APP-STUDIO-V1",
         "status": status,
-        "generated_at_iso": datetime.now(timezone.utc).isoformat(),
+        "generated_at_iso": datetime.now(UTC).isoformat(),
         "elapsed_ms": elapsed_ms,
         "agents_count": 6,
         "templates_count": 8,

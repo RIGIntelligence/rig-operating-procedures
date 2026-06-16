@@ -15,17 +15,17 @@ import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..backend_spec import backend_to_dict
 from ._render import get_env, render, write_file
 from ._types import sa_column_type
-from ..backend_spec import backend_to_dict
 
 if TYPE_CHECKING:
-    from ..backend_spec import BackendSpec, ModelSpec, FieldSpec
+    from ..backend_spec import BackendSpec, FieldSpec, ModelSpec
 
 _SERVER = "server"
 
 
-def _revision_id(backend: "BackendSpec") -> str:
+def _revision_id(backend: BackendSpec) -> str:
     """Stable revision id derived from the canonical BackendSpec — NOT wall-clock.
 
     Prefixed '0001_' so the file sorts as the initial migration; the suffix binds
@@ -47,7 +47,7 @@ def _timestamp_columns() -> list[str]:
     ]
 
 
-def _column_arg(field: "FieldSpec") -> str:
+def _column_arg(field: FieldSpec) -> str:
     """Render one FieldSpec as the argument string to sa.Column(...).
 
     A field carrying a SQL default literal (FieldSpec.default, e.g. a UUID PK's
@@ -69,14 +69,14 @@ def _column_arg(field: "FieldSpec") -> str:
     return ", ".join(parts)
 
 
-def _table_context(model: "ModelSpec") -> dict:
+def _table_context(model: ModelSpec) -> dict:
     columns = [_column_arg(f) for f in model.fields]
     if model.timestamps:
         columns.extend(_timestamp_columns())
     return {"name": model.table_name, "columns": columns}
 
 
-def emit(backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(backend: BackendSpec, target_dir: Path) -> list[str]:
     """Render the initial migration + alembic config. Returns sorted rel paths."""
     target_dir = Path(target_dir)
     env = get_env()

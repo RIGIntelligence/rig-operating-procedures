@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-
 # Heuristic weights — tune by hand from incidents; do NOT pretend these are learned.
 W_LAYERS = 1.0          # distinct architecture layers a chunk touches (ui/api/schema/infra/...)
 W_FILES = 0.5           # files the chunk edits

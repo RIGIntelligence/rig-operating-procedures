@@ -13,7 +13,8 @@ what was measured.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from .engines.registry import resolve_engines
 from .orchestrator import DESResult, run_des
@@ -21,8 +22,8 @@ from .text_features import extract_features
 
 
 def features_from_text(text: str, mode: str = "doctrine",
-                       state_features: Optional[dict[str, dict[str, float]]] = None,
-                       *, complete_fn: Optional[Callable[[str, str], str]] = None,
+                       state_features: dict[str, dict[str, float]] | None = None,
+                       *, complete_fn: Callable[[str, str], str] | None = None,
                        use_llm: bool = False) -> tuple[dict[str, dict[str, float]], str]:
     """Build the features_by_engine map run_des wants, extracting each soft engine's features from the
     text. With use_llm (or an injected complete_fn) the LLM extractor scores features (honest fallback
@@ -50,10 +51,10 @@ def features_from_text(text: str, mode: str = "doctrine",
     return by_engine, source
 
 
-def score_text(text: str, *, mission_id: Optional[str] = None, tier: str = "client",
+def score_text(text: str, *, mission_id: str | None = None, tier: str = "client",
                mode: str = "doctrine", patent_verdict: str = "not_required",
-               state_features: Optional[dict[str, dict[str, float]]] = None,
-               complete_fn: Optional[Callable[[str, str], str]] = None,
+               state_features: dict[str, dict[str, float]] | None = None,
+               complete_fn: Callable[[str, str], str] | None = None,
                use_llm: bool = False) -> dict[str, Any]:
     """Score a raw artifact through the DES. Returns the DESResult dict plus the extracted features
     (audit trail), the extraction SOURCE (deterministic / llm / fallback), and a physics-coverage note."""

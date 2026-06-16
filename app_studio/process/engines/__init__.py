@@ -12,11 +12,11 @@ chain; these engines PRODUCE the packets that flow through it.
   VERIFY-UX  → TestPlanPacket         (executable checks)
 """
 from ._base import EngineError
-from .glim import glim_generate
 from .esc import esc_generate
-from .spectra import spectra_generate
 from .flowframe import flowframe_generate
+from .glim import glim_generate
 from .planforge_engine import planforge_generate
+from .spectra import spectra_generate
 from .verify_ux import verify_ux_generate
 
 __all__ = [

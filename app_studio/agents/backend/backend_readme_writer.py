@@ -11,17 +11,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ._render import get_env, render, write_file
 from ._pins import load_backend_pins
+from ._render import get_env, render, write_file
 
 if TYPE_CHECKING:
-    from ..spec_parser import AppSpec
     from ..backend_spec import BackendSpec
+    from ..spec_parser import AppSpec
 
 _SERVER = "server"
 
 
-def emit(spec: "AppSpec", backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(spec: AppSpec, backend: BackendSpec, target_dir: Path) -> list[str]:
     """Render server/README.md. Returns the relative path written."""
     target_dir = Path(target_dir)
     env = get_env()

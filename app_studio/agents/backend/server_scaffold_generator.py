@@ -19,19 +19,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ._render import get_env, render, write_file
-from ._pins import load_backend_pins
-from ._types import module_name_for
 from ...determinism import canonical_stamp
+from ._pins import load_backend_pins
+from ._render import get_env, render, write_file
+from ._types import module_name_for
 
 if TYPE_CHECKING:
-    from ..spec_parser import AppSpec
     from ..backend_spec import BackendSpec
+    from ..spec_parser import AppSpec
 
 _SERVER = "server"
 
 
-def _routers_context(backend: "BackendSpec") -> list[dict]:
+def _routers_context(backend: BackendSpec) -> list[dict]:
     endpoint_models = {e.model for e in backend.endpoints if e.model}
     models = sorted(
         (m for m in backend.models if m.name in endpoint_models),
@@ -40,14 +40,14 @@ def _routers_context(backend: "BackendSpec") -> list[dict]:
     return [{"module_name": module_name_for(m.name), "model_name": m.name} for m in models]
 
 
-def _version_stamp(spec: "AppSpec") -> str:
+def _version_stamp(spec: AppSpec) -> str:
     """Content-derived version (NOT wall-clock). Falls back to a stable literal if
     the spec has no hash so the stamp can never collapse to an empty string."""
     spec_hash = spec.spec_hash or "0" * 12
     return canonical_stamp(spec_hash)
 
 
-def emit(spec: "AppSpec", backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(spec: AppSpec, backend: BackendSpec, target_dir: Path) -> list[str]:
     """Render the server spine. Returns the relative paths written (sorted)."""
     target_dir = Path(target_dir)
     env = get_env()

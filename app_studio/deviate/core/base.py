@@ -11,8 +11,9 @@ consolidation; every engine's math from the card is preserved in the registry.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Sequence
+from typing import Any
 
 from .math import robust_mad_z
 
@@ -31,8 +32,8 @@ class EngineScore:
     engine: str
     engine_id: int
     layer: str
-    raw: Optional[float]
-    madz: Optional[float]
+    raw: float | None
+    madz: float | None
     status: str            # PASS | BLOCK
     reason: str
 
@@ -52,9 +53,9 @@ class DeviationEngine:
     layer: str                                   # cognitive | nature | physics
     target: str                                  # output | process | state
     threshold: float = 3.0                       # min σ to PASS (soft layers)
-    raw_fn: Optional[RawFn] = None               # feature dict → 0–100 raw (soft layers)
+    raw_fn: RawFn | None = None               # feature dict → 0–100 raw (soft layers)
     baseline: Sequence[float] = field(default_factory=tuple)  # generic baseline corpus
-    hard_gate: Optional[HardGate] = None         # physics: feature dict → (blocked, reason)
+    hard_gate: HardGate | None = None         # physics: feature dict → (blocked, reason)
     # Spec [65] §6.2: soft engines may ALSO carry risk hard-blocks (ManipulationRisk, ReactanceRisk,
     # CognitiveSurrenderRisk, Feynman unsupported-claim, …) checked BEFORE the σ score. A True
     # predicate BLOCKs regardless of the headline σ — "polished but unsafe" cannot pass on magnitude.

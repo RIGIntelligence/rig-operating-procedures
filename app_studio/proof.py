@@ -21,9 +21,9 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .determinism import artifact_tree_sha256
 
@@ -67,7 +67,7 @@ PROOFPACKET_REL_PATH = ".rig/proofpacket.json"
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _canonical_json(obj: Any) -> str:
@@ -152,7 +152,7 @@ def compute_dod(
     enforceable, not decorative (04 §5.1).
     """
     blocking = [g for g in gates if g.blocking]
-    first_failure: Optional[str] = None
+    first_failure: str | None = None
     all_ok = True
 
     for g in blocking:
@@ -187,10 +187,10 @@ def generate_proof(
     run_id: str = "",
     spec_hash: str = "",
     runtime_ai: bool = False,
-    tier1_byte: Optional[dict] = None,
-    tier2_ai_slots: Optional[dict] = None,
-    economics: Optional[dict] = None,
-    supply_chain: Optional[dict] = None,
+    tier1_byte: dict | None = None,
+    tier2_ai_slots: dict | None = None,
+    economics: dict | None = None,
+    supply_chain: dict | None = None,
 ) -> dict:
     """Build the ProofPacket v2 (04 §5) for a generated artifact.
 

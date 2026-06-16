@@ -5,7 +5,7 @@ forces exactly that route; the gate-sets escalate monotonically with risk.
 """
 import unittest
 
-from app_studio.evolve import ChangeSignals, GATE_SETS, e_build, resolve_route
+from app_studio.evolve import GATE_SETS, ChangeSignals, e_build, resolve_route
 
 
 class TestEvolveRouter(unittest.TestCase):

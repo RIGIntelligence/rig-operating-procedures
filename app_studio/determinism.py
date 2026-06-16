@@ -10,8 +10,8 @@ Lane: D3-RIG-APP-STUDIO-V1 (Phase 0 — determinism substrate).
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 # Path segments never included in the determinism hash: build output, vcs, caches,
 # and the proof sidecar. `.rig/` holds the ProofPacket, which is ABOUT this hash and

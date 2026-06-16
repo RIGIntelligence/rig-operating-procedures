@@ -13,8 +13,8 @@ Lane: D3-RIG-APP-STUDIO-V1 (P6 — cloud target adapter system).
 """
 from __future__ import annotations
 
-from .base import TargetContext
 from ..operate._ctx import build_ctx as _build_operate_ctx
+from .base import TargetContext
 
 
 def _secret_refs(spec) -> tuple[str, ...]:

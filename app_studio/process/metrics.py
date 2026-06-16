@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ..mission.mission import Mission
 from ..process.rules import packet_order
@@ -114,7 +114,7 @@ def _default_not_tracked() -> list[str]:
     ]
 
 
-def _read_json(md: Path, name: str) -> Optional[dict[str, Any]]:
+def _read_json(md: Path, name: str) -> dict[str, Any] | None:
     p = md / name
     if not p.exists():
         return None
@@ -129,15 +129,15 @@ class LongitudinalReport:
     """The metrics the kernel previously listed as 'not tracked' — now computed from real artifacts."""
     missions_total: int = 0
     b34_missions: int = 0
-    pct_b34_approvals_captured: Optional[float] = None
+    pct_b34_approvals_captured: float | None = None
     routed_missions: int = 0
-    pct_governance_complete: Optional[float] = None
+    pct_governance_complete: float | None = None
     pct_self_verify_covered: float = 0.0
     replay_fixtures: int = 0
-    pct_replay_held: Optional[float] = None
+    pct_replay_held: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        def pct(v: Optional[float]) -> Any:
+        def pct(v: float | None) -> Any:
             return round(v, 3) if v is not None else "n/a (no qualifying missions)"
         return {
             "missionsTotal": self.missions_total,
@@ -155,8 +155,8 @@ def compute_longitudinal(mission_dirs: list[str | Path], *, replay_dir: str | Pa
     """Aggregate the formerly-untracked adherence metrics from real artifacts: B3/B4 approval capture
     (GateDApproval.json), governance completeness (check_governance per route), self-verify coverage
     (provenance.json), and replay-held rate (the regression corpus)."""
-    from ..process.governance import check_governance
     from ..process import replay as replay_mod
+    from ..process.governance import check_governance
 
     rep = LongitudinalReport(missions_total=len(mission_dirs))
     b34, b34_approved, routed, gov_ok, prov = 0, 0, 0, 0, 0

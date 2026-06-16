@@ -19,7 +19,6 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Optional
 
 from ..contracts.v1 import PACKET_BY_NAME
 from ..mission import GuardDenied, Mission
@@ -492,8 +491,9 @@ def _cmd_deviate_outcome(args) -> int:
 
 
 def _cmd_deviate_corpus(args) -> int:
-    from ..deviate.baseline_corpus import GENERIC_EXEMPLARS, build_corpus, freeze_corpus, load_corpus
     from statistics import median
+
+    from ..deviate.baseline_corpus import GENERIC_EXEMPLARS, build_corpus, freeze_corpus, load_corpus
 
     if args.cmd == "refresh":
         snap = freeze_corpus()
@@ -759,7 +759,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     return args.fn(args)
 

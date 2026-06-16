@@ -6,10 +6,15 @@ risk profile is COMPUTED from a build-energy `E_build`, never guessed (card §"R
 band"), with hard triggers (migration/auth/payments/infra/public-API) forcing B4 and a hard ceiling
 (irreversible migration w/o backup · secret in commit · untested path to prod) forcing BLOCK.
 """
+from .pipelines import PIPELINES, SPINE, Pipeline, descriptor, resolve_pipeline
 from .router import (
-    ChangeSignals, EvolveRoute, E_BUILD_WEIGHTS, GATE_SETS, e_build, resolve_route,
+    E_BUILD_WEIGHTS,
+    GATE_SETS,
+    ChangeSignals,
+    EvolveRoute,
+    e_build,
+    resolve_route,
 )
-from .pipelines import SPINE, Pipeline, PIPELINES, resolve_pipeline, descriptor
 
 __all__ = [
     "ChangeSignals", "EvolveRoute", "E_BUILD_WEIGHTS", "GATE_SETS", "e_build", "resolve_route",

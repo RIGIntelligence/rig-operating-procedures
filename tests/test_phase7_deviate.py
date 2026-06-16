@@ -14,10 +14,17 @@ from __future__ import annotations
 import unittest
 
 from app_studio.deviate import (
-    ALL_ENGINES, ENGINES_BY_NAME, bdf, detonation_gate, escalation_cost, resolve_engines,
-    rig_l_composite, rig_l_label, robust_mad_z, run_des,
+    ALL_ENGINES,
+    bdf,
+    detonation_gate,
+    escalation_cost,
+    resolve_engines,
+    rig_l_composite,
+    rig_l_label,
+    robust_mad_z,
+    run_des,
 )
-from app_studio.deviate.core.math import THRESHOLDS, sigma_score
+from app_studio.deviate.core.math import sigma_score
 from app_studio.deviate.engines.registry import GENERIC_BASELINE
 
 

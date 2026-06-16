@@ -23,7 +23,11 @@ import json
 from pathlib import Path
 
 from ..core.base import (
-    LAYER_COGNITIVE, LAYER_NATURE, LAYER_PHYSICS, DeviationEngine, weighted_blend,
+    LAYER_COGNITIVE,
+    LAYER_NATURE,
+    LAYER_PHYSICS,
+    DeviationEngine,
+    weighted_blend,
 )
 
 # Generic-median anchor (0σ) fallback: used only when an engine has no corpus baseline yet.

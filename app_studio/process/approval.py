@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from .rules import load_rules, outward_actions
 
@@ -27,26 +27,26 @@ _OUTWARD_DECL_PACKETS = ("SpecPacket.json", "PlanPacket.json", "EvolveRoutePacke
 class ApprovalDecision:
     allowed: bool
     reason: str
-    required: Optional[str] = None
+    required: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {"allowed": self.allowed, "reason": self.reason, "required": self.required}
 
 
-def _gate_d(rules: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def _gate_d(rules: dict[str, Any] | None = None) -> dict[str, Any]:
     return (rules if rules is not None else load_rules()).get("gateD", {})
 
 
-def required_phrase(mission_id: str, rules: Optional[dict[str, Any]] = None) -> str:
+def required_phrase(mission_id: str, rules: dict[str, Any] | None = None) -> str:
     prefix = _gate_d(rules).get("approvalPrefix", "APPROVE")
     return f"{prefix} {mission_id}"
 
 
-def approval_file_name(rules: Optional[dict[str, Any]] = None) -> str:
+def approval_file_name(rules: dict[str, Any] | None = None) -> str:
     return _gate_d(rules).get("approvalFile", "GateDApproval.json")
 
 
-def resolve_mission_id(mission_dir: Path) -> Optional[str]:
+def resolve_mission_id(mission_dir: Path) -> str | None:
     meta = mission_dir / "mission.json"
     if meta.exists():
         mid = json.loads(meta.read_text(encoding="utf-8")).get("missionId")
@@ -58,7 +58,7 @@ def resolve_mission_id(mission_dir: Path) -> Optional[str]:
     return None
 
 
-def planned_outward(mission_dir: Path, rules: Optional[dict[str, Any]] = None) -> list[str]:
+def planned_outward(mission_dir: Path, rules: dict[str, Any] | None = None) -> list[str]:
     """Outward actions a mission declares that match the rules.json outwardActions set."""
     terms = set(outward_actions(rules))
     planned: set[str] = set()
@@ -77,7 +77,7 @@ def planned_outward(mission_dir: Path, rules: Optional[dict[str, Any]] = None) -
     return sorted(planned)
 
 
-def verify_approval(mission_dir: Path, rules: Optional[dict[str, Any]] = None) -> ApprovalDecision:
+def verify_approval(mission_dir: Path, rules: dict[str, Any] | None = None) -> ApprovalDecision:
     rules = rules if rules is not None else load_rules()
     mission_dir = Path(mission_dir)
     planned = planned_outward(mission_dir, rules)
@@ -102,7 +102,7 @@ def verify_approval(mission_dir: Path, rules: Optional[dict[str, Any]] = None) -
 
 
 def grant_approval(
-    mission_dir: Path, phrase: str, rules: Optional[dict[str, Any]] = None
+    mission_dir: Path, phrase: str, rules: dict[str, Any] | None = None
 ) -> ApprovalDecision:
     """Write GateDApproval.json ONLY if `phrase` byte-matches the required typed phrase."""
     rules = rules if rules is not None else load_rules()

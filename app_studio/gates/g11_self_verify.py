@@ -11,7 +11,7 @@ Pure function over a Provenance record; a blocking `GateResult` composes into `c
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from ..proof import STATUS_FAIL, STATUS_PASS, GateResult, evidence_hash
 
@@ -23,7 +23,7 @@ GATE_VERSION = "1.0.0"
 TIERS_REQUIRING_ADVERSARIAL = {"published", "doctrine", "civilization"}
 
 
-def _norm(agent: Optional[str]) -> str:
+def _norm(agent: str | None) -> str:
     return (agent or "").strip().lower()
 
 
@@ -31,7 +31,7 @@ def _norm(agent: Optional[str]) -> str:
 class Provenance:
     generator: str
     verifier: str
-    reviewer: Optional[str] = None      # independent adversarial reviewer (tier ≥ published)
+    reviewer: str | None = None      # independent adversarial reviewer (tier ≥ published)
     tier: str = "client"
 
 
@@ -71,7 +71,7 @@ def check_self_verify(prov: Provenance) -> SelfVerifyReport:
 
     status = STATUS_FAIL if collisions else STATUS_PASS
     detail = ("independence holds: generator/verifier"
-              + (("/reviewer" if prov.tier in TIERS_REQUIRING_ADVERSARIAL else ""))
+              + ("/reviewer" if prov.tier in TIERS_REQUIRING_ADVERSARIAL else "")
               + " are distinct identities") if not collisions else "self-verify BLOCK — " + "; ".join(collisions)
     return SelfVerifyReport(status, tuple(collisions), detail)
 

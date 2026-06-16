@@ -5,7 +5,7 @@ green is not vacuous. Pure stdlib. Run: python3 -m unittest tests.test_planforge
 """
 import unittest
 
-from app_studio.planforge import PlanChunk, chunk_energy, plan_energy, e_plan_gate, DEFAULT_THRESHOLD
+from app_studio.planforge import DEFAULT_THRESHOLD, PlanChunk, chunk_energy, e_plan_gate, plan_energy
 
 
 class TestEPlan(unittest.TestCase):

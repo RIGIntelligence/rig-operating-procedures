@@ -6,7 +6,9 @@ or failed critical capability cannot seal. Pure stdlib. Run: python3 -m unittest
 import unittest
 
 from app_studio.critical import (
-    CriticalCapability, CriticalResult, critical_set_gate, check_declared, check_sealed,
+    CriticalCapability,
+    CriticalResult,
+    critical_set_gate,
 )
 
 

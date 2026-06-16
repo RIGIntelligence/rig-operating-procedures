@@ -7,16 +7,16 @@ gate (tier × patent). Emits the §6.1 result-packet.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
-from .core.math import detonation_gate, escalation_cost, rig_l_composite, rig_l_label
 from .core.base import EngineScore
+from .core.math import detonation_gate, escalation_cost, rig_l_composite, rig_l_label
 from .engines.registry import resolve_engines
 
 
 @dataclass
 class DESResult:
-    mission_id: Optional[str]
+    mission_id: str | None
     tier: str
     mode: str
     engine_scores: list[EngineScore] = field(default_factory=list)
@@ -25,7 +25,7 @@ class DESResult:
     rig_l: float = 0.0
     rig_l_label: str = "block"
     detonation: dict[str, Any] = field(default_factory=dict)
-    weakest_gate: Optional[str] = None
+    weakest_gate: str | None = None
     escalation_cost: int = 0
     status: str = "block"
 
@@ -49,7 +49,7 @@ class DESResult:
 def run_des(
     features_by_engine: dict[str, dict[str, float]],
     *,
-    mission_id: Optional[str] = None,
+    mission_id: str | None = None,
     tier: str = "client",
     mode: str = "doctrine",
     patent_verdict: str = "not_required",

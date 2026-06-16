@@ -21,8 +21,8 @@ import json
 import sys
 import tempfile
 
-from .studio import AppStudio
 from .agents.spec_parser import parse as parse_spec
+from .studio import AppStudio
 
 
 def _emit(obj: object) -> None:
@@ -38,11 +38,22 @@ def _operate_cmd(args) -> int:
     outward_action_taken=false). Returns 0 on success, non-zero (REFUSED) otherwise.
     """
     from pathlib import Path
-    from .operate import (
-        arm as _arm, disarm as _disarm, arm_status as _arm_status,
-        ApprovalRequired, ArmError, expected_approval_phrase,
-    )
+
     from .agents.operate import ops_manifest as _ops
+    from .operate import (
+        ApprovalRequired,
+        ArmError,
+        expected_approval_phrase,
+    )
+    from .operate import (
+        arm as _arm,
+    )
+    from .operate import (
+        arm_status as _arm_status,
+    )
+    from .operate import (
+        disarm as _disarm,
+    )
 
     app_dir = Path(args.app)
 

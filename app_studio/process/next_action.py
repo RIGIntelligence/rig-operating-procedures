@@ -7,7 +7,7 @@ always re-anchor after drift/compaction without guessing.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from .guard import Guard
 
@@ -30,7 +30,7 @@ STAGE_COMMAND: dict[str, str] = {
 
 @dataclass(frozen=True)
 class NextAction:
-    stage: Optional[str]
+    stage: str | None
     why: str
     command: str
 
@@ -38,7 +38,7 @@ class NextAction:
         return {"stage": self.stage, "why": self.why, "command": self.command}
 
 
-def next_action(sealed: list[str], order: Optional[list[str]] = None) -> NextAction:
+def next_action(sealed: list[str], order: list[str] | None = None) -> NextAction:
     guard = Guard(order)
     nxt = guard.next_stage(sealed)
     total = len(guard.order)

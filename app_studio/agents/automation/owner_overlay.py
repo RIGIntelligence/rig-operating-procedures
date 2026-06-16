@@ -20,10 +20,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._render import get_env, render, write_file
+from ..saas._render import get_env as _saas_env
+from ..saas._render import render as _saas_render
+
 # Reuse the proven SaaS palette + tenancy template (one source of truth for the owner flag).
-from ..saas.owner_overlay import _palette_for, _FONT, is_client
-from ..saas._render import get_env as _saas_env, render as _saas_render
+from ..saas.owner_overlay import _FONT, _palette_for, is_client
+from ._render import get_env, render, write_file
 
 _SERVER = "server"
 

@@ -7,50 +7,57 @@ Lane: D3-RIG-APP-STUDIO-V1
 """
 from __future__ import annotations
 
-import re
 import hashlib
-import json
-from dataclasses import dataclass, field, asdict
+import re
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+
+from .ai_slot import (
+    AISlotSpec,
+    SlotContract,
+)
+from .ai_slot import (
+    ai_slot_to_dict as _ai_slot_to_dict,
+)
 
 # Backend data model (05 §3) — RIG-owned frozen dataclasses, isolated in their own
 # module to keep this file under the 800-line cap. Re-exported below for back-compat
 # (callers import FieldSpec/ModelSpec/EndpointSpec/BackendSpec/FieldType/EndpointKind
 # from spec_parser per 05 §11).
 from .backend_spec import (
-    FieldType,
-    EndpointKind,
-    FieldSpec,
-    ModelSpec,
-    SchemaSpec,
-    EndpointSpec,
     AuthSpec,
     BackendSpec,
+    EndpointKind,
+    EndpointSpec,
+    FieldSpec,
+    FieldType,
+    ModelSpec,
+    SchemaSpec,
+)
+from .backend_spec import (
     backend_to_dict as _backend_to_dict,
 )
 from .integration_spec import (
     IntegrationKind,
     IntegrationSpec,
-    integration_to_dict as _integration_to_dict,
     integration_from_legacy_name,
 )
 from .runtime_ai_spec import (
     RuntimeAISpec,
+)
+from .runtime_ai_spec import (
     runtime_ai_to_dict as _runtime_ai_to_dict,
 )
-from .ai_slot import (
-    SlotContract,
-    AISlotSpec,
-    ai_slot_to_dict as _ai_slot_to_dict,
+from .stack_manifest import (
+    SpecMeta,
+    StackManifest,
 )
 from .stack_manifest import (
-    StackManifest,
-    SpecMeta,
-    stack_manifest_to_dict as _stack_manifest_to_dict,
     spec_meta_to_dict as _spec_meta_to_dict,
 )
-
+from .stack_manifest import (
+    stack_manifest_to_dict as _stack_manifest_to_dict,
+)
 
 # ---------------------------------------------------------------------------
 # D7 — Archetype × Owner (05 §2). str-Enums so they serialize as their value.
@@ -82,7 +89,7 @@ class PageSpec:
     route_path: str                # /path
     description: str = ""
     # NEW (05 §2) — links a page to the data it renders (A3/A4 list/detail/CRUD):
-    backing_model: Optional[str] = None    # ModelSpec.name this page is a view of
+    backing_model: str | None = None    # ModelSpec.name this page is a view of
     page_kind: str = "static"              # static | list | detail | form | dashboard
 
 
@@ -92,7 +99,7 @@ class PageSpec:
 _PAGE_DEFAULTS = {"backing_model": None, "page_kind": "static"}
 
 
-def _page_to_dict(p: "PageSpec") -> dict:
+def _page_to_dict(p: PageSpec) -> dict:
     """Canonical page dict (05 §9). Legacy 5-key shape when at defaults; new keys
     (backing_model, page_kind) emitted ONLY when non-default so frontend-only pages
     stay byte-identical to the pre-P1 output (test_010 floor)."""
@@ -127,12 +134,12 @@ class AppSpec:
     # --- NEW fields (all default-valued ⇒ additive; serialize ONLY when set) --
     archetype: Archetype = Archetype.A1_BACKEND   # D7: default to the build-first substrate
     owner: Owner = Owner.RIG_INTERNAL             # D7: orthogonal owner flag
-    stack: Optional[StackManifest] = None         # 05 §5 — pinned version anchor
+    stack: StackManifest | None = None         # 05 §5 — pinned version anchor
     has_backend: bool = False                     # derived: True iff backend is present
-    backend: Optional[BackendSpec] = None         # None only for a pure static frontend
-    runtime_ai: Optional[RuntimeAISpec] = None    # D4/Z3 — the product for A2; opt-in for A1/A3/A4
+    backend: BackendSpec | None = None         # None only for a pure static frontend
+    runtime_ai: RuntimeAISpec | None = None    # D4/Z3 — the product for A2; opt-in for A1/A3/A4
     ai_slots: tuple[AISlotSpec, ...] = ()         # Z2 compile-time holes (05 §5)
-    meta: Optional[SpecMeta] = None               # 05 §5 — spec_hash / canonical_stamp / source
+    meta: SpecMeta | None = None               # 05 §5 — spec_hash / canonical_stamp / source
     cloud_target: str = "fly"                     # P6 — PER-CARD cloud deploy target (golden path default)
     schema_version: str = "2.0.0"                 # bumped from implicit 1.x
 
@@ -450,7 +457,7 @@ def _extract_theme(text: str) -> str:
 # Public API
 # ---------------------------------------------------------------------------
 
-def parse(spec_text: str, override_name: Optional[str] = None) -> AppSpec:
+def parse(spec_text: str, override_name: str | None = None) -> AppSpec:
     """
     Parse a 1-paragraph app spec into a structured AppSpec.
 
@@ -501,7 +508,7 @@ def parse(spec_text: str, override_name: Optional[str] = None) -> AppSpec:
 # The v1 wire shape (integrations as a string list) round-trips: strings → typed.
 # ---------------------------------------------------------------------------
 
-def from_v1_dict(data: dict) -> "AppSpec":
+def from_v1_dict(data: dict) -> AppSpec:
     """Load a persisted v1 (or v2) AppSpec dict, filling new fields with defaults.
 
     v1 stored `integrations` as a bare string list; this adapter re-types them.

@@ -14,12 +14,12 @@ outward-action patterns. Heuristic and documented — never a learned model dres
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any
 
-from .energy import PlanChunk as RiskChunk
-from .energy import DEFAULT_THRESHOLD, e_plan_gate
 from ..energy.gate import EnergyReport, score_energy
+from .energy import DEFAULT_THRESHOLD, e_plan_gate
+from .energy import PlanChunk as RiskChunk
 
 # Path → architecture layer (for chunk-risk). First match wins; a file can add multiple layers.
 _LAYER_PATTERNS = {
@@ -91,7 +91,7 @@ class BridgeResult:
 
 
 def bridge_energy(plan: dict[str, Any], *, threshold: float = DEFAULT_THRESHOLD,
-                  baseline: Optional[dict[str, Any]] = None) -> BridgeResult:
+                  baseline: dict[str, Any] | None = None) -> BridgeResult:
     """Run BOTH energy gates over a real PlanPacket. OK iff structural E_plan AND the count gate pass."""
     route = str(plan.get("route", ""))
     chunks = plan.get("chunks", [])

@@ -19,24 +19,24 @@ npm + vite are optional acceleration steps; failures are graceful.
 from __future__ import annotations
 
 import dataclasses
-import json
 import os
 import shutil
 import subprocess
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
-from .base import Studio, StudioError
-from .agents.spec_parser import parse as spec_parse, AppSpec, Archetype
-from .agents.scaffold_generator import create as scaffold_create
-from .agents.route_builder import build as route_build
+from .agents.backend import generate as backend_generate
+from .agents.backend import resolve_backend
 from .agents.component_emitter import emit as component_emit
-from .agents.readme_writer import write as readme_write
 from .agents.deploy_advisor import advise as deploy_advise
-from .agents.backend import generate as backend_generate, resolve_backend
+from .agents.readme_writer import write as readme_write
+from .agents.route_builder import build as route_build
+from .agents.scaffold_generator import create as scaffold_create
+from .agents.spec_parser import AppSpec, Archetype
+from .agents.spec_parser import parse as spec_parse
+from .base import Studio, StudioError
 from .determinism import artifact_tree_sha256
 
 # ---------------------------------------------------------------------------
@@ -297,9 +297,9 @@ class AppStudio(Studio):
         """
         t0 = time.time()
         spec_text: str = input_payload["spec_text"].strip()
-        target_name: Optional[str] = input_payload.get("target_name") or None
+        target_name: str | None = input_payload.get("target_name") or None
         job_id = str(uuid.uuid4())[:8]
-        generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        generated_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         # Resolve target dir
         if input_payload.get("target_dir"):
@@ -627,8 +627,8 @@ class AppStudio(Studio):
         events_path = ""
         if input_payload.get("emit_events", False):
             try:
-                from .runtime.event_sink import EventSink
                 from .runtime.emit_pipeline import emit_run
+                from .runtime.event_sink import EventSink
 
                 if has_saas:
                     _emit_archetype = "A4_SAAS"

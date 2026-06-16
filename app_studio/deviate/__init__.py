@@ -9,8 +9,15 @@ native domain; σ are ordinal tier anchors). app_studio.energy scores skewed COU
 tail-prob, Calibration v2). Different surfaces — see deviate/core/math.py header.
 """
 from .core import (
-    robust_mad_z, bdf, rig_l_composite, rig_l_label, escalation_cost, detonation_gate, THRESHOLDS,
-    DeviationEngine, EngineScore,
+    THRESHOLDS,
+    DeviationEngine,
+    EngineScore,
+    bdf,
+    detonation_gate,
+    escalation_cost,
+    rig_l_composite,
+    rig_l_label,
+    robust_mad_z,
 )
 from .engines import ALL_ENGINES, ENGINES_BY_ID, ENGINES_BY_NAME, resolve_engines
 from .orchestrator import DESResult, run_des

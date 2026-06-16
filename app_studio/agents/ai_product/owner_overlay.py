@@ -20,10 +20,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ._render import get_env, render, write_file
+from ..saas._render import get_env as _saas_env
+from ..saas._render import render as _saas_render
+
 # Reuse the proven SaaS palette + tenancy template (one source of truth for the owner flag).
-from ..saas.owner_overlay import _palette_for, _FONT, is_client
-from ..saas._render import get_env as _saas_env, render as _saas_render
+from ..saas.owner_overlay import _FONT, _palette_for, is_client
+from ._render import get_env, render, write_file
 
 _SERVER = "server"
 
@@ -61,7 +63,7 @@ def apply(spec, target_dir: Path, owner: str) -> list[str]:
         "brand_font": _FONT,
     }
     # White-label brand tokens for the A2 chat surface (G-OWNER-2).
-    w(f"ai_surface/lib/theme/brand.ts", render(env, "owner/surface_theme.ts.j2", theme_ctx))
+    w("ai_surface/lib/theme/brand.ts", render(env, "owner/surface_theme.ts.j2", theme_ctx))
 
     # Tenant scoping middleware on the A1 backend (G-OWNER-1) — reuse the proven SaaS template.
     write_file(

@@ -20,8 +20,8 @@ from pathlib import Path
 # allow running from repo root without install
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app_studio.mission.mission import Mission                       # noqa: E402
-from app_studio.checks.rig_v1000_harness import run_harness          # noqa: E402
+from app_studio.checks.rig_v1000_harness import run_harness  # noqa: E402
+from app_studio.mission.mission import Mission  # noqa: E402
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 

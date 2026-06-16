@@ -24,13 +24,13 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..backend_spec import FieldType
 from ._render import write_file
 from ._types import module_name_for  # noqa: F401 — kept for symmetry / future use
-from ..backend_spec import FieldType
 
 if TYPE_CHECKING:
+    from ..backend_spec import BackendSpec, EndpointSpec, FieldSpec, ModelSpec
     from ..spec_parser import AppSpec
-    from ..backend_spec import BackendSpec, ModelSpec, FieldSpec, EndpointSpec
 
 _SERVER = "server"
 
@@ -54,7 +54,7 @@ _JSON_TYPE: dict[FieldType, tuple[str, str | None]] = {
 }
 
 
-def _field_schema(field: "FieldSpec") -> dict:
+def _field_schema(field: FieldSpec) -> dict:
     js_type, js_format = _JSON_TYPE.get(field.type, ("string", None))
     schema: dict = {"type": js_type}
     if js_format is not None:
@@ -66,7 +66,7 @@ def _field_schema(field: "FieldSpec") -> dict:
     return schema
 
 
-def _model_component(model: "ModelSpec") -> dict:
+def _model_component(model: ModelSpec) -> dict:
     """A component schema for one model: properties + the required (non-nullable) set."""
     properties: dict[str, dict] = {}
     required: list[str] = []
@@ -93,7 +93,7 @@ def _ref(model_name: str) -> dict:
 _MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
 
 
-def _operation(ep: "EndpointSpec", has_auth: bool) -> dict:
+def _operation(ep: EndpointSpec, has_auth: bool) -> dict:
     """Build one OpenAPI operation object from an EndpointSpec. operation_id is the
     seam: it becomes the generated TS client method name (deterministic)."""
     op: dict = {
@@ -144,7 +144,7 @@ def _operation(ep: "EndpointSpec", has_auth: bool) -> dict:
     return op
 
 
-def build_openapi(spec: "AppSpec", backend: "BackendSpec") -> dict:
+def build_openapi(spec: AppSpec, backend: BackendSpec) -> dict:
     """Build the full OpenAPI 3.1 document dict from the typed BackendSpec. Pure +
     deterministic — no app boot, no wall-clock, no fastapi import."""
     has_auth = backend.auth is not None
@@ -187,7 +187,7 @@ def build_openapi(spec: "AppSpec", backend: "BackendSpec") -> dict:
     }
 
 
-def emit(spec: "AppSpec", backend: "BackendSpec", target_dir: Path) -> list[str]:
+def emit(spec: AppSpec, backend: BackendSpec, target_dir: Path) -> list[str]:
     """Write ``server/openapi.json`` deterministically. Returns the rel path."""
     target_dir = Path(target_dir)
     doc = build_openapi(spec, backend)

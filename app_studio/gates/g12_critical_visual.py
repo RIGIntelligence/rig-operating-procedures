@@ -17,12 +17,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
-from ..proof import (
-    STATUS_FAIL, STATUS_PASS, STATUS_VISUAL_PROOF_UNAVAILABLE, GateResult, evidence_hash,
-)
 from ..process.visual_proof import VisualProof, verify_visual_proof
+from ..proof import (
+    STATUS_FAIL,
+    STATUS_PASS,
+    STATUS_VISUAL_PROOF_UNAVAILABLE,
+    GateResult,
+    evidence_hash,
+)
 
 GATE_ID = "g12_critical_visual"
 GATE_VERSION = "1.0.0"
@@ -55,7 +59,7 @@ def _verdict_for_process(
     tests_green: bool,
     energy_ok: bool,
     visual_required: bool,
-    visual_proof: Optional[VisualProof],
+    visual_proof: VisualProof | None,
     mission_dir: Path,
 ) -> CriticalProcessVerdict:
     if not tests_green:

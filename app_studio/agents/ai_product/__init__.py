@@ -34,8 +34,8 @@ from pathlib import Path
 
 from . import (
     ai_service_emitter,
-    eval_harness_emitter,
     ai_surface_emitter,
+    eval_harness_emitter,
     owner_overlay,
 )
 

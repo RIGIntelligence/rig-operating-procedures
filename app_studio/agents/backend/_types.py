@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from ..backend_spec import FieldType, FieldSpec
+from ..backend_spec import FieldSpec, FieldType
 
 # FieldType -> Python type annotation used in the SQLModel field.
 PY_TYPE: dict[FieldType, str] = {
