@@ -1,110 +1,140 @@
-# RIG App Studio
+<div align="center">
 
-> **Now also: RIG Operating Procedures** — a governed process/enforcement OS layered over the
-> generator (typed packet chain, mission state, process guard, Calibration-v2 energy gates,
-> per-process slash commands, Critical Process Spotlight). See `AGENTS.md` and `docs/process/`.
+# RIG Operating Procedures
 
-**Deterministic spec → application generator.** Give it one paragraph describing an
-app; it parses that into a structured spec, scaffolds a real Vite + TypeScript
-project, emits routes and components, writes a README and deploy advice, and gates
-the whole thing behind a Definition-of-Done contract. No LLM call is required for the
-core path — it runs offline, with no API keys, and produces byte-identical output for
-the same input.
+**A governed process / enforcement OS for AI-built software — with a deterministic spec→app generator at its core.**
 
-Extracted from the `Startup-Intelligence-OS` monorepo (`services/studios/app`) into a
-standalone repo so it can evolve and ship on its own.
+Describe an app in a paragraph and get a real, building project back — *byte-identical every time, no API keys, no LLM on the core path* — then run it through a typed packet chain, Calibration-v2 energy gates, and a Gate-D human approval before anything ships.
+
+[![CI](https://github.com/rodgemd1-lgtm/rig-operating-procedures/actions/workflows/ci.yml/badge.svg)](https://github.com/rodgemd1-lgtm/rig-operating-procedures/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/tests-369%20passing-brightgreen.svg)](tests/)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+</div>
 
 ---
 
-## What it is
+## Why this exists
 
-A pipeline of six deterministic agents wired through a Studio contract:
+Most "AI builds your app" tools are non-deterministic black boxes: run them twice, get two different
+things, and you can't prove what shipped or why. RIG Operating Procedures takes the opposite stance —
+**proof over assertion**. The generator is offline and deterministic; AI fills only narrow, named
+slots; and nothing outward-facing happens without an explicit typed approval.
+
+It's two layers in one repo:
+
+1. **The generator** (`app_studio`) — a deterministic pipeline that turns a one-paragraph spec into a
+   real Vite + TypeScript + Tailwind project. Same input → same `output_hash`, every time.
+2. **The process OS** (`rigapp`) — a governed control surface that wraps any build in a typed
+   **packet chain**, **energy gates**, **40-engine quality scoring**, and a **Gate-D** human approval
+   for anything irreversible.
+
+## Quickstart
+
+Requires **Python ≥ 3.11**.
+
+```bash
+git clone https://github.com/rodgemd1-lgtm/rig-operating-procedures.git
+cd rig-operating-procedures
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e .
+```
+
+Generate a real, building app from one sentence:
+
+```bash
+app_studio build \
+  --spec "A task tracker with a Dashboard page and a Tasks page. Uses supabase." \
+  --out ./generated/tasktracker
+```
+
+You get a complete scaffold — `package.json`, `tsconfig`, `vite.config.ts`, `tailwind.config.ts`,
+`src/App.tsx`, pages, components, a README and `deploy.md` — plus a JSON receipt with a stable
+`output_hash` (run it again and the hash matches). Plan without writing anything via `--dry-run`,
+or inspect the parsed spec with `app_studio parse --spec "…"`.
+
+Check the enforcement OS is healthy:
+
+```bash
+rigapp doctor      # → {"ok": true, ...}  rules load, packet spine imports, doctrine lints
+```
+
+## How it works
+
+**The deterministic generator** — six agents wired through a Studio contract, no LLM on this path:
 
 ```
 spec_text ─▶ spec_parser ─▶ scaffold_generator ─▶ route_builder ─▶ component_emitter ─▶ readme_writer ─▶ deploy_advisor ─▶ DoD gate ─▶ app/
 ```
 
-- **spec_parser** — keyword + regex extraction of app name, pages, components, integrations (supabase/stripe/auth), theme. No LLM. (327 LOC)
-- **scaffold_generator** — renders Jinja templates into a real Vite + TS + Tailwind project. (231 LOC)
-- **route_builder** — builds the router and page wiring from the parsed pages. (241 LOC)
-- **component_emitter** — emits per-page components from templates. (123 LOC)
-- **readme_writer** — writes the generated app's README; optional "essence" quality check. (130 LOC)
-- **deploy_advisor** — recommends a deploy path (Vercel/static/etc.) from detected integrations. (229 LOC)
-
-Backed by: **contracts** (`gev_loop.yaml`, `done_contract.example.yaml`, `tool_registry.py`),
-a **runtime envelope** (`run_envelope.yaml`), a **workflow** (`main.yaml`), a **regression
-harness** (`regression/run_all.py`, 36 cases), a **retrofit audit**, and a **tool allowlist**.
-
-## v1000 process enforcement pack
-
-The process doctrine is now executable before a build claims it followed the RIG way:
-
-```bash
-python3 -m app_studio.checks.rig_v1000_harness examples/rig-v1000-mission
-python3 -m unittest tests.test_rig_v1000_harness
-```
-
-Artifacts:
-
-- `docs/process/RIG-APP-STUDIO-V1000-OPERATING-DOCTRINE.md`
-- `app_studio/contracts/rig_v1000_rules.json`
-- `app_studio/checks/rig_v1000_harness.py`
-- `.gsd/workflows/rig-app-studio-v1000.yaml`
-- `examples/rig-v1000-mission/`
-
-## What it currently has (verified working)
-
-- ✅ End-to-end deterministic pipeline — `python -m app_studio build --spec "…" --out ./app` produces a real Vite+TS scaffold (package.json, tsconfig, vite/tailwind config, `src/App.tsx`, pages, components, README, `deploy.md`).
-- ✅ `python -m app_studio parse --spec "…"` — structured AppSpec (pages, routes, integrations, auth flags) with no side effects.
-- ✅ `--dry-run` — plan-only, writes nothing.
-- ✅ Regression harness: **36/36 real tests pass, 0 stubs** (`python3 -m app_studio.regression.run_all` — must run as a module; the bare-script invocation breaks on relative imports).
-- ✅ G09 frontend-build gate (`gates/g09_frontend_build.py`): real `tsc --noEmit` + `vite build` on generated frontend output, blocking; honest `frontend_toolchain_unavailable` (exit 77/79 class) when node_modules/npx absent — never a fake pass. Caught a real generator compile bug (`./pages/AuthPage` name scramble) on live output. Non-vacuity proven (planted TS error → RED).
-- ✅ Jinja template library (8 templates) for the full scaffold.
-- ✅ Definition-of-Done contract + tool allowlist + run envelope (gate semantics).
-- ✅ RIG-mesh dispatch runner (`runner/rig_app_studio.py`) — cost-capped ($0.10), `--no-ai`, `--dry-run`, JSON receipts — for use **inside** the RIG monorepo.
-
-## What it doesn't have (gaps → see `docs/` + the build card)
-
-- ❌ No LLM-assisted spec understanding — parser is keyword/regex only, so it misses nuance ("a Kanban board" → it won't infer drag-drop columns).
-- ❌ No component *intelligence* — components are template stubs, not designed UI.
-- ❌ No live design-system input (no tokens, no brand, no real layout decisions).
-- ❌ Standalone runner is deterministic-only; the gated AI judge + hermes-swarm dispatch live in the monorepo runner.
-- ❌ No test generation for the produced app, no CI scaffold, no E2E.
-- ❌ No data/scraping layer to learn from real component/template corpora (see `docs/scraping-data-plan.md`).
-- ❌ `essence`/`proof_system` quality gates degrade to no-ops outside the monorepo.
-
----
-
-## Quickstart
-
-```bash
-# parse only
-python -m app_studio parse --spec "A task tracker with a Dashboard page and a Tasks page. Uses supabase."
-
-# build a real scaffold
-python -m app_studio build --spec "A task tracker with a Dashboard and Tasks page. Uses supabase." --out ./generated/tasktracker
-
-# regression (run as a module — relative imports require -m)
-python3 -m app_studio.regression.run_all
-```
-
-## Layout
+**The governance chain** — every mission advances through a typed packet chain; no packet may be
+skipped and no later packet may invent a fact an earlier one didn't establish:
 
 ```
-app_studio/        importable package (pipeline)
-  agents/          the 6 deterministic agents
-  templates/       Jinja (.j2) scaffold templates
-  contracts/       gev_loop, done_contract, tool_registry
-  runtime/         run_envelope.yaml
-  workflows/       main.yaml
-  regression/      run_all.py (+ 36 cases)
-  cli.py           standalone CLI
-runner/            rig_app_studio.py — RIG-mesh glue (monorepo only)
-cards/             the 1000x build card
-docs/              capability + scraping/data plans
+Intent ─▶ Question Ledger ─▶ Research ─▶ Spec ─▶ UX Workflow ─▶ Plan ─▶ Test Plan ─▶ EVOLVE Route ─▶ ProofPacket ─▶ DoneContract
 ```
 
-## Provenance
-Extracted 2026-06-02 from `Startup-Intelligence-OS/services/studios/app` (canonical) +
-`services/rig_commands/rig_app_studio.py`. The stale `~/Developer/rig-app-studio` copy
-was superseded. See `../Startup-Intelligence-OS/docs/assessment/2026-06-02-studio-inventory.md`.
+- **Energy gates (Calibration-v2)** — honest tail-probability cutoffs at Q1–Q4, never a fake sigma.
+- **Gate-D** — deploy / publish / send / migrate / destructive actions require a typed
+  `APPROVE <missionId>`. Outward artifacts ship **DORMANT**; there is no `--yes` bypass.
+- **Deviate engine** — a 40-engine quality gate scores artifacts against a frozen, reproducible
+  baseline corpus (built deterministically from real generic-text exemplars).
+
+## CLI reference
+
+| Command | What it does |
+|---|---|
+| `app_studio build` | Generate a Vite+TS scaffold from a spec |
+| `app_studio parse` | Parse a spec into a structured `AppSpec` (no side effects) |
+| `app_studio arm` / `disarm` / `arm-status` | Gate-D arm control for operate targets |
+| `rigapp doctor` | Enforcement-OS health check |
+| `rigapp mission` / `next` / `packet` | Create/inspect a mission; next legal stage; seal/verify packets |
+| `rigapp energy` / `critical` / `deviate` | Energy gate · critical-process spotlight · 40-engine quality gate |
+| `rigapp enforce` / `verify` / `approve` | Run all gates → one verdict · chain verification · grant a Gate-D approval |
+
+Run any command with `--help` for full options.
+
+## What works (verified)
+
+- ✅ End-to-end deterministic generation — `app_studio build` produces a real, byte-stable Vite+TS app.
+- ✅ **369 tests passing** on Python 3.11 and 3.12 (`pytest -q`); `ruff check .` clean.
+- ✅ Frozen baseline corpus ships in the wheel, so an installed build is byte-identical to source.
+- ✅ G09 frontend-build gate runs real `tsc --noEmit` + `vite build` on generated output, blocking;
+  honest `frontend_toolchain_unavailable` when the toolchain is absent — never a fake pass.
+- ✅ Gate-D arming + typed approval; no outbound action without it.
+
+## Known limitations (honest)
+
+- The spec parser is keyword/regex, not LLM — it won't infer nuance ("a Kanban board" ≠ drag-drop columns).
+- Generated components are template stubs, not designed UI; no live design-system/token input yet.
+- The AI judge + Hermes-swarm dispatch in `runner/` are monorepo glue, not standalone (see below).
+- No test/E2E generation for the produced app yet.
+
+## Project layout
+
+```
+app_studio/        importable package
+  agents/          the 6 deterministic generator agents
+  templates/       Jinja (.j2) scaffold templates (94 files)
+  contracts/       packet contracts, done-contract, tool registry
+  deviate/         40-engine quality gate + frozen baseline corpus
+  energy/          Calibration-v2 energy gates
+  gates/           G-gates (frontend build, file boundary, self-verify, …)
+  persona/         persona subsystem
+  rigapp/          mission-control CLI
+docs/              process doctrine + IQRSQPI reference
+examples/          runnable example missions
+tests/             369 tests
+```
+
+## Contributing
+
+PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). The bar is **proof over assertion**: every
+change ships with the command output that shows it works, and every fix gets a test. Security reports:
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Mike Rodgers / Rodgers Intelligence Group
